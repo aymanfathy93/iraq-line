@@ -419,6 +419,11 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
   .ly-panel{top:auto;left:0;right:0;bottom:0;width:100%;max-height:62%;border-radius:18px 18px 0 0}
 }
 
+.rot line{stroke:var(--gold);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.rot circle{fill:var(--gold);stroke:var(--space-0);stroke-width:2px;vector-effect:non-scaling-stroke;cursor:grab}
+.lp-rot{display:flex;gap:6px;align-items:flex-end}
+.lp-rot .chipbtn{flex:1;padding:9px 6px;font-size:13px}
+
 </style>
 </head>
 <body>
@@ -606,7 +611,7 @@ const DIRS = {"":"مفيش", ab:"من أ إلى ب", ba:"من ب إلى أ", bot
 const DIR_FROM_TXT = Object.fromEntries(Object.entries(DIRS).map(([k,v]) => [v,k]));
 function ingestLayout(d){
   LAYOUT = new Map(); RELS = new Map();
-  (d.layout||[]).forEach(([id,x,y,l,w,r]) => { if(parts.has(id)) LAYOUT.set(id, {x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:+r===90?90:0}); });
+  (d.layout||[]).forEach(([id,x,y,l,w,r]) => { if(parts.has(id)) LAYOUT.set(id, {x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10}); });
   (d.rels||[]).forEach(([id,a,b,dir,notes]) => { if(parts.has(a) && parts.has(b)) RELS.set(id, {id, a, b, dir:DIR_FROM_TXT[dir] ?? "", notes:notes||"", params:[]}); });
   (d.params||[]).forEach(([rid,name,value,desc]) => { const r = RELS.get(rid); if(r) r.params.push({name, value, desc}); });
 }
@@ -1188,20 +1193,43 @@ const fromCm = cm => +(cm / UNITS[LY_UNIT].f).toFixed(UNITS[LY_UNIT].d);
 const fmtLen = cm => fromCm(cm).toLocaleString("en-US") + " " + UNITS[LY_UNIT].n;
 const PARAM_PRESETS = ["فاصل", "مسامير ربط", "اتجاه الأسلاك", "Leveling", "ارتفاع الربط", "نوع الوصلة"];
 const LY = {built:false, sel:null, k:1, mode:null};
-const EPS = 0.05;
-const fp = o => o.r === 90 ? {fx:o.w, fy:o.l} : {fx:o.l, fy:o.w};
-function box(id){ const o = LAYOUT.get(id), f = fp(o); return {x:o.x, y:o.y, x2:o.x+f.fx, y2:o.y+f.fy, fx:f.fx, fy:f.fy}; }
-function contact(a, b){
-  const A = box(a), B = box(b);
-  const oy = Math.min(A.y2,B.y2) - Math.max(A.y,B.y), ox = Math.min(A.x2,B.x2) - Math.max(A.x,B.x);
-  const my = (Math.max(A.y,B.y) + Math.min(A.y2,B.y2)) / 2, mx = (Math.max(A.x,B.x) + Math.min(A.x2,B.x2)) / 2;
-  if(oy > EPS && Math.abs(A.x2 - B.x) < EPS) return {x:A.x2, y:my};
-  if(oy > EPS && Math.abs(B.x2 - A.x) < EPS) return {x:A.x, y:my};
-  if(ox > EPS && Math.abs(A.y2 - B.y) < EPS) return {x:mx, y:A.y2};
-  if(ox > EPS && Math.abs(B.y2 - A.y) < EPS) return {x:mx, y:A.y};
-  return null;
+const EPS = 0.3, TOL = 1;
+const rad = d => d * Math.PI / 180;
+const normAng = a => Math.round((((+a || 0) % 360) + 360) % 360 * 10) / 10;
+function centerOf(id){ const o = LAYOUT.get(id); return {x:o.x + o.l/2, y:o.y + o.w/2}; }
+function corners(id){
+  const o = LAYOUT.get(id), c0 = centerOf(id), a = rad(o.r || 0), c = Math.cos(a), s = Math.sin(a);
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) => { const dx = i*o.l/2, dy = j*o.w/2; return {x:c0.x + dx*c - dy*s, y:c0.y + dx*s + dy*c}; });
 }
-function overlaps(a, b){ const A = box(a), B = box(b); return Math.min(A.x2,B.x2) - Math.max(A.x,B.x) > EPS && Math.min(A.y2,B.y2) - Math.max(A.y,B.y) > EPS; }
+function box(id){
+  const P = corners(id), xs = P.map(p => p.x), ys = P.map(p => p.y);
+  const x = Math.min(...xs), y = Math.min(...ys), x2 = Math.max(...xs), y2 = Math.max(...ys);
+  return {x, y, x2, y2, fx:x2-x, fy:y2-y};
+}
+function overlaps(a, b){
+  const A = corners(a), B = corners(b);
+  for(const P of [A, B]) for(let i = 0; i < 2; i++){
+    const ex = P[i+1].x - P[i].x, ey = P[i+1].y - P[i].y, L = Math.hypot(ex, ey) || 1, nx = -ey/L, ny = ex/L;
+    const pa = A.map(p => p.x*nx + p.y*ny), pb = B.map(p => p.x*nx + p.y*ny);
+    if(Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)) <= EPS) return false;
+  }
+  return true;
+}
+function segDist(p, a, b){
+  const dx = b.x-a.x, dy = b.y-a.y, L = dx*dx + dy*dy;
+  const t = L ? Math.max(0, Math.min(1, ((p.x-a.x)*dx + (p.y-a.y)*dy) / L)) : 0;
+  const q = {x:a.x + t*dx, y:a.y + t*dy};
+  return {d:Math.hypot(p.x-q.x, p.y-q.y), q};
+}
+function polyDist(p, P){ let best = {d:Infinity}; for(let i = 0; i < 4; i++){ const r = segDist(p, P[i], P[(i+1)%4]); if(r.d < best.d) best = r; } return best; }
+function contact(a, b){
+  if(overlaps(a, b)) return null;
+  const A = corners(a), B = corners(b), pts = [];
+  A.forEach(p => { const r = polyDist(p, B); if(r.d <= TOL) pts.push({x:(p.x+r.q.x)/2, y:(p.y+r.q.y)/2}); });
+  B.forEach(p => { const r = polyDist(p, A); if(r.d <= TOL) pts.push({x:(p.x+r.q.x)/2, y:(p.y+r.q.y)/2}); });
+  if(!pts.length) return null;
+  return {x:pts.reduce((s,p) => s+p.x, 0)/pts.length, y:pts.reduce((s,p) => s+p.y, 0)/pts.length};
+}
 const relBetween = (a, b) => [...RELS.values()].find(r => (r.a===a && r.b===b) || (r.a===b && r.b===a));
 const relsOf = id => [...RELS.values()].filter(r => r.a===id || r.b===id);
 
@@ -1232,27 +1260,41 @@ function renderLayout(){
   sel.exit().remove();
   const en = sel.enter().append("g").attr("class","blk");
   en.append("rect").attr("class","lyr");
-  en.append("text").attr("class","bn");
-  en.append("text").attr("class","bd");
+  const lb = en.append("g").attr("class","lbl");
+  lb.append("text").attr("class","bn");
+  lb.append("text").attr("class","bd");
+  const rot = en.append("g").attr("class","rot");
+  rot.append("line"); rot.append("circle");
   en.on("click", (e, id) => { e.stopPropagation(); lySelect(id); });
-  if(USER.edit) en.call(lyDrag());
+  if(USER.edit){ en.call(lyDrag()); rot.call(lyRotDrag()); }
   en.merge(sel).each(function(id){
-    const o = LAYOUT.get(id), b = box(id), p = parts.get(id), c = TYPE_COLOR[tyOf(p)[1]], g = d3.select(this);
-    const fs = Math.max(2, Math.min(Math.min(b.fx, b.fy) * 0.15, b.fx / Math.max(p.n.length, 4) * 1.6, 80));
-    g.attr("transform", `translate(${b.x},${b.y})`).classed("sel", LY.sel === id)
+    const o = LAYOUT.get(id), c0 = centerOf(id), p = parts.get(id), c = TYPE_COLOR[tyOf(p)[1]], g = d3.select(this);
+    const fs = Math.max(2, Math.min(Math.min(o.l, o.w) * 0.15, o.l / Math.max(p.n.length, 4) * 1.6, 80));
+    const flip = o.r > 90 && o.r < 270;
+    g.attr("transform", `translate(${c0.x},${c0.y}) rotate(${o.r || 0})`).classed("sel", LY.sel === id)
      .classed("bad", ids.some(j => j !== id && overlaps(id, j)));
-    g.select("rect.lyr").attr("width", b.fx).attr("height", b.fy).attr("fill", c + "2e").attr("stroke", c);
-    g.select("text.bn").attr("x", b.fx/2).attr("y", b.fy/2).attr("font-size", fs).text(p.n);
-    g.select("text.bd").attr("x", b.fx/2).attr("y", b.fy/2 + fs*1.15).attr("font-size", fs*0.72).text(`${fmtLen(o.l)} × ${fmtLen(o.w)}`);
+    g.select("rect.lyr").attr("x", -o.l/2).attr("y", -o.w/2).attr("width", o.l).attr("height", o.w).attr("fill", c + "2e").attr("stroke", c);
+    g.select(".lbl").attr("transform", flip ? "rotate(180)" : null);
+    g.select("text.bn").attr("x", 0).attr("y", -fs*0.1).attr("font-size", fs).text(p.n);
+    g.select("text.bd").attr("x", 0).attr("y", fs*1.05).attr("font-size", fs*0.72).text(`${fmtLen(o.l)} × ${fmtLen(o.w)}${o.r ? " · " + o.r + "°" : ""}`);
+    placeHandle(this, id);
   });
   renderRels();
 }
 
 function relPoint(r){
   const c = contact(r.a, r.b); if(c) return {...c, touch:true};
-  const A = box(r.a), B = box(r.b);
-  return {x:(A.x+A.x2+B.x+B.x2)/4, y:(A.y+A.y2+B.y+B.y2)/4, touch:false};
+  const A = centerOf(r.a), B = centerOf(r.b);
+  return {x:(A.x+B.x)/2, y:(A.y+B.y)/2, touch:false};
 }
+function placeHandle(node, id){
+  const o = LAYOUT.get(id), k = LY.k, g = d3.select(node).select(".rot");
+  g.style("display", USER.edit && LY.sel === id ? null : "none");
+  const top = -o.w/2, len = 28/k;
+  g.select("line").attr("x1", 0).attr("y1", top).attr("x2", 0).attr("y2", top - len);
+  g.select("circle").attr("cx", 0).attr("cy", top - len).attr("r", 8/k);
+}
+
 const ARROW = {"":"", ab:"M-3,-4.5L5,0L-3,4.5Z", ba:"M-3,-4.5L5,0L-3,4.5Z", both:"M1,-4.5L7,0L1,4.5ZM-1,-4.5L-7,0L-1,4.5Z"};
 function renderRels(){
   if(!LY.built) return;
@@ -1265,8 +1307,7 @@ function renderRels(){
   mk.append("circle").attr("r", 9);
   mk.append("path").attr("class","ra");
   en.merge(sel).each(function(r){
-    const g = d3.select(this), A = box(r.a), B = box(r.b), pt = relPoint(r);
-    const ca = {x:(A.x+A.x2)/2, y:(A.y+A.y2)/2}, cb = {x:(B.x+B.x2)/2, y:(B.y+B.y2)/2};
+    const g = d3.select(this), pt = relPoint(r), ca = centerOf(r.a), cb = centerOf(r.b);
     g.select("line").attr("x1",ca.x).attr("y1",ca.y).attr("x2",cb.x).attr("y2",cb.y).classed("gap", !pt.touch);
     const ang = Math.atan2(cb.y-ca.y, cb.x-ca.x) * 180 / Math.PI + (r.dir === "ba" ? 180 : 0);
     const m = g.select(".rmk").datum(r).classed("has", r.params.length > 0 || !!r.notes);
@@ -1282,27 +1323,42 @@ function onLyZoom(){
   d3.select("#lySvg").classed("z-min", k < 0.5).classed("z-maj", k < 0.05);
   d3.select("#lyGrid .g-min").attr("stroke-width", 1/k);
   d3.select("#lyGrid .g-maj").attr("stroke-width", 1.6/k);
+  LY.gb.selectAll("g.blk").each(function(id){ if(LAYOUT.has(id)) placeHandle(this, id); });
   LY.gr.selectAll(".rmk").attr("transform", function(){ const p = this.__p || {x:0,y:0,a:0}; return `translate(${p.x},${p.y}) scale(${1/k}) rotate(${p.a})`; });
 }
 
+function lySnap(id, x, y){
+  const o = LAYOUT.get(id), th = 12 / LY.k, cx0 = x + o.l/2, cy0 = y + o.w/2;
+  let best = null;
+  LAYOUT.forEach((p, j) => {
+    if(j === id) return;
+    const diff = ((((o.r||0) - (p.r||0)) % 90) + 90) % 90;
+    if(Math.min(diff, 90 - diff) > 0.5) return;
+    const swap = Math.round((((((o.r||0) - (p.r||0)) % 180) + 180) % 180) / 90) % 2 === 1;
+    const hx = swap ? o.w/2 : o.l/2, hy = swap ? o.l/2 : o.w/2, bx = p.l/2, by = p.w/2;
+    const bc = centerOf(j), a = rad(p.r || 0), c = Math.cos(a), s = Math.sin(a);
+    const dx = cx0 - bc.x, dy = cy0 - bc.y, lx = dx*c + dy*s, ly = -dx*s + dy*c;
+    const gapY = Math.abs(ly) - (hy + by), gapX = Math.abs(lx) - (hx + bx);
+    let sx = null, sy = null;
+    if(gapY < th*3) [bx+hx, -bx-hx, -bx+hx, bx-hx].forEach(v => { const d = Math.abs(v - lx); if(d < th && (!sx || d < sx.d)) sx = {v, d}; });
+    if(gapX < th*3) [by+hy, -by-hy, -by+hy, by-hy].forEach(v => { const d = Math.abs(v - ly); if(d < th && (!sy || d < sy.d)) sy = {v, d}; });
+    if(!sx && !sy) return;
+    const score = (sx ? sx.d : th) + (sy ? sy.d : th);
+    const nlx = sx ? sx.v : lx, nly = sy ? sy.v : ly;
+    const wx = bc.x + nlx*c - nly*s, wy = bc.y + nlx*s + nly*c;
+    if(!best || score < best.score) best = {score, x:wx - o.l/2, y:wy - o.w/2};
+  });
+  return best ? {x:Math.round(best.x*100)/100, y:Math.round(best.y*100)/100} : {x, y};
+}
 function lyDrag(){
   let off, start;
   return d3.drag()
-    .filter(e => USER.edit && !e.button)
+    .filter(e => USER.edit && !e.button && !e.target.closest(".rot"))
     .on("start", function(e, id){ const o = LAYOUT.get(id); off = {x:e.x-o.x, y:e.y-o.y}; start = {x:o.x, y:o.y}; d3.select(this).raise().classed("drag", true); })
     .on("drag", function(e, id){
-      const o = LAYOUT.get(id), f = fp(o);
-      let x = Math.round(e.x - off.x), y = Math.round(e.y - off.y);
-      const th = 12 / LY.k; let bx = null, by = null;
-      LAYOUT.forEach((_, j) => {
-        if(j === id) return;
-        const B = box(j);
-        const gapY = Math.max(B.y - (y + f.fy), y - B.y2), gapX = Math.max(B.x - (x + f.fx), x - B.x2);
-        if(gapY < th * 3) [B.x2, B.x - f.fx, B.x, B.x2 - f.fx].forEach(v => { const d = Math.abs(v - x); if(d < th && (!bx || d < bx.d)) bx = {v, d}; });
-        if(gapX < th * 3) [B.y2, B.y - f.fy, B.y, B.y2 - f.fy].forEach(v => { const d = Math.abs(v - y); if(d < th && (!by || d < by.d)) by = {v, d}; });
-      });
-      if(bx) x = bx.v; if(by) y = by.v;
-      o.x = x; o.y = y;
+      const o = LAYOUT.get(id);
+      const pt = lySnap(id, Math.round((e.x - off.x)*10)/10, Math.round((e.y - off.y)*10)/10);
+      o.x = pt.x; o.y = pt.y;
       renderLayout();
     })
     .on("end", function(e, id){
@@ -1310,6 +1366,26 @@ function lyDrag(){
       const o = LAYOUT.get(id);
       if(o.x === start.x && o.y === start.y){ lySelect(id); return; }
       lyQueue(id); lySelect(id); lyAutoRelate(id);
+    });
+}
+function lyRotDrag(){
+  let start;
+  return d3.drag()
+    .container(() => LY.gb.node())
+    .on("start", function(e){ start = LAYOUT.get(d3.select(this.parentNode).datum()).r; })
+    .on("drag", function(e){
+      const id = d3.select(this.parentNode).datum(), o = LAYOUT.get(id), c0 = centerOf(id);
+      let a = normAng(Math.atan2(e.y - c0.y, e.x - c0.x) * 180 / Math.PI + 90);
+      const near = Math.round(a / 15) * 15;
+      if(Math.abs(a - near) < 4) a = normAng(near);
+      o.r = Math.round(a);
+      renderLayout();
+      const inp = $("#lpA"); if(inp) inp.value = o.r;
+    })
+    .on("end", function(e){
+      const id = d3.select(this.parentNode).datum(), o = LAYOUT.get(id);
+      if(o.r === start) return;
+      lyQueue(id); showSelPanel(id); lyAutoRelate(id);
     });
 }
 
@@ -1383,8 +1459,9 @@ $("#lyAdd").addEventListener("click", showAddPanel);
 
 /* ---- اللوحة الجانبية ---- */
 const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-function closeLyPanel(){ LY.mode = null; LY.sel = null; $("#lyPanel").hidden = true; if(LY.built) LY.gb.selectAll("g.blk").classed("sel", false); }
-function lySelect(id){ LY.sel = id; LY.mode = "sel"; LY.gb.selectAll("g.blk").classed("sel", d => d === id); showSelPanel(id); }
+function closeLyPanel(){ LY.mode = null; LY.sel = null; $("#lyPanel").hidden = true; lyMarkSel(); }
+function lyMarkSel(){ if(!LY.built) return; LY.gb.selectAll("g.blk").classed("sel", d => d === LY.sel).each(function(d){ if(LAYOUT.has(d)) placeHandle(this, d); }); }
+function lySelect(id){ LY.sel = id; LY.mode = "sel"; lyMarkSel(); showSelPanel(id); }
 function showSelPanel(id){
   const o = LAYOUT.get(id), p = parts.get(id); if(!o || !p) return closeLyPanel();
   const rels = relsOf(id), ed = USER.edit, u = UNITS[LY_UNIT].n;
@@ -1394,9 +1471,10 @@ function showSelPanel(id){
     <div class="lp-dims">
       <label><span>الطول (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpL" value="${fromCm(o.l)}" ${ed?"":"disabled"}></label>
       <label><span>العرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpW" value="${fromCm(o.w)}" ${ed?"":"disabled"}></label>
+      <label><span>الزاوية (درجة)</span><input type="number" inputmode="decimal" step="any" id="lpA" value="${o.r || 0}" ${ed?"":"disabled"}></label>
+      ${ed?`<div class="lp-rot"><button class="chipbtn" id="lpRotL" title="لف عكس عقارب الساعة">↺ 90°</button><button class="chipbtn" id="lpRotR" title="لف مع عقارب الساعة">↻ 90°</button></div>`:""}
     </div>
     <div class="lp-act">
-      ${ed?`<button class="chipbtn" id="lpRot">لف 90°</button>`:""}
       <button class="chipbtn" data-open="${id}">تفاصيل الجزء</button>
       ${ed?`<button class="chipbtn danger" id="lpDel">شيل من المخطط</button>`:""}
     </div>
@@ -1407,7 +1485,10 @@ function showSelPanel(id){
   if(!ed) return;
   const upd = () => { const l = toCm($("#lpL").value), w = toCm($("#lpW").value); if(!(l > 0 && w > 0)) return; o.l = l; o.w = w; renderLayout(); lyQueue(id); };
   $("#lpL").addEventListener("change", upd); $("#lpW").addEventListener("change", upd);
-  $("#lpRot").addEventListener("click", () => { o.r = o.r === 90 ? 0 : 90; renderLayout(); lyQueue(id); lyAutoRelate(id); });
+  const setAng = a => { o.r = normAng(a); $("#lpA").value = o.r; renderLayout(); lyQueue(id); lyAutoRelate(id); };
+  $("#lpA").addEventListener("change", () => setAng($("#lpA").value));
+  $("#lpRotL").addEventListener("click", () => setAng((o.r || 0) - 90));
+  $("#lpRotR").addEventListener("click", () => setAng((o.r || 0) + 90));
   $("#lpDel").addEventListener("click", () => {
     const b = $("#lpDel");
     if(b.dataset.c !== "1"){ b.dataset.c = "1"; b.textContent = rels.length ? `تأكيد: هيتشال هو و${rels.length} علاقة` : "تأكيد الشيل"; return; }
@@ -1417,7 +1498,7 @@ function showSelPanel(id){
   });
 }
 function showAddPanel(){
-  LY.mode = "add"; LY.sel = null; if(LY.built) LY.gb.selectAll("g.blk").classed("sel", false);
+  LY.mode = "add"; LY.sel = null; lyMarkSel();
   $("#lyPanel").innerHTML = `
     <div class="lp-hd"><div class="t"><b>إضافة جزء</b></div><button class="icon-btn" data-lyclose aria-label="إغلاق">${X_ICON}</button></div>
     <input class="lp-q" id="laq" placeholder="اسم الجزء أو الكود" autocomplete="off">
