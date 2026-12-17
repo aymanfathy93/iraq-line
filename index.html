@@ -345,6 +345,80 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .ed-th.gone .ed-undo{display:grid}
 .ed-th.gone img{filter:grayscale(1)}
 .ed-th[data-oref]{cursor:pointer}
+/* layout */
+#pg-layout{overflow:hidden}
+#lySvg{width:100%;height:100%;display:block;cursor:grab;direction:ltr;touch-action:none}
+#lySvg:active{cursor:grabbing}
+#lyGrid .g-min{stroke:rgba(150,162,220,.10)}
+#lyGrid .g-maj{stroke:rgba(150,162,220,.24)}
+#lySvg.z-min #lyGrid .g-min{display:none}
+#lySvg.z-maj .gridrect{display:none}
+.blk{cursor:pointer}
+.blk .bx{stroke-width:1.6px;vector-effect:non-scaling-stroke}
+.blk.sel .bx{stroke:var(--gold)!important;stroke-width:3px;filter:drop-shadow(0 0 6px rgba(255,181,71,.6))}
+.blk.bad .bx{stroke:#FF6B6B!important;stroke-dasharray:6 4}
+.blk.drag{cursor:grabbing;opacity:.9}
+.blk text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;font-family:var(--font)}
+.blk .bd{fill:var(--muted);font-family:var(--mono)}
+.rel .rl{stroke:rgba(255,181,71,.55);stroke-width:1.4px;vector-effect:non-scaling-stroke;pointer-events:none}
+.rel .rl.gap{stroke-dasharray:5 5;stroke:rgba(255,181,71,.35)}
+.rmk{cursor:pointer}
+.rmk circle{fill:var(--space-1);stroke:var(--gold);stroke-width:2}
+.rmk.has circle{fill:var(--gold)}
+.rmk .ra{fill:var(--gold)}
+.rmk.has .ra{fill:var(--gold-ink)}
+.ly-top{position:absolute;top:12px;right:18px;left:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:3;pointer-events:none}
+.ly-top > *{pointer-events:auto}
+.ly-find{width:min(300px,100%)}
+#lyUnit{padding:9px 12px;border-radius:12px;border:1px solid var(--glass-line);background:var(--space-1);color:var(--ink)}
+.ly-save{border:0;background:none;font-size:12px;color:var(--muted);cursor:default;padding:4px 6px}
+.ly-save[data-s="pending"],.ly-save[data-s="saving"]{color:#FFE08A}
+.ly-save[data-s="err"]{color:#FF8A8A;cursor:pointer;text-decoration:underline}
+.ly-empty{position:absolute;inset:45% 0 auto;text-align:center;color:var(--dim);pointer-events:none}
+.ly-toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:4;padding:10px 16px;border-radius:12px;background:rgba(10,15,46,.96);border:1px solid var(--glass-line);font-size:14px}
+.ly-panel{position:absolute;top:66px;left:16px;bottom:16px;width:min(340px,calc(100% - 32px));z-index:4;overflow:auto;padding:14px;border-radius:16px;background:rgba(10,15,46,.96);border:1px solid var(--glass-line);box-shadow:0 20px 50px -20px #000}
+.lp-hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:4px}
+.lp-hd .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.lp-hd .t b{font-weight:500;overflow-wrap:anywhere}
+.lp-hd .t .code{font-size:12px;color:var(--muted)}
+.lp-hd .dot{margin-top:8px}
+.lp-sub{font-size:12px;color:var(--muted);margin-bottom:12px;overflow-wrap:anywhere}
+.lp-dims{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.lp-dims label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.lp-dims input,.lp-q{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--glass-line);background:rgba(6,10,34,.7);font-size:15px}
+.lp-dims input:focus,.lp-q:focus{outline:none;border-color:var(--gold)}
+.lp-dims input:disabled{opacity:.7}
+.lp-act{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.lp-act .chipbtn{padding:8px 12px;font-size:13px}
+.chipbtn.danger,.btn.danger{color:#FF9C9C;border-color:rgba(255,120,120,.4)}
+.ly-panel h4{margin:14px 0 6px;font-size:13px;font-weight:500;color:var(--muted)}
+.lp-rels{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lp-rels button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(150,162,220,.05);cursor:pointer;text-align:start}
+.lp-rels button:hover{border-color:var(--gold)}
+.lp-rels small{color:var(--muted);font-size:12px}
+.lp-q{margin:8px 0}
+.lp-form{padding:10px;border-radius:12px;border:1px solid rgba(255,181,71,.4);background:rgba(255,181,71,.06);margin-bottom:8px}
+.lp-form .btn{width:100%}
+.lp-in{font-size:11px;color:var(--gold);white-space:nowrap}
+.rel-pair{display:flex;align-items:stretch;gap:8px;margin-top:4px;padding-left:44px}
+.rp{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--glass-line);background:rgba(6,10,34,.5);cursor:pointer;text-align:start}
+.rp small{color:var(--gold);font-weight:700}
+.rp b{font-weight:500;overflow-wrap:anywhere}
+.rp .code{font-size:12px;color:var(--muted)}
+.rp-x{display:grid;place-items:center;color:var(--gold)}
+.rp-x svg{width:22px;height:22px}
+.ed select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--glass-line);background:var(--space-1);color:var(--ink);font-size:15px}
+#reParams{display:grid;gap:8px;margin-bottom:6px}
+.pr{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border-radius:12px;border:1px solid var(--line)}
+.pr .pd{grid-column:1 / -1}
+.pr .ed-x{top:-8px;left:-8px}
+.pr-empty{font-size:13px;color:var(--dim)}
+@media (max-width:860px){
+  .ly-top{right:10px;left:10px;top:8px}
+  .ly-find{width:100%;order:9}
+  .ly-panel{top:auto;left:0;right:0;bottom:0;width:100%;max-height:62%;border-radius:18px 18px 0 0}
+}
+
 </style>
 </head>
 <body>
@@ -370,6 +444,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="ship" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>الصناديق</button>
       <button role="tab" data-tab="tree" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="19" cy="12" r="2"/><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M17 12H8M14 12c-2 0-2-7-6-7M14 12c-2 0-2 7-6 7"/></svg>الشجرة</button>
+      <button role="tab" data-tab="layout" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7"/><rect x="11" y="4" width="10" height="4"/><rect x="3" y="11" width="13" height="9"/><path d="M16 14h5v6h-5"/></svg>Layout</button>
       <button role="tab" data-tab="items" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>الأصناف</button>
       <button role="tab" data-tab="search" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>البحث</button>
     </nav>
@@ -410,6 +485,23 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
         <span class="t"><span class="nm" id="selName"></span><span class="cd code" id="selCode"></span></span>
         <button class="btn" id="selOpen">تفاصيل</button>
       </div>
+    </section>
+
+    <section class="page" id="pg-layout" hidden>
+      <div class="ly-top">
+        <div class="tsearch ly-find">
+          <input id="lyq" placeholder="دوّر على جزء في المخطط" aria-label="دوّر على جزء في المخطط" autocomplete="off">
+          <div class="sugg" id="lysugg" hidden><ul class="rows" id="lysuggList"></ul></div>
+        </div>
+        <button class="btn" id="lyAdd" hidden>+ إضافة جزء</button>
+        <select id="lyUnit" aria-label="وحدة القياس"><option value="mm">مم</option><option value="cm">سم</option><option value="m">متر</option></select>
+        <button class="chipbtn" id="lyFit">عرض الكل</button>
+        <button class="ly-save" id="lySave" type="button"></button>
+      </div>
+      <svg id="lySvg" aria-label="مخطط الخط"></svg>
+      <div class="ly-empty" id="lyEmpty" hidden>المخطط فاضي</div>
+      <div class="ly-toast" id="lyToast" hidden></div>
+      <aside class="ly-panel" id="lyPanel" hidden></aside>
     </section>
 
     <section class="page items-page" id="pg-items" hidden>
@@ -509,6 +601,15 @@ const famOf = n => FAMILIES.find(f=>f.test(n));
 const secLabel = b => b.sections.length <= 2 ? b.sections.join("، ") : `${b.sections.slice(0,2).join("، ")} +${b.sections.length-2}`;
 function normBox(v){ v = String(v||"").trim(); if(!v) return ""; const m = v.match(/\d+/); return m ? "BOX-" + m[0].replace(/^0+(?=\d)/,"").padStart(2,"0") : v.toUpperCase(); }
 
+let LAYOUT = new Map(), RELS = new Map();
+const DIRS = {"":"مفيش", ab:"من أ إلى ب", ba:"من ب إلى أ", both:"في الاتجاهين"};
+const DIR_FROM_TXT = Object.fromEntries(Object.entries(DIRS).map(([k,v]) => [v,k]));
+function ingestLayout(d){
+  LAYOUT = new Map(); RELS = new Map();
+  (d.layout||[]).forEach(([id,x,y,l,w,r]) => { if(parts.has(id)) LAYOUT.set(id, {x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:+r===90?90:0}); });
+  (d.rels||[]).forEach(([id,a,b,dir,notes]) => { if(parts.has(a) && parts.has(b)) RELS.set(id, {id, a, b, dir:DIR_FROM_TXT[dir] ?? "", notes:notes||"", params:[]}); });
+  (d.params||[]).forEach(([rid,name,value,desc]) => { const r = RELS.get(rid); if(r) r.params.push({name, value, desc}); });
+}
 function ingest(d){
   parts = new Map(); kids = new Map(); USER = d.user || USER;
   const photos = d.photos || {};
@@ -531,6 +632,7 @@ function ingest(d){
   })).sort((a,b) => ((parseInt(a.no,10)||1e9) - (parseInt(b.no,10)||1e9)) || a.no.localeCompare(b.no));
   boxById = new Map(boxes.map(b=>[b.id,b]));
   searchIndex = [...parts.values()].map(o => [o, norm(o.n)+" "+o.id+" "+norm(o.box)]);
+  ingestLayout(d);
 }
 
 /* ================= session / api ================= */
@@ -1077,13 +1179,360 @@ $("#iExport").addEventListener("click", () => {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 });
 
+/* ================= layout ================= */
+const UNITS = {mm:{f:0.1, n:"مم", d:0}, cm:{f:1, n:"سم", d:1}, m:{f:100, n:"م", d:3}};
+let LY_UNIT = (() => { try{ return localStorage.getItem("iraqline_unit") || "cm"; }catch(e){ return "cm"; } })();
+if(!UNITS[LY_UNIT]) LY_UNIT = "cm";
+const toCm = v => (parseFloat(String(v).replace(",", ".")) || 0) * UNITS[LY_UNIT].f;
+const fromCm = cm => +(cm / UNITS[LY_UNIT].f).toFixed(UNITS[LY_UNIT].d);
+const fmtLen = cm => fromCm(cm).toLocaleString("en-US") + " " + UNITS[LY_UNIT].n;
+const PARAM_PRESETS = ["فاصل", "مسامير ربط", "اتجاه الأسلاك", "Leveling", "ارتفاع الربط", "نوع الوصلة"];
+const LY = {built:false, sel:null, k:1, mode:null};
+const EPS = 0.05;
+const fp = o => o.r === 90 ? {fx:o.w, fy:o.l} : {fx:o.l, fy:o.w};
+function box(id){ const o = LAYOUT.get(id), f = fp(o); return {x:o.x, y:o.y, x2:o.x+f.fx, y2:o.y+f.fy, fx:f.fx, fy:f.fy}; }
+function contact(a, b){
+  const A = box(a), B = box(b);
+  const oy = Math.min(A.y2,B.y2) - Math.max(A.y,B.y), ox = Math.min(A.x2,B.x2) - Math.max(A.x,B.x);
+  const my = (Math.max(A.y,B.y) + Math.min(A.y2,B.y2)) / 2, mx = (Math.max(A.x,B.x) + Math.min(A.x2,B.x2)) / 2;
+  if(oy > EPS && Math.abs(A.x2 - B.x) < EPS) return {x:A.x2, y:my};
+  if(oy > EPS && Math.abs(B.x2 - A.x) < EPS) return {x:A.x, y:my};
+  if(ox > EPS && Math.abs(A.y2 - B.y) < EPS) return {x:mx, y:A.y2};
+  if(ox > EPS && Math.abs(B.y2 - A.y) < EPS) return {x:mx, y:A.y};
+  return null;
+}
+function overlaps(a, b){ const A = box(a), B = box(b); return Math.min(A.x2,B.x2) - Math.max(A.x,B.x) > EPS && Math.min(A.y2,B.y2) - Math.max(A.y,B.y) > EPS; }
+const relBetween = (a, b) => [...RELS.values()].find(r => (r.a===a && r.b===b) || (r.a===b && r.b===a));
+const relsOf = id => [...RELS.values()].filter(r => r.a===id || r.b===id);
+
+function buildLayout(){
+  $("#lyUnit").value = LY_UNIT;
+  $("#lyAdd").hidden = !USER.edit;
+  if(typeof d3 === "undefined") return;
+  if(!LY.built){
+    LY.built = true;
+    const svg = d3.select("#lySvg");
+    svg.html(`<defs><pattern id="lyGrid" width="100" height="100" patternUnits="userSpaceOnUse"><path class="g-min" fill="none" d="M10 0V100M20 0V100M30 0V100M40 0V100M50 0V100M60 0V100M70 0V100M80 0V100M90 0V100M0 10H100M0 20H100M0 30H100M0 40H100M0 50H100M0 60H100M0 70H100M0 80H100M0 90H100"/><path class="g-maj" fill="none" d="M100 0H0V100"/></pattern></defs>`);
+    LY.root = svg.append("g");
+    LY.root.append("rect").attr("class","gridrect").attr("x",-100000).attr("y",-100000).attr("width",200000).attr("height",200000).attr("fill","url(#lyGrid)");
+    LY.gb = LY.root.append("g");
+    LY.gr = LY.root.append("g");
+    LY.zoom = d3.zoom().scaleExtent([0.005, 10]).on("zoom", e => { LY.root.attr("transform", e.transform); LY.k = e.transform.k; onLyZoom(); });
+    svg.call(LY.zoom).on("dblclick.zoom", null);
+    svg.on("click", e => { if(e.target.closest(".blk,.rmk")) return; $("#lysugg").hidden = true; if(LY.mode === "sel") closeLyPanel(); });
+    renderLayout(); lyFit(0);
+  } else renderLayout();
+}
+
+function renderLayout(){
+  if(!LY.built) return;
+  $("#lyEmpty").hidden = LAYOUT.size > 0;
+  const ids = [...LAYOUT.keys()];
+  const sel = LY.gb.selectAll("g.blk").data(ids, d => d);
+  sel.exit().remove();
+  const en = sel.enter().append("g").attr("class","blk");
+  en.append("rect").attr("class","bx");
+  en.append("text").attr("class","bn");
+  en.append("text").attr("class","bd");
+  en.on("click", (e, id) => { e.stopPropagation(); lySelect(id); });
+  if(USER.edit) en.call(lyDrag());
+  en.merge(sel).each(function(id){
+    const o = LAYOUT.get(id), b = box(id), p = parts.get(id), c = TYPE_COLOR[tyOf(p)[1]], g = d3.select(this);
+    const fs = Math.max(2, Math.min(Math.min(b.fx, b.fy) * 0.15, b.fx / Math.max(p.n.length, 4) * 1.6, 80));
+    g.attr("transform", `translate(${b.x},${b.y})`).classed("sel", LY.sel === id)
+     .classed("bad", ids.some(j => j !== id && overlaps(id, j)));
+    g.select("rect.bx").attr("width", b.fx).attr("height", b.fy).attr("fill", c + "2e").attr("stroke", c);
+    g.select("text.bn").attr("x", b.fx/2).attr("y", b.fy/2).attr("font-size", fs).text(p.n);
+    g.select("text.bd").attr("x", b.fx/2).attr("y", b.fy/2 + fs*1.15).attr("font-size", fs*0.72).text(`${fmtLen(o.l)} × ${fmtLen(o.w)}`);
+  });
+  renderRels();
+}
+
+function relPoint(r){
+  const c = contact(r.a, r.b); if(c) return {...c, touch:true};
+  const A = box(r.a), B = box(r.b);
+  return {x:(A.x+A.x2+B.x+B.x2)/4, y:(A.y+A.y2+B.y+B.y2)/4, touch:false};
+}
+const ARROW = {"":"", ab:"M-3,-4.5L5,0L-3,4.5Z", ba:"M-3,-4.5L5,0L-3,4.5Z", both:"M1,-4.5L7,0L1,4.5ZM-1,-4.5L-7,0L-1,4.5Z"};
+function renderRels(){
+  if(!LY.built) return;
+  const data = [...RELS.values()].filter(r => LAYOUT.has(r.a) && LAYOUT.has(r.b));
+  const sel = LY.gr.selectAll("g.rel").data(data, d => d.id);
+  sel.exit().remove();
+  const en = sel.enter().append("g").attr("class","rel");
+  en.append("line").attr("class","rl");
+  const mk = en.append("g").attr("class","rmk");
+  mk.append("circle").attr("r", 9);
+  mk.append("path").attr("class","ra");
+  en.merge(sel).each(function(r){
+    const g = d3.select(this), A = box(r.a), B = box(r.b), pt = relPoint(r);
+    const ca = {x:(A.x+A.x2)/2, y:(A.y+A.y2)/2}, cb = {x:(B.x+B.x2)/2, y:(B.y+B.y2)/2};
+    g.select("line").attr("x1",ca.x).attr("y1",ca.y).attr("x2",cb.x).attr("y2",cb.y).classed("gap", !pt.touch);
+    const ang = Math.atan2(cb.y-ca.y, cb.x-ca.x) * 180 / Math.PI + (r.dir === "ba" ? 180 : 0);
+    const m = g.select(".rmk").datum(r).classed("has", r.params.length > 0 || !!r.notes);
+    m.node().__p = {x:pt.x, y:pt.y, a:ang};
+    m.select(".ra").attr("d", ARROW[r.dir] || "");
+    m.on("click", (e) => { e.stopPropagation(); openRel(r.id); });
+  });
+  onLyZoom();
+}
+function onLyZoom(){
+  if(!LY.built) return;
+  const k = LY.k;
+  d3.select("#lySvg").classed("z-min", k < 0.5).classed("z-maj", k < 0.05);
+  d3.select("#lyGrid .g-min").attr("stroke-width", 1/k);
+  d3.select("#lyGrid .g-maj").attr("stroke-width", 1.6/k);
+  LY.gr.selectAll(".rmk").attr("transform", function(){ const p = this.__p || {x:0,y:0,a:0}; return `translate(${p.x},${p.y}) scale(${1/k}) rotate(${p.a})`; });
+}
+
+function lyDrag(){
+  let off, start;
+  return d3.drag()
+    .filter(e => USER.edit && !e.button)
+    .on("start", function(e, id){ const o = LAYOUT.get(id); off = {x:e.x-o.x, y:e.y-o.y}; start = {x:o.x, y:o.y}; d3.select(this).raise().classed("drag", true); })
+    .on("drag", function(e, id){
+      const o = LAYOUT.get(id), f = fp(o);
+      let x = Math.round(e.x - off.x), y = Math.round(e.y - off.y);
+      const th = 12 / LY.k; let bx = null, by = null;
+      LAYOUT.forEach((_, j) => {
+        if(j === id) return;
+        const B = box(j);
+        const gapY = Math.max(B.y - (y + f.fy), y - B.y2), gapX = Math.max(B.x - (x + f.fx), x - B.x2);
+        if(gapY < th * 3) [B.x2, B.x - f.fx, B.x, B.x2 - f.fx].forEach(v => { const d = Math.abs(v - x); if(d < th && (!bx || d < bx.d)) bx = {v, d}; });
+        if(gapX < th * 3) [B.y2, B.y - f.fy, B.y, B.y2 - f.fy].forEach(v => { const d = Math.abs(v - y); if(d < th && (!by || d < by.d)) by = {v, d}; });
+      });
+      if(bx) x = bx.v; if(by) y = by.v;
+      o.x = x; o.y = y;
+      renderLayout();
+    })
+    .on("end", function(e, id){
+      d3.select(this).classed("drag", false);
+      const o = LAYOUT.get(id);
+      if(o.x === start.x && o.y === start.y){ lySelect(id); return; }
+      lyQueue(id); lySelect(id); lyAutoRelate(id);
+    });
+}
+
+/* ---- الحفظ ---- */
+const LYQ = {items:new Set(), removed:new Set(), t:null, busy:false};
+function lyQueue(id){ LYQ.removed.delete(id); LYQ.items.add(id); lyFlushSoon(); }
+function lyQueueRemove(id){ LYQ.items.delete(id); LYQ.removed.add(id); lyFlushSoon(); }
+function lyFlushSoon(){ lyStatus("pending"); clearTimeout(LYQ.t); LYQ.t = setTimeout(lyFlush, 800); }
+async function lyFlush(){
+  if(LYQ.busy){ lyFlushSoon(); return; }
+  if(!LYQ.items.size && !LYQ.removed.size){ lyStatus("ok"); return; }
+  const items = [...LYQ.items].filter(id => LAYOUT.has(id)).map(id => Object.assign({id}, LAYOUT.get(id)));
+  const removed = [...LYQ.removed];
+  LYQ.items.clear(); LYQ.removed.clear(); LYQ.busy = true; lyStatus("saving");
+  try{ await post({action:"layoutSave", items, removed}); lyStatus(LYQ.items.size || LYQ.removed.size ? "pending" : "ok"); }
+  catch(err){ items.forEach(i => { if(!LYQ.removed.has(i.id)) LYQ.items.add(i.id); }); removed.forEach(r => LYQ.removed.add(r)); lyStatus("err", err.message); }
+  LYQ.busy = false;
+}
+function lyStatus(s, msg){
+  const el = $("#lySave"); el.dataset.s = s;
+  el.textContent = ({pending:"لسه ما اتحفظش", saving:"جاري الحفظ…", ok:"اتحفظ", err:"ما اتحفظش، دوس تاني"})[s] || "";
+  el.title = msg || "";
+}
+$("#lySave").addEventListener("click", () => { if($("#lySave").dataset.s === "err") lyFlush(); });
+window.addEventListener("beforeunload", e => { if(LYQ.items.size || LYQ.removed.size || LYQ.busy){ e.preventDefault(); e.returnValue = ""; } });
+function lyToast(msg){ const t = $("#lyToast"); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 3500); }
+
+async function lyAutoRelate(id){
+  const touched = [...LAYOUT.keys()].filter(j => j !== id && contact(id, j) && !relBetween(id, j));
+  if(!touched.length) return;
+  const made = [];
+  for(const j of touched){
+    const rel = {id:"", a:id, b:j, dir:"", notes:"", params:[]};
+    try{ const r = await post({action:"relSave", rel}); rel.id = r.id; RELS.set(r.id, rel); made.push(rel); }
+    catch(err){ lyToast("مقدرتش أسجّل العلاقة [" + err.message + "]"); }
+  }
+  renderRels();
+  if(LY.sel === id) showSelPanel(id);
+  if(made.length) openRel(made[0].id, made.length > 1 ? `اتعملت ${made.length} علاقات جديدة` : "علاقة جديدة");
+}
+
+/* ---- العرض والتنقل ---- */
+function lyViewCenter(){ const r = $("#lySvg").getBoundingClientRect(), t = d3.zoomTransform($("#lySvg")); return {x:(r.width/2 - t.x)/t.k, y:(r.height/2 - t.y)/t.k}; }
+function lyFocus(id){
+  const B = box(id), r = $("#lySvg").getBoundingClientRect();
+  const k = Math.min(6, Math.max(0.01, Math.min(r.width / (B.fx * 4), r.height / (B.fy * 4))));
+  d3.select("#lySvg").transition().duration(REDUCED ? 0 : 500).call(LY.zoom.transform, d3.zoomIdentity.translate(r.width/2 - k*(B.x + B.fx/2), r.height/2 - k*(B.y + B.fy/2)).scale(k));
+  lySelect(id);
+}
+function lyFit(dur = 400){
+  const r = $("#lySvg").getBoundingClientRect();
+  if(!LAYOUT.size){ d3.select("#lySvg").call(LY.zoom.transform, d3.zoomIdentity.translate(r.width/2, r.height/2).scale(1)); return; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  LAYOUT.forEach((_, id) => { const b = box(id); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x2); y1 = Math.max(y1, b.y2); });
+  const k = Math.min(6, Math.max(0.005, Math.min(r.width / ((x1-x0) * 1.2), (r.height - 70) / ((y1-y0) * 1.2))));
+  d3.select("#lySvg").transition().duration(REDUCED ? 0 : dur).call(LY.zoom.transform, d3.zoomIdentity.translate(r.width/2 - k*(x0+x1)/2, (r.height+60)/2 - k*(y0+y1)/2).scale(k));
+}
+$("#lyFit").addEventListener("click", () => lyFit());
+$("#lyUnit").addEventListener("change", e => {
+  LY_UNIT = e.target.value; try{ localStorage.setItem("iraqline_unit", LY_UNIT); }catch(err){}
+  renderLayout(); if(LY.mode === "sel" && LY.sel) showSelPanel(LY.sel); else if(LY.mode === "add") showAddPanel();
+});
+$("#lyq").addEventListener("input", () => {
+  const v = $("#lyq").value.trim();
+  const hits = findParts(v, 400).filter(o => LAYOUT.has(o.id)).slice(0, 12);
+  $("#lysugg").hidden = !v;
+  $("#lysuggList").innerHTML = hits.length ? hits.map(o => `<li><button type="button" data-lyfocus="${o.id}"><span class="dot ${tyOf(o)[1]}"></span><span class="t"><span class="nm">${esc(o.n)}</span><span class="sub">${esc(trailText(o.id))}</span></span></button></li>`).join("") : `<li class="empty">مش موجود في المخطط</li>`;
+});
+$("#lysuggList").addEventListener("click", e => { const b = e.target.closest("[data-lyfocus]"); if(!b) return; $("#lysugg").hidden = true; $("#lyq").value = ""; lyFocus(b.dataset.lyfocus); });
+$("#lyAdd").addEventListener("click", showAddPanel);
+
+/* ---- اللوحة الجانبية ---- */
+const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function closeLyPanel(){ LY.mode = null; LY.sel = null; $("#lyPanel").hidden = true; if(LY.built) LY.gb.selectAll("g.blk").classed("sel", false); }
+function lySelect(id){ LY.sel = id; LY.mode = "sel"; LY.gb.selectAll("g.blk").classed("sel", d => d === id); showSelPanel(id); }
+function showSelPanel(id){
+  const o = LAYOUT.get(id), p = parts.get(id); if(!o || !p) return closeLyPanel();
+  const rels = relsOf(id), ed = USER.edit, u = UNITS[LY_UNIT].n;
+  $("#lyPanel").innerHTML = `
+    <div class="lp-hd"><span class="dot ${tyOf(p)[1]}"></span><div class="t"><b>${esc(p.n)}</b><span class="code">${p.id}</span></div><button class="icon-btn" data-lyclose aria-label="إغلاق">${X_ICON}</button></div>
+    <div class="lp-sub">${esc(trailText(id))}</div>
+    <div class="lp-dims">
+      <label><span>الطول (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpL" value="${fromCm(o.l)}" ${ed?"":"disabled"}></label>
+      <label><span>العرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpW" value="${fromCm(o.w)}" ${ed?"":"disabled"}></label>
+    </div>
+    <div class="lp-act">
+      ${ed?`<button class="chipbtn" id="lpRot">لف 90°</button>`:""}
+      <button class="chipbtn" data-open="${id}">تفاصيل الجزء</button>
+      ${ed?`<button class="chipbtn danger" id="lpDel">شيل من المخطط</button>`:""}
+    </div>
+    <h4>العلاقات (${rels.length})</h4>
+    <ul class="lp-rels">${rels.map(r => { const other = parts.get(r.a === id ? r.b : r.a);
+      return `<li><button data-rel="${r.id}"><span class="nm">${esc(other ? other.n : "")}</span><small>${esc(DIRS[r.dir])}${r.params.length ? " · " + r.params.map(x => esc(x.name)).join("، ") : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش علاقات</li>`}</ul>`;
+  $("#lyPanel").hidden = false;
+  if(!ed) return;
+  const upd = () => { const l = toCm($("#lpL").value), w = toCm($("#lpW").value); if(!(l > 0 && w > 0)) return; o.l = l; o.w = w; renderLayout(); lyQueue(id); };
+  $("#lpL").addEventListener("change", upd); $("#lpW").addEventListener("change", upd);
+  $("#lpRot").addEventListener("click", () => { o.r = o.r === 90 ? 0 : 90; renderLayout(); lyQueue(id); lyAutoRelate(id); });
+  $("#lpDel").addEventListener("click", () => {
+    const b = $("#lpDel");
+    if(b.dataset.c !== "1"){ b.dataset.c = "1"; b.textContent = rels.length ? `تأكيد: هيتشال هو و${rels.length} علاقة` : "تأكيد الشيل"; return; }
+    LAYOUT.delete(id); lyQueueRemove(id);
+    rels.forEach(r => { RELS.delete(r.id); post({action:"relDelete", id:r.id}).catch(err => lyToast("العلاقة ما اتمسحتش [" + err.message + "]")); });
+    closeLyPanel(); renderLayout();
+  });
+}
+function showAddPanel(){
+  LY.mode = "add"; LY.sel = null; if(LY.built) LY.gb.selectAll("g.blk").classed("sel", false);
+  $("#lyPanel").innerHTML = `
+    <div class="lp-hd"><div class="t"><b>إضافة جزء</b></div><button class="icon-btn" data-lyclose aria-label="إغلاق">${X_ICON}</button></div>
+    <input class="lp-q" id="laq" placeholder="اسم الجزء أو الكود" autocomplete="off">
+    <div class="lp-form" id="laForm" hidden></div>
+    <ul class="rows lp-list" id="laList"></ul>`;
+  $("#lyPanel").hidden = false;
+  const q = $("#laq");
+  const list = () => {
+    const v = q.value.trim();
+    const hits = v ? findParts(v, 40) : (kids.get(ROOT) || []).map(id => parts.get(id));
+    $("#laList").innerHTML = hits.map(o => `<li><button type="button" data-pick="${o.id}"><span class="dot ${tyOf(o)[1]}"></span><span class="t"><span class="nm">${esc(o.n)}</span><span class="sub">${esc(trailText(o.id))}</span></span>${LAYOUT.has(o.id) ? '<span class="lp-in">في المخطط</span>' : ""}</button></li>`).join("") || `<li class="empty">مفيش نتائج</li>`;
+  };
+  q.addEventListener("input", list); list();
+  $("#laList").addEventListener("click", e => { const b = e.target.closest("[data-pick]"); if(b) pickToAdd(b.dataset.pick); });
+  setTimeout(() => q.focus({preventScroll:true}), 50);
+}
+function pickToAdd(id){
+  if(LAYOUT.has(id)){ lyFocus(id); return; }
+  const p = parts.get(id), u = UNITS[LY_UNIT].n, f = $("#laForm");
+  f.hidden = false;
+  f.innerHTML = `<b>${esc(p.n)}</b>
+    <div class="lp-dims">
+      <label><span>الطول (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laL"></label>
+      <label><span>العرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laW"></label>
+    </div>
+    <div class="err" id="laErr"></div>
+    <button class="btn" id="laGo">حطّه في المخطط</button>`;
+  $("#laL").focus();
+  $("#laGo").addEventListener("click", () => {
+    const l = toCm($("#laL").value), w = toCm($("#laW").value);
+    if(!(l > 0 && w > 0)){ $("#laErr").textContent = "اكتب الطول والعرض"; return; }
+    const c = lyViewCenter();
+    LAYOUT.set(id, {x:Math.round(c.x - l/2), y:Math.round(c.y - w/2), l, w, r:0});
+    renderLayout(); lyQueue(id); lySelect(id);
+  });
+}
+$("#lyPanel").addEventListener("click", e => {
+  if(e.target.closest("[data-lyclose]")) return closeLyPanel();
+  const r = e.target.closest("[data-rel]"); if(r) openRel(r.dataset.rel);
+});
+
+/* ---- محرر العلاقة ---- */
+let RE = null;
+function openRel(rid, note){
+  const r = RELS.get(rid); if(!r) return;
+  RE = {id:r.id, a:r.a, b:r.b, dir:r.dir, notes:r.notes, params:r.params.map(x => ({...x}))};
+  const A = parts.get(r.a), B = parts.get(r.b), ed = USER.edit;
+  const names = [...new Set([...PARAM_PRESETS, ...[...RELS.values()].flatMap(x => x.params.map(p => p.name))])].filter(Boolean);
+  $("#card").innerHTML = `
+  <div class="card-hd">
+    <button class="icon-btn" data-close aria-label="إغلاق">${X_ICON}</button>
+    ${note ? `<span class="demo">${esc(note)}</span>` : ""}
+    <div class="rel-pair">
+      <button class="rp" data-open="${A.id}"><small>أ</small><b>${esc(A.n)}</b><span class="code">${A.id}</span></button>
+      <span class="rp-x" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg></span>
+      <button class="rp" data-open="${B.id}"><small>ب</small><b>${esc(B.n)}</b><span class="code">${B.id}</span></button>
+    </div>
+  </div>
+  <div class="card-bd ed">
+    <label class="ef"><span>اتجاه الحركة</span><select id="reDir" ${ed?"":"disabled"}>${Object.entries(DIRS).map(([k,v]) => `<option value="${k}" ${k===r.dir?"selected":""}>${v}</option>`).join("")}</select></label>
+    <div class="ef"><span>البارامترات</span><div id="reParams"></div>${ed ? `<button class="btn ghost" id="reAddP" type="button">+ بارامتر</button>` : ""}</div>
+    <datalist id="reNames">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <label class="ef"><span>ملاحظات</span><textarea id="reNotes" rows="3" ${ed?"":"disabled"}>${esc(r.notes)}</textarea></label>
+    <div class="err" id="reErr"></div>
+    ${ed ? `<div class="card-actions"><button class="btn" id="reSave">حفظ</button><button class="btn ghost danger" id="reDel">حذف العلاقة</button></div>` : ""}
+  </div>`;
+  renderParams();
+  $("#modal").hidden = false; $("#card").scrollTop = 0;
+  if(!ed) return;
+  $("#reAddP").addEventListener("click", () => { syncParams(); RE.params.push({name:"", value:"", desc:""}); renderParams(); const ins = document.querySelectorAll("#reParams .pn"); ins[ins.length-1].focus(); });
+  $("#reSave").addEventListener("click", saveRel);
+  $("#reDel").addEventListener("click", delRel);
+}
+function renderParams(){
+  const ed = USER.edit, dis = ed ? "" : "disabled";
+  $("#reParams").innerHTML = RE.params.length ? RE.params.map((p, i) => `
+    <div class="pr" data-i="${i}">
+      <input class="pn" list="reNames" placeholder="اسم البارامتر" value="${esc(p.name)}" ${dis}>
+      <input class="pv" placeholder="القيمة" value="${esc(p.value)}" ${dis}>
+      <input class="pd" placeholder="الوصف" value="${esc(p.desc)}" ${dis}>
+      ${ed ? `<button class="ed-x" type="button" data-delp="${i}" aria-label="شيل البارامتر">✕</button>` : ""}
+    </div>`).join("") : `<div class="pr-empty">مفيش بارامترات</div>`;
+  $("#reParams").querySelectorAll("[data-delp]").forEach(b => b.addEventListener("click", () => { syncParams(); RE.params.splice(+b.dataset.delp, 1); renderParams(); }));
+}
+function syncParams(){
+  document.querySelectorAll("#reParams .pr").forEach(el => { const p = RE.params[+el.dataset.i]; p.name = el.querySelector(".pn").value.trim(); p.value = el.querySelector(".pv").value.trim(); p.desc = el.querySelector(".pd").value.trim(); });
+}
+async function saveRel(){
+  syncParams();
+  const rel = {id:RE.id, a:RE.a, b:RE.b, dir:$("#reDir").value, notes:$("#reNotes").value.trim(), params:RE.params.filter(p => p.name)};
+  $("#reSave").disabled = true; $("#reErr").textContent = "";
+  try{
+    await post({action:"relSave", rel});
+    RELS.set(rel.id, rel); $("#modal").hidden = true; renderRels();
+    if(LY.mode === "sel" && LY.sel) showSelPanel(LY.sel);
+  }catch(err){ $("#reErr").textContent = "ما اتحفظش [" + err.message + "]"; $("#reSave").disabled = false; }
+}
+async function delRel(){
+  const b = $("#reDel");
+  if(b.dataset.c !== "1"){ b.dataset.c = "1"; b.textContent = "تأكيد الحذف"; return; }
+  try{
+    await post({action:"relDelete", id:RE.id});
+    RELS.delete(RE.id); $("#modal").hidden = true; renderRels();
+    if(LY.mode === "sel" && LY.sel) showSelPanel(LY.sel);
+  }catch(err){ $("#reErr").textContent = "ما اتحذفتش [" + err.message + "]"; }
+}
+
 /* ================= tabs ================= */
 function setTab(name){
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab===name));
-  ["ship","tree","items","search"].forEach(n => $("#pg-"+n).hidden = n!==name);
+  ["ship","tree","layout","items","search"].forEach(n => $("#pg-"+n).hidden = n!==name);
   if(name!=="ship") closeBox();
   if(name==="ship") buildShip();
   if(name==="tree") buildTree();
+  if(name==="layout") buildLayout();
   if(name==="items") buildItems();
   if(name==="search") setTimeout(()=>$("#sq").focus({preventScroll:true}),50);
   history.replaceState(null,"","#"+name);
@@ -1154,7 +1603,7 @@ function enterApp(offline){
   if(entered) return; entered = true;
   const h = location.hash.replace("#","");
   requestAnimationFrame(() => {
-    setTab(["tree","items","search"].includes(h) ? h : "ship");
+    setTab(["tree","layout","items","search"].includes(h) ? h : "ship");
     const q = new URLSearchParams(location.search).get("id");
     if(q && parts.has(q.trim().toLowerCase())) openPart(q.trim().toLowerCase());
   });
