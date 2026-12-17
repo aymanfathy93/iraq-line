@@ -354,9 +354,9 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 #lySvg.z-min #lyGrid .g-min{display:none}
 #lySvg.z-maj .gridrect{display:none}
 .blk{cursor:pointer}
-.blk .bx{stroke-width:1.6px;vector-effect:non-scaling-stroke}
-.blk.sel .bx{stroke:var(--gold)!important;stroke-width:3px;filter:drop-shadow(0 0 6px rgba(255,181,71,.6))}
-.blk.bad .bx{stroke:#FF6B6B!important;stroke-dasharray:6 4}
+.blk .lyr{stroke-width:1.6px;vector-effect:non-scaling-stroke}
+.blk.sel .lyr{stroke:var(--gold)!important;stroke-width:3px;filter:drop-shadow(0 0 6px rgba(255,181,71,.6))}
+.blk.bad .lyr{stroke:#FF6B6B!important;stroke-dasharray:6 4}
 .blk.drag{cursor:grabbing;opacity:.9}
 .blk text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;font-family:var(--font)}
 .blk .bd{fill:var(--muted);font-family:var(--mono)}
@@ -1231,7 +1231,7 @@ function renderLayout(){
   const sel = LY.gb.selectAll("g.blk").data(ids, d => d);
   sel.exit().remove();
   const en = sel.enter().append("g").attr("class","blk");
-  en.append("rect").attr("class","bx");
+  en.append("rect").attr("class","lyr");
   en.append("text").attr("class","bn");
   en.append("text").attr("class","bd");
   en.on("click", (e, id) => { e.stopPropagation(); lySelect(id); });
@@ -1241,7 +1241,7 @@ function renderLayout(){
     const fs = Math.max(2, Math.min(Math.min(b.fx, b.fy) * 0.15, b.fx / Math.max(p.n.length, 4) * 1.6, 80));
     g.attr("transform", `translate(${b.x},${b.y})`).classed("sel", LY.sel === id)
      .classed("bad", ids.some(j => j !== id && overlaps(id, j)));
-    g.select("rect.bx").attr("width", b.fx).attr("height", b.fy).attr("fill", c + "2e").attr("stroke", c);
+    g.select("rect.lyr").attr("width", b.fx).attr("height", b.fy).attr("fill", c + "2e").attr("stroke", c);
     g.select("text.bn").attr("x", b.fx/2).attr("y", b.fy/2).attr("font-size", fs).text(p.n);
     g.select("text.bd").attr("x", b.fx/2).attr("y", b.fy/2 + fs*1.15).attr("font-size", fs*0.72).text(`${fmtLen(o.l)} × ${fmtLen(o.w)}`);
   });
