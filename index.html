@@ -373,6 +373,14 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 @media (max-width:860px){.t3-bar{flex-wrap:wrap;right:12px}}
 #t3Map{position:absolute;right:12px;bottom:12px;width:240px;height:150px;z-index:3;border-radius:14px;background:rgba(255,255,255,.88);border:1px solid rgba(16,24,62,.25);box-shadow:0 6px 20px -8px rgba(0,0,0,.35);cursor:pointer;touch-action:none}
 @media (max-width:860px){#t3Map{width:150px;height:96px;right:10px;bottom:10px}}
+.t3-rel{position:absolute;right:12px;bottom:172px;width:240px;max-height:40%;overflow:auto;z-index:3;border-radius:14px;background:rgba(255,255,255,.92);border:1px solid rgba(16,24,62,.25);box-shadow:0 6px 20px -8px rgba(0,0,0,.35);padding:8px 10px;color:#10183e;font-size:12px;display:flex;flex-direction:column;gap:6px}
+.t3-rel-hd{display:flex;justify-content:space-between;align-items:center}
+.t3-rel-hd label,.t3-rel-sz{display:flex;align-items:center;gap:6px;cursor:pointer}
+.t3-rel-sz input{flex:1}
+.t3-leg{display:flex;flex-direction:column;gap:3px}
+.t3-leg span{display:flex;align-items:center;gap:6px}
+.t3-leg i{width:11px;height:11px;border-radius:50%;flex:none}
+@media (max-width:860px){.t3-rel{width:150px;bottom:114px;right:10px;font-size:11px}}
 .t3-msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;padding:14px 18px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);text-align:center;max-width:calc(100% - 40px)}
 .t3-card{position:absolute;z-index:4;right:12px;top:12px;width:min(320px,calc(100% - 24px));padding:14px;border-radius:16px;background:rgba(10,15,46,.96);border:1px solid var(--glass-line);box-shadow:0 20px 50px -20px #000}
 .t3-card .lp-dims{margin-top:10px}
@@ -539,6 +547,11 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
         <span class="t3-views"><button class="chipbtn" data-view="top">فوق</button><button class="chipbtn" data-view="front">قدام</button><button class="chipbtn" data-view="side">جنب</button><button class="chipbtn" data-view="iso">ISO</button></span>
       </div>
       <div id="t3Joy"><i></i></div>
+      <div class="t3-rel" id="t3Rel">
+        <div class="t3-rel-hd"><b>العلاقات</b><label><input type="checkbox" id="t3Empty"> الفاضية</label></div>
+        <label class="t3-rel-sz">الحجم <input type="range" id="t3Size" min="0.3" max="2" step="0.1" value="0.7"></label>
+        <div class="t3-leg" id="t3Leg"></div>
+      </div>
       <canvas id="t3Map" aria-label="خريطة الخط"></canvas>
       <div class="t3-msg" id="t3Msg" hidden></div>
       <aside class="t3-card" id="t3Card" hidden></aside>
@@ -1685,7 +1698,7 @@ async function saveRel(){
   $("#reSave").disabled = true; $("#reErr").textContent = "";
   try{
     await post({action:"relSave", rel});
-    RELS.set(rel.id, rel); $("#modal").hidden = true; renderRels();
+    RELS.set(rel.id, rel); $("#modal").hidden = true; renderRels(); if(typeof t3RelRefresh === "function") t3RelRefresh();
     if(LY.mode === "sel" && LY.sel) showSelPanel(LY.sel);
   }catch(err){ $("#reErr").textContent = "ما اتحفظش [" + err.message + "]"; $("#reSave").disabled = false; }
 }
@@ -1694,7 +1707,7 @@ async function delRel(){
   if(b.dataset.c !== "1"){ b.dataset.c = "1"; b.textContent = "تأكيد الحذف"; return; }
   try{
     await post({action:"relDelete", id:RE.id});
-    RELS.delete(RE.id); $("#modal").hidden = true; renderRels();
+    RELS.delete(RE.id); $("#modal").hidden = true; renderRels(); if(typeof t3RelRefresh === "function") t3RelRefresh();
     if(LY.mode === "sel" && LY.sel) showSelPanel(LY.sel);
   }catch(err){ $("#reErr").textContent = "ما اتحذفتش [" + err.message + "]"; }
 }
@@ -1999,6 +2012,8 @@ function t3Controls(){
   cv.addEventListener("pointercancel", e => ptrs.delete(e.pointerId));
   cv.addEventListener("wheel", e => { if(T3.mode !== "top") return; T3.T.dist = Math.min(200, Math.max(1.5, T3.T.dist * (1 + e.deltaY*0.0012))); e.preventDefault(); }, { passive:false });
   document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => t3View(b.dataset.view));
+  document.getElementById("t3Empty").onchange = e => { T3.showEmpty = e.target.checked; t3RelRefresh(); };
+  document.getElementById("t3Size").oninput = e => { T3.relSize = +e.target.value; (T3.glows || []).forEach(o => o.g.scale.setScalar(T3.relSize)); };
   const setMode = m => { T3.mode = m; document.getElementById("pg-3d").classList.toggle("t3-top", m === "top"); document.getElementById("t3Walk").classList.toggle("on", m === "walk"); document.getElementById("t3Top").classList.toggle("on", m === "top"); if(m === "top"){ const y = T3.P.yaw; T3.T.cx = T3.P.x - Math.sin(y)*6; T3.T.cz = T3.P.z - Math.cos(y)*6; T3.T.dist = 12; T3.T.az = y; T3.T.el = 0.55; } };
   T3.setMode = setMode;
   document.getElementById("t3Map").addEventListener("pointerdown", t3MapTap);
@@ -2008,6 +2023,8 @@ function t3Controls(){
 function t3Pick(e){
   const THREE = T3.THREE, cv = document.getElementById("c3d"), r = cv.getBoundingClientRect();
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left)/r.width*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1), T3.cam);
+  const rh = T3.relHits && ray.intersectObjects(T3.relHits, false)[0];
+  if(rh){ t3Card(null); openRel(rh.object.userData.rel); return; }
   const h = ray.intersectObjects(T3.hits, false)[0];
   if(!h){ t3Card(null); return; }
   t3Card(h.object.userData.id, h.object.parent);
@@ -2137,27 +2154,55 @@ function t3FlowStep(dt){
 }
 
 /* ---- نقط العلاقات المنورة جوه الـ 3D ---- */
+/* لون كل علاقة حسب "نوع الوصلة" */
+const T3_PAL = ["#2563eb","#16a34a","#f59e0b","#dc2626","#7c3aed","#0891b2","#db2777","#65a30d","#ea580c","#4f46e5"];
+const T3_NONE = "#94a3b8";
+function t3JointOf(r){ const p = (r.params || []).find(x => (x.name || "").trim() === "نوع الوصلة"); return p && String(p.value || "").trim() || ""; }
+function t3RelEmpty(r){ return !r.dir && !(r.params || []).some(x => x.name) && !(r.notes || "").trim(); }
+function t3RelShown(r){ return LAYOUT.has(r.a) && LAYOUT.has(r.b) && (T3.showEmpty || !t3RelEmpty(r)); }
+function t3RelColor(r){
+  const j = t3JointOf(r); if(!j) return T3_NONE;
+  const keys = [...new Set([...RELS.values()].map(t3JointOf).filter(Boolean))].sort();
+  return T3_PAL[keys.indexOf(j) % T3_PAL.length];
+}
+function t3Legend(){
+  const el = document.getElementById("t3Leg"); if(!el) return;
+  const cnt = new Map(); let none = 0;
+  RELS.forEach(r => { if(!t3RelShown(r)) return; const j = t3JointOf(r); if(j) cnt.set(j, (cnt.get(j) || 0) + 1); else none++; });
+  const keys = [...new Set([...RELS.values()].map(t3JointOf).filter(Boolean))].sort();
+  el.innerHTML = keys.filter(k => cnt.has(k)).map(k => `<span><i style="background:${T3_PAL[keys.indexOf(k) % T3_PAL.length]}"></i>${esc(k)} (${cnt.get(k)})</span>`).join("")
+    + (none ? `<span><i style="background:${T3_NONE}"></i>من غير نوع (${none})</span>` : "");
+}
 function t3RelGlow(W){
-  const THREE = T3.THREE; T3.glows = [];
+  const THREE = T3.THREE; T3.glows = []; T3.relHits = []; T3.relW = W;
+  if(T3.showEmpty === undefined) T3.showEmpty = false;
+  if(!T3.relSize) T3.relSize = 0.7;
   if(!T3.glowTex){ const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); T3.glowTex = new THREE.CanvasTexture(c); }
-  const COL = { ab:0x22c55e, ba:0x22c55e, both:0xf59e0b, "":0x3b82f6 };
   RELS.forEach(r => {
-    if(!LAYOUT.has(r.a) || !LAYOUT.has(r.b)) return;
+    if(!t3RelShown(r)) return;
     const p = relPoint(r), x = p.x/100, z = p.y/100;
     const hOf = id => { const S = t3Seg(id); if(!(S.h0 || S.h1)) return (LAYOUT.get(id).h || 0)/100; return t3Pt(S, t3Proj(S, x, z)).y; };
-    const y = Math.max(hOf(r.a), hOf(r.b)) + 0.12, col = COL[r.dir] ?? COL[""];
-    const g = new THREE.Group(); g.position.set(x, y, z);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 18, 12), new THREE.MeshBasicMaterial({ color:col }));
+    const y = Math.max(hOf(r.a), hOf(r.b)) + 0.1, col = new THREE.Color(t3RelColor(r));
+    const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(T3.relSize);
+    const mat = new THREE.MeshBasicMaterial({ color:col });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 18, 12), mat);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map:T3.glowTex, color:col, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending }));
-    halo.scale.set(0.6, 0.6, 1); g.add(ball, halo);
+    halo.scale.set(0.5, 0.5, 1); g.add(ball, halo);
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ visible:false })); hit.userData.rel = r.id; g.add(hit); T3.relHits.push(hit);
     if(r.dir === "ab" || r.dir === "ba"){
       const [f, t] = r.dir === "ab" ? [r.a, r.b] : [r.b, r.a], A = centerOf(f), B = centerOf(t), dx = B.x - A.x, dz = B.y - A.y, L = Math.hypot(dx, dz) || 1;
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 14), ball.material);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 14), mat);
       cone.rotation.z = -Math.PI/2; const holder = new THREE.Group(); holder.add(cone); cone.position.x = 0.17;
       holder.rotation.y = Math.atan2(-dz/L, dx/L); g.add(holder);
     }
     g.userData.rel = r.id; W.add(g); T3.glows.push({ g, halo, ph:Math.random()*6 });
   });
+  t3Legend();
+}
+function t3RelRefresh(){
+  if(!T3.relW || !T3.THREE) return;
+  (T3.glows || []).forEach(o => T3.relW.remove(o.g));
+  try{ t3RelGlow(T3.relW); }catch(e){ console.error(e); }
 }
 /* ---- الخريطة الصغيرة ---- */
 function t3MapDraw(){
@@ -2175,8 +2220,7 @@ function t3MapDraw(){
     g.fillStyle = p && p.slot ? "rgba(246,185,76,.55)" : "rgba(63,111,159,.85)";
     const w = Math.max(o.l/100*k, 3), h = Math.max(o.w/100*k, 3); g.fillRect(-w/2, -h/2, w, h); g.restore();
   });
-  const COL = { ab:"#22c55e", ba:"#22c55e", both:"#f59e0b", "":"#3b82f6" };
-  RELS.forEach(r => { if(!LAYOUT.has(r.a) || !LAYOUT.has(r.b)) return; const p = relPoint(r); g.fillStyle = COL[r.dir] || COL[""]; g.beginPath(); g.arc(X(p.x/100), Z(p.y/100), 2.2, 0, 6.29); g.fill(); });
+  RELS.forEach(r => { if(!t3RelShown(r)) return; const p = relPoint(r); g.fillStyle = t3RelColor(r); g.beginPath(); g.arc(X(p.x/100), Z(p.y/100), 2.2, 0, 6.29); g.fill(); });
   const px = T3.mode === "walk" ? T3.P.x : T3.T.cx, pz = T3.mode === "walk" ? T3.P.z : T3.T.cz;
   g.fillStyle = "#ff4d4d"; g.strokeStyle = "#fff"; g.lineWidth = 2;
   if(T3.mode === "walk"){ const a = T3.P.yaw, fx = -Math.sin(a), fz = -Math.cos(a);
@@ -2225,7 +2269,7 @@ function t3Frame(now){
   T3.sun.position.set(fx + 10, 22, fz + 8); T3.sun.target.position.set(fx, 0, fz);
   T3.belts.forEach(t => t.offset.x -= dt*0.5);
   t3FlowStep(dt);
-  if(T3.glows){ const tt = now/1000; T3.glows.forEach(o => { const s = 0.55 + 0.2*Math.sin(tt*3 + o.ph); o.halo.scale.set(s, s, 1); }); }
+  if(T3.glows){ const tt = now/1000; T3.glows.forEach(o => { const s = 0.55 + 0.2*Math.sin(tt*3 + o.ph); o.halo.scale.set(s*0.9, s*0.9, 1); }); }
   if(!T3.mapT || now - T3.mapT > 80){ T3.mapT = now; t3MapDraw(); }
   T3.renderer.render(T3.scene, cam);
 }
