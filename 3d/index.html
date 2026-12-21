@@ -70,6 +70,7 @@ body.touch #hint{display:none}
 <aside id="panel"><div class="ph"><h2 id="pt"></h2><button class="x" id="px" aria-label="قفل">×</button></div><div class="pb" id="pbody"></div></aside>
 <div id="viewer"><img id="vimg" alt=""><p id="vcap"></p></div>
 <div id="load">بيحمّل الخط…</div>
+<script>addEventListener("error",e=>{const l=document.getElementById("load");if(l)l.textContent="حصلت مشكلة: "+(e.message||e.target&&e.target.src||"")},true);addEventListener("unhandledrejection",e=>{const l=document.getElementById("load");if(l)l.textContent="حصلت مشكلة: "+e.reason})</script>
 
 <script type="module">
 import * as THREE from "three";
