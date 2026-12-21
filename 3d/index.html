@@ -162,17 +162,17 @@ const M = {
   floor:  new THREE.MeshStandardMaterial({ map:floorTex, roughness:.92 }),
   frame:  new THREE.MeshStandardMaterial({ color:0x3f6f9f, roughness:.55, metalness:.35 }),
   leg:    new THREE.MeshStandardMaterial({ color:0x355f88, roughness:.6, metalness:.35 }),
-  roller: new THREE.MeshStandardMaterial({ color:0xc7ccd1, roughness:.28, metalness:.85 }),
-  slat:   new THREE.MeshStandardMaterial({ color:0x8d949b, roughness:.45, metalness:.7 }),
+  roller: new THREE.MeshStandardMaterial({ color:0xd3d8dc, roughness:.35, metalness:.3 }),
+  slat:   new THREE.MeshStandardMaterial({ color:0xb4bbc1, roughness:.45, metalness:.3 }),
   chain:  new THREE.MeshStandardMaterial({ color:0x2b2f33, roughness:.5, metalness:.6 }),
   belt:   new THREE.MeshStandardMaterial({ map:beltTex, roughness:.85 }),
   motor:  new THREE.MeshStandardMaterial({ color:0x2f7a4f, roughness:.5, metalness:.3 }),
   gear:   new THREE.MeshStandardMaterial({ color:0x6b7178, roughness:.5, metalness:.6 }),
   guard:  new THREE.MeshStandardMaterial({ color:0xf2c230, roughness:.55, metalness:.2 }),
   yellow: new THREE.MeshStandardMaterial({ color:0xf0c419, roughness:.7 }),
-  col:    new THREE.MeshStandardMaterial({ color:0x9aa4ad, roughness:.6, metalness:.4 }),
-  wall:   new THREE.MeshStandardMaterial({ color:0xf1f3f4, roughness:.95 }),
-  wm:     new THREE.MeshStandardMaterial({ color:0xf7f8f9, roughness:.35, metalness:.05 }),
+  col:    new THREE.MeshStandardMaterial({ color:0xb9c2ca, roughness:.6, metalness:.1 }),
+  wall:   new THREE.MeshStandardMaterial({ color:0xeef1f3, roughness:.95, emissive:0x8a9096, emissiveIntensity:.35 }),
+  wm:     new THREE.MeshStandardMaterial({ color:0xf7f8f9, roughness:.35, metalness:.05, emissive:0x9aa0a6, emissiveIntensity:.35 }),
   wmTop:  new THREE.MeshStandardMaterial({ color:0xd5dbe0, roughness:.3 }),
   pallet: new THREE.MeshStandardMaterial({ color:0x9b7a52, roughness:.9 }),
   hit:    new THREE.MeshBasicMaterial({ visible:false }),
@@ -191,15 +191,16 @@ function stripe(x0, x1, z) {
 }
 stripe(-2, LINE_LEN + 2, 1.6); stripe(-2, upX0 - 1, -1.2); stripe(upX0 + 18, LINE_LEN + 2, -1.2); stripe(upX0 - 1, upX0 + 18, UP_Z - 1.4);
 
+const room = new THREE.Group(); scene.add(room);
 const colGeo = new THREE.BoxGeometry(0.4, 9, 0.4);
 for (let cx = 0; cx <= FX1 - FX0; cx += 8) {
-  [FZ0 + 0.3, FZ1 - 0.3].forEach(cz => { const c = new THREE.Mesh(colGeo, M.col); c.position.set(FX0 + cx, 4.5, cz); c.castShadow = true; scene.add(c); });
+  [FZ0 + 0.3, FZ1 - 0.3].forEach(cz => { const c = new THREE.Mesh(colGeo, M.col); c.position.set(FX0 + cx, 4.5, cz); c.castShadow = true; room.add(c); });
 }
 [[FZ0, 0], [FZ1, Math.PI]].forEach(([z, r]) => {
-  const w = new THREE.Mesh(new THREE.PlaneGeometry(FX1 - FX0, 9), M.wall); w.position.set((FX0 + FX1) / 2, 4.5, z); w.rotation.y = r; scene.add(w);
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(FX1 - FX0, 9), M.wall); w.position.set((FX0 + FX1) / 2, 4.5, z); w.rotation.y = r; room.add(w);
 });
 [[FX0, Math.PI / 2], [FX1, -Math.PI / 2]].forEach(([wx, r]) => {
-  const w = new THREE.Mesh(new THREE.PlaneGeometry(FZ1 - FZ0, 9), M.wall); w.position.set(wx, 4.5, (FZ0 + FZ1) / 2); w.rotation.y = r; scene.add(w);
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(FZ1 - FZ0, 9), M.wall); w.position.set(wx, 4.5, (FZ0 + FZ1) / 2); w.rotation.y = r; room.add(w);
 });
 
 /* ---------- بناء قسم ---------- */
@@ -291,7 +292,7 @@ function buildSection(s) {
   const bb = new THREE.Box3().setFromObject(hit);
   colliders.push(bb.expandByScalar(0.05));
   // علامة الرقم
-  const c = new THREE.Vector3(L / 2, hmax + 0.75, 0).applyMatrix4(base.matrixWorld);
+  const c = new THREE.Vector3(L / 2, hmax + 1.25, 0).applyMatrix4(base.matrixWorld);
   const sp = makeLabel(String(s.n)); sp.position.copy(c); scene.add(sp); labels.push(sp);
   // نقطة في نص القسم (للتنقل)
   s.center = new THREE.Vector3(L / 2, 0, 0).applyMatrix4(base.matrixWorld);
@@ -305,7 +306,7 @@ function makeLabel(txt) {
   g.fillStyle = "#fff"; g.font = "bold 58px Segoe UI, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 64, 68);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:true }));
-  sp.scale.set(0.42, 0.42, 1); return sp;
+  sp.scale.set(0.34, 0.34, 1); return sp;
 }
 SECTIONS.forEach(buildSection);
 
@@ -412,6 +413,7 @@ function setMode(m) {
   mode = m; document.body.classList.toggle("top", m === "top");
   document.getElementById("bWalk").classList.toggle("on", m === "walk");
   document.getElementById("bTop").classList.toggle("on", m === "top");
+  room.visible = m !== "top";
   if (m === "top") { T.cx = clamp(P.x, FX0, FX1); T.cz = P.z - 1; T.dist = 26; }
 }
 document.getElementById("bWalk").onclick = () => setMode("walk");
@@ -435,7 +437,7 @@ function frame(now) {
     camera.position.set(P.x, EYE, P.z);
     camera.rotation.set(P.pitch, P.yaw, 0, "YXZ");
   } else {
-    camera.position.set(T.cx, T.dist * 0.82, T.cz + T.dist * 0.55);
+    camera.position.set(T.cx, T.dist * 0.95, T.cz + T.dist * 0.32);
     camera.lookAt(T.cx, 0, T.cz);
   }
   const fx = mode === "walk" ? P.x : T.cx, fz = mode === "walk" ? P.z : T.cz;
