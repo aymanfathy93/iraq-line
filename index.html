@@ -358,6 +358,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .blk.sel .lyr{stroke:var(--gold)!important;stroke-width:3px;filter:drop-shadow(0 0 6px rgba(255,181,71,.6))}
 .blk.bad .lyr{stroke:#FF6B6B!important;stroke-dasharray:6 4}
 .blk.slot .lyr{stroke-dasharray:10 5}
+.blk circle.stt{fill:#4FD1F0;stroke:none;pointer-events:none}
 #pg-3d{overflow:hidden;background:#e6edf3}
 #c3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .t3-bar{position:absolute;top:12px;left:12px;display:flex;gap:8px;z-index:3}
@@ -1292,6 +1293,7 @@ function renderLayout(){
   const lb = en.append("g").attr("class","lbl");
   lb.append("text").attr("class","bn");
   lb.append("text").attr("class","bd");
+  en.append("circle").attr("class","stt");
   const rot = en.append("g").attr("class","rot");
   rot.append("line"); rot.append("circle");
   en.on("click", (e, id) => { e.stopPropagation(); lySelect(id); });
@@ -1304,6 +1306,8 @@ function renderLayout(){
      .classed("bad", ids.some(j => j !== id && overlaps(id, j))).classed("slot", !!p.slot);
     g.select("rect.lyr").attr("x", -o.l/2).attr("y", -o.w/2).attr("width", o.l).attr("height", o.w).attr("fill", c + "2e").attr("stroke", c);
     g.select(".lbl").attr("transform", flip ? "rotate(180)" : null);
+    // نقطة صغيرة عند طرف البداية (ارتفاع البداية بيتقاس عندها)
+    g.select("circle.stt").attr("cx", -o.l/2 + Math.min(o.w, o.l)*0.18).attr("cy", 0).attr("r", Math.min(o.w, o.l)*0.12).style("display", o.z || o.z2 ? null : "none");
     g.select("text.bn").attr("x", 0).attr("y", -fs*0.1).attr("font-size", fs).text(p.n);
     g.select("text.bd").attr("x", 0).attr("y", fs*1.05).attr("font-size", fs*0.72).text(`${fmtLen(o.l)} × ${fmtLen(o.w)}${o.r ? " · " + o.r + "°" : ""}`);
     placeHandle(this, id);
