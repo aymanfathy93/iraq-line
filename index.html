@@ -611,7 +611,7 @@ const DIRS = {"":"مفيش", ab:"من أ إلى ب", ba:"من ب إلى أ", bot
 const DIR_FROM_TXT = Object.fromEntries(Object.entries(DIRS).map(([k,v]) => [v,k]));
 function ingestLayout(d){
   LAYOUT = new Map(); RELS = new Map();
-  (d.layout||[]).forEach(([id,x,y,l,w,r]) => { if(parts.has(id)) LAYOUT.set(id, {x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10}); });
+  (d.layout||[]).forEach(([id,x,y,l,w,r,h,z]) => { if(parts.has(id)) LAYOUT.set(id, {x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10, h:+h||0, z:+z||0}); });
   (d.rels||[]).forEach(([id,a,b,dir,notes]) => { if(parts.has(a) && parts.has(b)) RELS.set(id, {id, a, b, dir:DIR_FROM_TXT[dir] ?? "", notes:notes||"", params:[]}); });
   (d.params||[]).forEach(([rid,name,value,desc]) => { const r = RELS.get(rid); if(r) r.params.push({name, value, desc}); });
 }
@@ -1473,6 +1473,8 @@ function showSelPanel(id){
       <label><span>العرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpW" value="${fromCm(o.w)}" ${ed?"":"disabled"}></label>
       <label><span>الزاوية (درجة)</span><input type="number" inputmode="decimal" step="any" id="lpA" value="${o.r || 0}" ${ed?"":"disabled"}></label>
       ${ed?`<div class="lp-rot"><button class="chipbtn" id="lpRotL" title="لف عكس عقارب الساعة">↺ 90°</button><button class="chipbtn" id="lpRotR" title="لف مع عقارب الساعة">↻ 90°</button></div>`:""}
+      <label><span>ارتفاع القطعة (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpH" value="${o.h ? fromCm(o.h) : ""}" ${ed?"":"disabled"}></label>
+      <label><span>الارتفاع من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpZ" value="${o.z ? fromCm(o.z) : ""}" ${ed?"":"disabled"}></label>
     </div>
     <div class="lp-act">
       <button class="chipbtn" data-open="${id}">تفاصيل الجزء</button>
@@ -1485,6 +1487,8 @@ function showSelPanel(id){
   if(!ed) return;
   const upd = () => { const l = toCm($("#lpL").value), w = toCm($("#lpW").value); if(!(l > 0 && w > 0)) return; o.l = l; o.w = w; renderLayout(); lyQueue(id); };
   $("#lpL").addEventListener("change", upd); $("#lpW").addEventListener("change", upd);
+  const updHZ = () => { const h = toCm($("#lpH").value), z = toCm($("#lpZ").value); if(h < 0 || z < 0) return; o.h = h; o.z = z; lyQueue(id); };
+  $("#lpH").addEventListener("change", updHZ); $("#lpZ").addEventListener("change", updHZ);
   const setAng = a => { o.r = normAng(a); $("#lpA").value = o.r; renderLayout(); lyQueue(id); lyAutoRelate(id); };
   $("#lpA").addEventListener("change", () => setAng($("#lpA").value));
   $("#lpRotL").addEventListener("click", () => setAng((o.r || 0) - 90));
@@ -1523,6 +1527,8 @@ function pickToAdd(id){
     <div class="lp-dims">
       <label><span>الطول (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laL"></label>
       <label><span>العرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laW"></label>
+      <label><span>ارتفاع القطعة (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laH"></label>
+      <label><span>الارتفاع من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laZ"></label>
     </div>
     <div class="err" id="laErr"></div>
     <button class="btn" id="laGo">حطّه في المخطط</button>`;
@@ -1531,7 +1537,7 @@ function pickToAdd(id){
     const l = toCm($("#laL").value), w = toCm($("#laW").value);
     if(!(l > 0 && w > 0)){ $("#laErr").textContent = "اكتب الطول والعرض"; return; }
     const c = lyViewCenter();
-    LAYOUT.set(id, {x:Math.round(c.x - l/2), y:Math.round(c.y - w/2), l, w, r:0});
+    LAYOUT.set(id, {x:Math.round(c.x - l/2), y:Math.round(c.y - w/2), l, w, r:0, h:Math.max(0, toCm($("#laH").value)), z:Math.max(0, toCm($("#laZ").value))});
     renderLayout(); lyQueue(id); lySelect(id);
   });
 }
