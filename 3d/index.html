@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>خط العراق 3D</title>
+<style>
+:root{--ink:#1d2a36;--mut:#5d6b78;--line:#d7dee5;--card:#ffffffee;--acc:#1f6fd1;--acc2:#e8f1fd;--warn:#b26b00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9eff4;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bar{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;left:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:5}
+.bar>*{pointer-events:auto}
+.ttl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px;box-shadow:0 2px 10px #0001}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;box-shadow:0 2px 10px #0001;text-decoration:none;white-space:nowrap}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sp{flex:1}
+#joy{position:fixed;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#ffffffaa;border:1px solid var(--line);z-index:5;display:none;touch-action:none;box-shadow:0 2px 12px #0002}
+#joy i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:var(--acc);opacity:.85}
+body.touch #joy{display:block}
+body.top #joy{display:none}
+#hint{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--mut);z-index:4;white-space:nowrap}
+body.touch #hint{display:none}
+#panel{position:fixed;z-index:6;background:#fff;border:1px solid var(--line);box-shadow:0 8px 30px #0002;display:none;flex-direction:column;overflow:hidden}
+#panel.open{display:flex}
+@media (min-width:760px){#panel{top:64px;right:10px;bottom:10px;width:380px;border-radius:16px}}
+@media (max-width:759px){#panel{left:0;right:0;bottom:0;max-height:62vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+.ph{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:17px;flex:1;line-height:1.35}
+.x{border:0;background:#eef2f6;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer;color:var(--ink)}
+.pb{overflow:auto;padding:12px 14px 16px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.f{background:#f3f6f9;border-radius:10px;padding:7px 6px;text-align:center}
+.f b{display:block;font-size:15px}
+.f span{font-size:11.5px;color:var(--mut)}
+.f.est b{color:var(--warn)}
+.sec{font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+.ph-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.ph-strip .im{flex:0 0 auto;width:112px;height:112px;border-radius:10px;background:#eef2f6 center/cover no-repeat;border:1px solid var(--line);cursor:pointer;display:flex;align-items:flex-end;font-size:11px;color:#fff}
+.ph-strip .im span{background:#0007;width:100%;padding:3px 5px;border-radius:0 0 10px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kids{list-style:none;margin:0;padding:0}
+.kids li button{width:100%;text-align:right;display:flex;gap:8px;align-items:center;border:0;background:none;padding:9px 4px;border-bottom:1px solid #eef1f4;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.kids li button small{color:var(--mut);margin-right:auto;font-size:12px;direction:ltr}
+.tag{font-size:11px;border-radius:6px;padding:2px 6px;background:var(--acc2);color:var(--acc)}
+.txt{font-size:14px;line-height:1.6;white-space:pre-wrap;background:#f7f9fb;border-radius:10px;padding:8px 10px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row select{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.pbtn{font:inherit;font-size:14px;border-radius:10px;padding:8px 14px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.pbtn.g{background:#fff;color:var(--acc)}
+.note{font-size:13px;color:var(--mut);background:#f7f9fb;border-radius:10px;padding:8px 10px}
+#viewer{position:fixed;inset:0;background:#000d;z-index:9;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:20px}
+#viewer.open{display:flex}
+#viewer img{max-width:100%;max-height:85vh;border-radius:8px}
+#viewer p{color:#fff;margin:0;font-size:14px}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:8;background:#e9eff4;font-size:15px;color:var(--mut)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar">
+  <div class="ttl">خط العراق 3D</div>
+  <button class="btn on" id="bWalk">امشي</button>
+  <button class="btn" id="bTop">من فوق</button>
+  <span class="sp"></span>
+  <a class="btn" href="../">الموقع</a>
+</div>
+<div id="joy"><i></i></div>
+<div id="hint">اتحرك بالأسهم أو W A S D · اسحب بالماوس عشان تلف · دوس على أي جزء</div>
+<aside id="panel"><div class="ph"><h2 id="pt"></h2><button class="x" id="px" aria-label="قفل">×</button></div><div class="pb" id="pbody"></div></aside>
+<div id="viewer"><img id="vimg" alt=""><p id="vcap"></p></div>
+<div id="load">بيحمّل الخط…</div>
+
+<script type="module">
+import * as THREE from "three";
+
+/* ================= بيانات الخط من الـ Layout (متر) ================= */
+// H = ارتفاع سطح السير من الأرض (سم). est = رقم تقديري مش مكتوب في الرسمة
+const MAIN = [
+  {len:1.00, type:"roller",   h:[62,62]},
+  {len:1.00, type:"roller",   h:[62,62]},
+  {len:1.00, type:"transfer", h:[62,62]},
+  {len:1.00, type:"roller",   h:[61,61]},
+  {len:1.00, type:"roller",   h:[65,65]},
+  {len:3.00, type:"roller",   h:[65,65]},
+  {len:5.90, type:"roller2",  h:[65,65]},
+  {len:1.12, type:"roller2",  h:[65,65]},
+  {len:68.30,type:"slat",     h:[71,70]},
+  {len:1.45, type:"belt",     h:[70,70], w:0.80, inner:0.70},
+  {len:1.45, type:"belt",     h:[77,77], w:0.80, inner:0.70},
+  {len:1.45, type:"belt",     h:[77,77], w:0.80, inner:0.70},
+  {len:10.45,type:"belt",     h:[77,46], w:0.80, inner:0.70},
+  {len:10.08,type:"belt",     h:[46,44], w:0.80, inner:0.70},
+];
+const UP_Z = -3.08;          // بعد الخط العلوي عن الخط الرئيسي
+const TYPE_TXT = {roller:"رولات", roller2:"رولات صفين", transfer:"رولات + نقل", slat:"جنزير شرائح", belt:"سير"};
+
+const SECTIONS = [];
+let x = 0;
+MAIN.forEach((s, i) => {
+  SECTIONS.push({ ...s, n:i+1, x0:x, z:0, w:s.w||0.80, inner:s.inner||0.65, axis:"x" });
+  x += s.len;
+});
+const LINE_LEN = x;
+// الوصلة والخط العلوي: بيبدأوا عند آخر 0.75 م من سير 1.45 التالت
+const s12 = SECTIONS[11], upX0 = s12.x0 + s12.len - 0.75;
+SECTIONS.push({ n:15, len:2.30, type:"slat", h:[77,77], est:true, x0:upX0 + 0.375, z:-0.40, w:0.75, inner:0.65, axis:"-z" });
+SECTIONS.push({ n:16, len:16.79, type:"slat", h:[77,77], est:true, x0:upX0, z:UP_Z, w:0.75, inner:0.65, axis:"x" });
+
+/* ================= ربط الأقسام بالـ Parents ================= */
+const SECTION_PARENT = {};   // هيتملى من أسماء الـ Parents اللي هتبعتها
+const MAP_KEY = "iraqline_3d_map";
+const localMap = (() => { try { return JSON.parse(localStorage.getItem(MAP_KEY)) || {}; } catch (e) { return {}; } })();
+const parentOf = n => localMap[n] || SECTION_PARENT[n] || "";
+
+/* ================= المشهد ================= */
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:"high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe6edf3);
+scene.fog = new THREE.Fog(0xe6edf3, 35, 120);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b2a6, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(10, 22, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-22, right:22, top:22, bottom:-22, near:1, far:80 });
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+
+/* ---------- خامات ---------- */
+function canvasTex(w, h, draw, rep) {
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  draw(cv.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  if (rep) t.repeat.set(rep[0], rep[1]);
+  t.anisotropy = 8;
+  return t;
+}
+const floorTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = "#c9ccc6"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { const v = 185 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v - 6},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  g.strokeStyle = "rgba(90,95,90,.25)"; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
+}, [60, 20]);
+const beltTex = canvasTex(256, 64, (g, w, h) => {
+  g.fillStyle = "#2e5a4c"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 3;
+  for (let i = 0; i < w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 8, h); g.stroke(); }
+});
+const M = {
+  floor:  new THREE.MeshStandardMaterial({ map:floorTex, roughness:.92 }),
+  frame:  new THREE.MeshStandardMaterial({ color:0x3f6f9f, roughness:.55, metalness:.35 }),
+  leg:    new THREE.MeshStandardMaterial({ color:0x355f88, roughness:.6, metalness:.35 }),
+  roller: new THREE.MeshStandardMaterial({ color:0xc7ccd1, roughness:.28, metalness:.85 }),
+  slat:   new THREE.MeshStandardMaterial({ color:0x8d949b, roughness:.45, metalness:.7 }),
+  chain:  new THREE.MeshStandardMaterial({ color:0x2b2f33, roughness:.5, metalness:.6 }),
+  belt:   new THREE.MeshStandardMaterial({ map:beltTex, roughness:.85 }),
+  motor:  new THREE.MeshStandardMaterial({ color:0x2f7a4f, roughness:.5, metalness:.3 }),
+  gear:   new THREE.MeshStandardMaterial({ color:0x6b7178, roughness:.5, metalness:.6 }),
+  guard:  new THREE.MeshStandardMaterial({ color:0xf2c230, roughness:.55, metalness:.2 }),
+  yellow: new THREE.MeshStandardMaterial({ color:0xf0c419, roughness:.7 }),
+  col:    new THREE.MeshStandardMaterial({ color:0x9aa4ad, roughness:.6, metalness:.4 }),
+  wall:   new THREE.MeshStandardMaterial({ color:0xf1f3f4, roughness:.95 }),
+  wm:     new THREE.MeshStandardMaterial({ color:0xf7f8f9, roughness:.35, metalness:.05 }),
+  wmTop:  new THREE.MeshStandardMaterial({ color:0xd5dbe0, roughness:.3 }),
+  pallet: new THREE.MeshStandardMaterial({ color:0x9b7a52, roughness:.9 }),
+  hit:    new THREE.MeshBasicMaterial({ visible:false }),
+};
+
+/* ---------- الأرضية والمصنع ---------- */
+const FX0 = -14, FX1 = LINE_LEN + 14, FZ0 = -14, FZ1 = 10;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(FX1 - FX0, FZ1 - FZ0), M.floor);
+floor.rotation.x = -Math.PI / 2; floor.position.set((FX0 + FX1) / 2, 0, (FZ0 + FZ1) / 2);
+floor.receiveShadow = true; scene.add(floor);
+floorTex.repeat.set((FX1 - FX0) / 2.4, (FZ1 - FZ0) / 2.4);
+
+function stripe(x0, x1, z) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 0.1), M.yellow);
+  m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.003, z); scene.add(m);
+}
+stripe(-2, LINE_LEN + 2, 1.6); stripe(-2, upX0 - 1, -1.2); stripe(upX0 + 18, LINE_LEN + 2, -1.2); stripe(upX0 - 1, upX0 + 18, UP_Z - 1.4);
+
+const colGeo = new THREE.BoxGeometry(0.4, 9, 0.4);
+for (let cx = 0; cx <= FX1 - FX0; cx += 8) {
+  [FZ0 + 0.3, FZ1 - 0.3].forEach(cz => { const c = new THREE.Mesh(colGeo, M.col); c.position.set(FX0 + cx, 4.5, cz); c.castShadow = true; scene.add(c); });
+}
+[[FZ0, 0], [FZ1, Math.PI]].forEach(([z, r]) => {
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(FX1 - FX0, 9), M.wall); w.position.set((FX0 + FX1) / 2, 4.5, z); w.rotation.y = r; scene.add(w);
+});
+[[FX0, Math.PI / 2], [FX1, -Math.PI / 2]].forEach(([wx, r]) => {
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(FZ1 - FZ0, 9), M.wall); w.position.set(wx, 4.5, (FZ0 + FZ1) / 2); w.rotation.y = r; scene.add(w);
+});
+
+/* ---------- بناء قسم ---------- */
+const hitMeshes = [], colliders = [], labels = [];
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), tmpP = new THREE.Vector3();
+const geo = {
+  beam: new THREE.BoxGeometry(1, 1, 1),
+  roller: new THREE.CylinderGeometry(1, 1, 1, 14),
+};
+function inst(g, m, list) {
+  const im = new THREE.InstancedMesh(g, m, list.length);
+  list.forEach((mat, i) => im.setMatrixAt(i, mat));
+  im.castShadow = true; im.receiveShadow = true; return im;
+}
+const box = (px, py, pz, sx, sy, sz) => new THREE.Matrix4().compose(tmpP.set(px, py, pz), tmpQ.identity(), tmpS.set(sx, sy, sz));
+const rollerM = (px, py, pz, r, len) => new THREE.Matrix4().compose(tmpP.set(px, py, pz), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), tmpS.set(r, len, r));
+
+function buildSection(s) {
+  const L = s.len, W = s.w, IW = s.inner, h0 = s.h[0] / 100, h1 = s.h[1] / 100;
+  const base = new THREE.Group(), top = new THREE.Group();
+  base.add(top);
+  // الإطار المحلي: الطول على X، العرض على Z، سطح السير عند y=0
+  const slope = Math.atan2(h1 - h0, L);
+  top.position.y = h0; top.rotation.z = slope;
+  const hAt = lx => h0 + (h1 - h0) * (lx / L);
+  const beams = [], blocks = [], rollers = [], slats = [], chains = [], legs = [];
+  const sideZ = W / 2 - 0.03;
+  const rimTop = s.type === "belt" ? 0.01 : 0.035;
+  [-sideZ, sideZ].forEach(z => beams.push(box(L / 2, rimTop - 0.07, z, L, 0.14, 0.05)));
+
+  if (s.type === "roller" || s.type === "transfer") {
+    const pitch = 0.15, r = 0.03;
+    for (let lx = pitch / 2; lx < L; lx += pitch) rollers.push(rollerM(lx, -r, 0, r, W - 0.08));
+    if (s.type === "transfer") {
+      blocks.push(box(L / 2, 0.006, 0, L * 0.72, 0.03, 0.07));
+      blocks.push(box(L / 2, 0.006, 0, 0.07, 0.03, IW * 0.92));
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 16), M.gear); cyl.position.set(L / 2, -0.25, 0); cyl.castShadow = true; top.add(cyl);
+    }
+  } else if (s.type === "roller2") {
+    const pitch = 0.15, r = 0.03, half = (W - 0.08) / 2 - 0.1;
+    for (let lx = pitch / 2; lx < L; lx += pitch) [-1, 1].forEach(sg => rollers.push(rollerM(lx, -r, sg * (half / 2 + 0.1), r, half)));
+    beams.push(box(L / 2, -0.05, 0, L, 0.1, 0.06));
+  } else if (s.type === "slat") {
+    const pitch = 0.2;
+    for (let lx = pitch / 2; lx < L; lx += pitch) slats.push(box(lx, -0.008, 0, 0.17, 0.016, IW));
+    [-IW / 2 + 0.03, IW / 2 - 0.03].forEach(z => chains.push(box(L / 2, -0.03, z, L, 0.03, 0.04)));
+    [-sideZ, sideZ].forEach(z => blocks.push(box(L / 2, 0.06, z + Math.sign(z) * 0.0, L, 0.04, 0.02)));
+  } else if (s.type === "belt") {
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(L, 0.012, IW), M.belt);
+    belt.position.set(L / 2, -0.006, 0); belt.receiveShadow = true; top.add(belt);
+    const t = beltTex.clone(); t.needsUpdate = true; t.repeat.set(L / 0.5, 1); belt.material = M.belt.clone(); belt.material.map = t;
+    s.beltTex = t;
+    [0.05, L - 0.05].forEach(lx => rollers.push(rollerM(lx, -0.05, 0, 0.05, IW + 0.02)));
+  }
+  // الرجول كل 1.5 م
+  const nLeg = Math.max(2, Math.round(L / 1.5) + 1);
+  for (let i = 0; i < nLeg; i++) {
+    const lx = Math.min(Math.max(0.06, (L - 0.12) * i / (nLeg - 1) + 0.06), L - 0.06);
+    const hh = hAt(lx) - 0.12;
+    [-sideZ, sideZ].forEach(z => { legs.push(box(lx, hh / 2, z, 0.05, hh, 0.05)); legs.push(box(lx, 0.005, z, 0.12, 0.01, 0.12)); });
+    legs.push(box(lx, 0.18, 0, 0.04, 0.04, W - 0.06));
+  }
+  // موتور وجيربوكس في آخر القسم
+  if (s.type !== "roller2" || s.n === 7) {
+    const mx = L - 0.25, my = hAt(mx) - 0.24;
+    const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 18), M.motor);
+    mot.rotation.x = Math.PI / 2; mot.position.set(mx, my, -W / 2 - 0.2); mot.castShadow = true;
+    const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.14), M.gear); gb.position.set(mx, my, -W / 2 - 0.02); gb.castShadow = true;
+    base.add(mot, gb);
+  }
+  if (beams.length) top.add(inst(geo.beam, M.frame, beams));
+  if (blocks.length) top.add(inst(geo.beam, s.type === "slat" ? M.frame : M.gear, blocks));
+  if (rollers.length) top.add(inst(geo.roller, M.roller, rollers));
+  if (slats.length) top.add(inst(geo.beam, M.slat, slats));
+  if (chains.length) top.add(inst(geo.beam, M.chain, chains));
+  if (legs.length) base.add(inst(geo.beam, M.leg, legs));
+
+  // صندوق اللمس
+  const hmax = Math.max(h0, h1) + 0.15;
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(L, hmax, W + 0.5), M.hit);
+  hit.position.set(L / 2, hmax / 2, -0.1); hit.userData.sec = s; base.add(hit); hitMeshes.push(hit);
+
+  // التموضع
+  if (s.axis === "-z") base.rotation.y = Math.PI / 2;
+  base.position.set(s.x0, 0, s.z);
+  scene.add(base);
+  s.group = base; s.top = top;
+  base.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(hit);
+  colliders.push(bb.expandByScalar(0.05));
+  // علامة الرقم
+  const c = new THREE.Vector3(L / 2, hmax + 0.75, 0).applyMatrix4(base.matrixWorld);
+  const sp = makeLabel(String(s.n)); sp.position.copy(c); scene.add(sp); labels.push(sp);
+  // نقطة في نص القسم (للتنقل)
+  s.center = new THREE.Vector3(L / 2, 0, 0).applyMatrix4(base.matrixWorld);
+  s.hAt = hAt;
+}
+function makeLabel(txt) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 128;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#1f6fd1"; g.beginPath(); g.arc(64, 64, 52, 0, 6.29); g.fill();
+  g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke();
+  g.fillStyle = "#fff"; g.font = "bold 58px Segoe UI, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 64, 68);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:true }));
+  sp.scale.set(0.42, 0.42, 1); return sp;
+}
+SECTIONS.forEach(buildSection);
+
+/* ---------- غسالات ماشية على الخط ---------- */
+const wmGeo = new THREE.BoxGeometry(0.56, 0.86, 0.56), lidGeo = new THREE.BoxGeometry(0.5, 0.02, 0.5), palGeo = new THREE.BoxGeometry(0.62, 0.06, 0.62);
+const machines = [];
+function heightAtX(px) {
+  for (const s of SECTIONS) if (s.axis === "x" && s.z === 0 && px >= s.x0 && px <= s.x0 + s.len) return s.hAt(px - s.x0);
+  return 0.7;
+}
+for (let p = 0.6; p < LINE_LEN - 0.5; p += 3.2) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(wmGeo, M.wm); b.position.y = 0.06 + 0.43; b.castShadow = true;
+  const lid = new THREE.Mesh(lidGeo, M.wmTop); lid.position.y = 0.06 + 0.87;
+  const pal = new THREE.Mesh(palGeo, M.pallet); pal.position.y = 0.03; pal.castShadow = true;
+  g.add(b, lid, pal); scene.add(g); machines.push({ g, p });
+}
+function placeMachines(dt) {
+  machines.forEach(m => {
+    m.p += dt * 0.25; if (m.p > LINE_LEN - 0.4) m.p = 0.4;
+    m.g.position.set(m.p, heightAtX(m.p), 0);
+  });
+}
+
+/* ---------- تحديد القسم ---------- */
+let selected = null;
+const selBox = new THREE.Box3Helper(new THREE.Box3(), 0x1f6fd1);
+selBox.visible = false; scene.add(selBox);
+function select(s) {
+  selected = s;
+  if (!s) { selBox.visible = false; return; }
+  selBox.box.copy(new THREE.Box3().setFromObject(s.group)); selBox.visible = true;
+}
+
+/* ================= الحركة والتحكم ================= */
+const isTouch = matchMedia("(pointer: coarse)").matches;
+if (isTouch) document.body.classList.add("touch");
+const EYE = 1.65;
+const P = { x:-2.2, z:1.05, yaw:-Math.PI / 2, pitch:-0.12 };   // البداية عند أول الخط
+let mode = "walk";
+const T = { cx:LINE_LEN / 2, cz:-1, dist:60 };                   // منظر علوي
+const keys = {};
+addEventListener("keydown", e => { if (e.target.tagName === "SELECT") return; keys[e.code] = true; });
+addEventListener("keyup", e => { keys[e.code] = false; });
+
+const joy = { x:0, y:0, id:null };
+const joyEl = document.getElementById("joy"), joyKnob = joyEl.firstElementChild;
+joyEl.addEventListener("pointerdown", e => { joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); moveJoy(e); });
+joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id) moveJoy(e); });
+const endJoy = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; joyKnob.style.transform = ""; };
+joyEl.addEventListener("pointerup", endJoy); joyEl.addEventListener("pointercancel", endJoy);
+function moveJoy(e) {
+  const r = joyEl.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const m = Math.hypot(dx, dy), max = 42; if (m > max) { dx *= max / m; dy *= max / m; }
+  joy.x = dx / max; joy.y = dy / max; joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+}
+
+// سحب للف / للتحريك + لمس للاختيار
+const ptrs = new Map(); let pinch0 = 0, dist0 = 0, dragMoved = 0;
+canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY }); dragMoved = 0;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = T.dist; } });
+canvas.addEventListener("pointermove", e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  dragMoved += Math.abs(dx) + Math.abs(dy);
+  if (ptrs.size === 2 && mode === "top") { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); T.dist = clamp(dist0 * pinch0 / d, 6, 130); return; }
+  if (mode === "walk") { P.yaw -= dx * 0.004; P.pitch = clamp(P.pitch - dy * 0.004, -1.3, 1.3); }
+  else { const k = T.dist / innerHeight * 1.1; T.cx = clamp(T.cx - dx * k, FX0, FX1); T.cz = clamp(T.cz - dy * k, FZ0, FZ1); }
+});
+const ptrEnd = e => {
+  const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+  if (p && dragMoved < 8 && ptrs.size === 0) pick(e.clientX, e.clientY);
+};
+canvas.addEventListener("pointerup", ptrEnd); canvas.addEventListener("pointercancel", e => ptrs.delete(e.pointerId));
+canvas.addEventListener("wheel", e => { if (mode === "top") { T.dist = clamp(T.dist * (1 + e.deltaY * 0.001), 6, 130); e.preventDefault(); } }, { passive:false });
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(hitMeshes, false)[0];
+  if (h) { select(h.object.userData.sec); openSection(h.object.userData.sec); }
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function blocked(px, pz) {
+  const r = 0.28;
+  for (const b of colliders) if (px > b.min.x - r && px < b.max.x + r && pz > b.min.z - r && pz < b.max.z + r) return true;
+  return px < FX0 + 0.6 || px > FX1 - 0.6 || pz < FZ0 + 0.8 || pz > FZ1 - 0.8;
+}
+function stepWalk(dt) {
+  let f = 0, s = 0;
+  if (keys.KeyW || keys.ArrowUp) f += 1; if (keys.KeyS || keys.ArrowDown) f -= 1;
+  if (keys.KeyD) s += 1; if (keys.KeyA) s -= 1;
+  if (keys.ArrowLeft) P.yaw += dt * 1.8; if (keys.ArrowRight) P.yaw -= dt * 1.8;
+  f -= joy.y; s += joy.x;
+  const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.2 : 1.9) * dt * (Math.hypot(joy.x, joy.y) > 0.92 ? 1.6 : 1);
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+  const nx = P.x + (fx * f + rx * s) * sp, nz = P.z + (fz * f + rz * s) * sp;
+  if (!blocked(nx, P.z)) P.x = nx;
+  if (!blocked(P.x, nz)) P.z = nz;
+}
+function setMode(m) {
+  mode = m; document.body.classList.toggle("top", m === "top");
+  document.getElementById("bWalk").classList.toggle("on", m === "walk");
+  document.getElementById("bTop").classList.toggle("on", m === "top");
+  if (m === "top") { T.cx = clamp(P.x, FX0, FX1); T.cz = P.z - 1; T.dist = 26; }
+}
+document.getElementById("bWalk").onclick = () => setMode("walk");
+document.getElementById("bTop").onclick = () => setMode("top");
+function walkTo(s) {
+  const side = s.z === UP_Z ? UP_Z - 0.9 : (s.axis === "-z" ? s.center.z : 1.05);
+  P.x = s.axis === "-z" ? s.center.x + 1.0 : s.x0 - 0.2; P.z = side;
+  P.yaw = s.axis === "-z" ? Math.PI / 2 : -Math.PI / 2; P.pitch = -0.2;
+  if (blocked(P.x, P.z)) { P.x = s.center.x; P.z = 1.05; }
+  setMode("walk");
+}
+
+/* ================= الرسم ================= */
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (mode === "walk") {
+    stepWalk(dt);
+    camera.position.set(P.x, EYE, P.z);
+    camera.rotation.set(P.pitch, P.yaw, 0, "YXZ");
+  } else {
+    camera.position.set(T.cx, T.dist * 0.82, T.cz + T.dist * 0.55);
+    camera.lookAt(T.cx, 0, T.cz);
+  }
+  const fx = mode === "walk" ? P.x : T.cx, fz = mode === "walk" ? P.z : T.cz;
+  sun.position.set(fx + 10, 22, fz + 8); sun.target.position.set(fx, 0, fz);
+  placeMachines(dt);
+  SECTIONS.forEach(s => { if (s.beltTex) s.beltTex.offset.x -= dt * 0.5; });
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+document.getElementById("load").remove();
+requestAnimationFrame(frame);
+
+/* ================= البيانات من الشيت ================= */
+const API_URL = "https://script.google.com/macros/s/AKfycbzmIJOD-YUg-PLFO_pEldS6sHFkb6UXFKTSBTtH4nrP7XwlKsxEHNHSYoBigHBI-cvY/exec";
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const SESSION = read("iraqline_session");
+let parts = new Map(), kids = new Map(), photos = {}, media = !!(SESSION && SESSION.media);
+function ingest(d) {
+  if (!d || !d.parts) return;
+  parts = new Map(); kids = new Map(); photos = d.photos || {};
+  d.parts.forEach(([id, p, n, t, desc, spec, asm, box, hv, notes]) => {
+    id = String(id || "").trim(); if (!id || parts.has(id)) return;
+    parts.set(id, { id, p:String(p || "").trim(), n:n || id, t:t || "", desc, spec, asm, box, notes });
+  });
+  parts.forEach(o => { if (o.p && parts.has(o.p) && o.p !== o.id) (kids.get(o.p) || kids.set(o.p, []).get(o.p)).push(o.id); });
+  if (d.user) media = !!d.user.media;
+}
+ingest(read("iraqline_cache"));
+async function api(params) {
+  const u = new URL(API_URL); for (const k in params) u.searchParams.set(k, params[k]);
+  return (await fetch(u.toString())).json();
+}
+if (SESSION && SESSION.token) api({ action:"data", token:SESSION.token }).then(d => { if (d.ok) { ingest(d); if (openSec) openSection(openSec); } }).catch(() => {});
+
+const imgCache = new Map();
+function loadImg(ref) {
+  if (!imgCache.has(ref)) imgCache.set(ref, api({ action:"img", token:SESSION.token, ref }).then(r => {
+    if (!r.ok) throw new Error(r.error); return r.url || `data:${r.mime};base64,${r.b64}`;
+  }));
+  return imgCache.get(ref);
+}
+function descendants(id, out = []) { (kids.get(id) || []).forEach(k => { out.push(k); descendants(k, out); }); return out; }
+
+/* ================= اللوحة ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const panel = $("#panel"), pbody = $("#pbody");
+let openSec = null;
+$("#px").onclick = () => { panel.classList.remove("open"); openSec = null; select(null); };
+const fmt = v => (Math.round(v * 100) / 100).toFixed(2);
+
+function photoStrip(ids) {
+  if (!SESSION || !media) return "";
+  const list = [];
+  ids.forEach(id => (photos[id] || []).forEach(([ref, d]) => list.push({ ref, cap:d || (parts.get(id) || {}).n || "" })));
+  if (!list.length) return `<div class="sec">الصور</div><div class="note">مفيش صور لسه</div>`;
+  return `<div class="sec">الصور (${list.length})</div><div class="ph-strip">${list.slice(0, 24).map(p => `<div class="im" data-ref="${p.ref}" data-cap="${esc(p.cap)}"><span>${esc(p.cap)}</span></div>`).join("")}</div>`;
+}
+function hydratePhotos() {
+  pbody.querySelectorAll(".im[data-ref]").forEach(el => {
+    loadImg(el.dataset.ref).then(src => { el.style.backgroundImage = `url("${src}")`; el.dataset.src = src; }).catch(() => { el.querySelector("span").textContent = "مش متاحة"; });
+    el.onclick = () => { if (!el.dataset.src) return; $("#vimg").src = el.dataset.src; $("#vcap").textContent = el.dataset.cap; $("#viewer").classList.add("open"); };
+  });
+}
+$("#viewer").onclick = () => $("#viewer").classList.remove("open");
+
+function openSection(s) {
+  openSec = s;
+  const pid = parentOf(s.n), par = parts.get(pid);
+  $("#pt").textContent = par ? `${s.n} · ${par.n}` : `قسم ${s.n}`;
+  const H = s.h[0] === s.h[1] ? `${s.h[0]}` : `${s.h[0]}←${s.h[1]}`;
+  let html = `<div class="facts">
+    <div class="f"><b>${fmt(s.len)}</b><span>الطول م</span></div>
+    <div class="f"><b>${fmt(s.w)}</b><span>العرض م</span></div>
+    <div class="f${s.est ? " est" : ""}"><b>${H}</b><span>${s.est ? "الارتفاع سم تقديري" : "الارتفاع سم"}</span></div>
+    <div class="f"><b style="font-size:13px">${TYPE_TXT[s.type]}</b><span>النوع</span></div></div>`;
+  if (!SESSION || !parts.size) {
+    html += `<div class="note">عشان تشوف الصور والبيانات، افتح <a href="../">الموقع</a> وسجّل دخول، وارجع هنا.</div>`;
+  } else if (par) {
+    const ks = kids.get(pid) || [];
+    html += photoStrip([pid, ...descendants(pid)]);
+    html += `<div class="sec">الأجزاء (${ks.length})</div><ul class="kids">${ks.map(k => { const o = parts.get(k); return `<li><button data-part="${k}"><span>${esc(o.n)}</span>${o.t ? `<span class="tag">${esc(o.t)}</span>` : ""}<small>${k}</small></button></li>`; }).join("")}</ul>`;
+  } else {
+    html += `<div class="note">القسم ده لسه مش مربوط بـ Parent.</div>`;
+  }
+  if (SESSION && parts.size) html += mapRow(pid);
+  html += `<div class="row"><button class="pbtn g" id="goHere">امشي لهنا</button></div>`;
+  pbody.innerHTML = html; panel.classList.add("open"); pbody.scrollTop = 0;
+  hydratePhotos(); bindMap(s);
+  pbody.querySelectorAll("[data-part]").forEach(b => b.onclick = () => openPart(b.dataset.part, s));
+  $("#goHere").onclick = () => { walkTo(s); if (innerWidth < 760) panel.classList.remove("open"); };
+}
+function mapRow(pid) {
+  const opts = [...parts.values()].filter(o => o.t === "Parent").map(o => `<option value="${o.id}"${o.id === pid ? " selected" : ""}>${esc(o.n)}</option>`).join("");
+  return `<div class="sec">${pid ? "غيّر الربط" : "اربطه بـ Parent"}</div><div class="row"><select id="mapSel"><option value="">—</option>${opts}</select><button class="pbtn" id="mapBtn">اربط</button></div>`;
+}
+function bindMap(s) {
+  const b = $("#mapBtn"); if (!b) return;
+  b.onclick = () => { const v = $("#mapSel").value; if (v) localMap[s.n] = v; else delete localMap[s.n]; try { localStorage.setItem(MAP_KEY, JSON.stringify(localMap)); } catch (e) {} openSection(s); };
+}
+function openPart(id, s) {
+  const o = parts.get(id); if (!o) return;
+  $("#pt").textContent = o.n;
+  const field = (t, v) => v ? `<div class="sec">${t}</div><div class="txt">${esc(v)}</div>` : "";
+  const ks = kids.get(id) || [];
+  let html = `<div class="row" style="margin:0 0 6px"><button class="pbtn g" id="back">رجوع</button><span class="tag" style="align-self:center;direction:ltr">${id}</span>${o.box ? `<span class="tag" style="align-self:center">صندوق ${esc(o.box)}</span>` : ""}</div>`;
+  html += photoStrip([id, ...descendants(id)]);
+  html += field("الوصف", o.desc) + field("المواصفات الفنية", o.spec) + field("ملاحظات الفك والتركيب", o.asm) + field("ملاحظات", o.notes);
+  if (ks.length) html += `<div class="sec">الأجزاء (${ks.length})</div><ul class="kids">${ks.map(k => { const c = parts.get(k); return `<li><button data-part="${k}"><span>${esc(c.n)}</span><small>${k}</small></button></li>`; }).join("")}</ul>`;
+  pbody.innerHTML = html; pbody.scrollTop = 0; hydratePhotos();
+  $("#back").onclick = () => { const up = parts.get(o.p); up && up.id !== parentOf(s.n) && kids.get(up.id) ? openPart(up.id, s) : openSection(s); };
+  pbody.querySelectorAll("[data-part]").forEach(b => b.onclick = () => openPart(b.dataset.part, s));
+}
+window.__line = { SECTIONS, LINE_LEN, setMode, walkTo, P, T, openSection, select };
+</script>
+</body>
+</html>
