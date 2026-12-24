@@ -2858,6 +2858,13 @@ function t3Models(){
       mech.visible = mot.visible = belt.visible = false; m.add(mech, mot, belt);
       m.userData.units = n => { mech.visible = n >= 1; mot.visible = n >= 2; belt.visible = n >= 2; };
       m.add(t, b, rim); return m; },
+    // السلة: درام ستانلس مخرّم أصغر شوية من الحلة، وعليه حلقة اتزان بيضا من فوق
+    basket: () => { const m = new THREE.Group(), B = T3F.bkR || (T3F.bkR = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 64; const q = c.getContext("2d"); q.fillStyle = "#c9cfd4"; q.fillRect(0, 0, 64, 64); q.fillStyle = "#5d646b";
+        for(let y = 4; y < 64; y += 8) for(let x = (y/8 % 2) ? 8 : 4; x < 64; x += 8){ q.beginPath(); q.arc(x, y, 1.6, 0, 7); q.fill(); }
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 4); t.colorSpace = THREE.SRGBColorSpace;
+        return { st:S({ map:t, color:0xffffff, roughness:.3, metalness:.75, side:THREE.DoubleSide }), wh:S({ color:0xf3f3ef, roughness:.5 }), wall:new THREE.CylinderGeometry(0.19, 0.19, 0.36, 28, 1, true), bot:new THREE.CylinderGeometry(0.19, 0.19, 0.01, 28), ring:new THREE.CylinderGeometry(0.195, 0.195, 0.05, 28, 1, true) }; })());
+      const w = new THREE.Mesh(B.wall, B.st); w.position.y = 0.18; w.castShadow = true; const b = new THREE.Mesh(B.bot, B.st); b.position.y = 0.005; const r = new THREE.Mesh(B.ring, B.wh); r.position.y = 0.385;
+      m.add(w, b, r); return m; },
     // الحلة اللي ماشية: جسم جوه مجموعة عشان تتقلب. على خط الحلة 1 مقلوبة على وشها (القاعدة لفوق)، وتتقلب على الحاجز وتنزل معدولة على خط الحله 2
     tubR: () => { const w = new THREE.Group(), b = make.tub(); w.add(b); w.userData.body = b; return w; },
     // الكابينة هي نفس جسم الغسالة (ستانلس غامق، ضهرها مفتوح) من غير الغطا: التوب كفر بيتركب على الخط الرئيسي
@@ -2907,6 +2914,8 @@ function t3Models(){
       if(opt.top !== false) T3F.topOn(m, Hh);
       // الحلة جوه (باينة من الضهر المفتوح) وصاج الضهر
       const tub = opt.tub === false ? null : make.tub(); if(tub){ tub.position.set(0, 0.2 + T3_TUB.clear*0.95 - 0.08, 0); tub.scale.setScalar(0.95); tub.userData.units(2); m.add(tub); }
+      const bk = tub ? make.basket() : null; if(bk){ bk.position.set(0, tub.position.y + 0.06, 0); m.add(bk); }
+      m.userData.basket = v => { if(bk) bk.visible = v; };
       const back = add(G.back, R.backM, 0, yb, W/2 - 0.005, 1);
       m.userData.back = closed => { back.visible = closed; if(tub) tub.visible = !closed; };
       m.userData.back(false);
@@ -3008,7 +3017,12 @@ function t3FlowBuild(){
     // صاج الضهر بيتجمع قبل ما الغسالة تدخل الغرفة بحوالي متر، فبتدخلها وضهرها مقفول
     if(rm){ const o = LAYOUT.get(rm), sw = (o.r || 0) % 180 ? 1 : 0, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, hx = (sw ? o.w : o.l)/200, hz = (sw ? o.l : o.w)/200;
       for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s); if(Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz){ T3F.sBack = Math.max(dMain, s - 1); break; } } } }
+  T3F.beams = []; T3F.beamM = null;
   try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
+  if(T3F.beams.length){ const THREE = T3.THREE, bm = new THREE.MeshBasicMaterial({ color:0xff2a2a, transparent:true, opacity:.55, depthWrite:false });
+    T3F.beamM = T3F.beams.map(B => { const w = B.S.o.w/100 + 0.1, g = new THREE.Group(); g.position.set(B.x, B.y + 0.1, B.z); g.rotation.y = -(B.S.o.r || 0)*Math.PI/180;
+      const ln = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.003, 1), bm); ln.scale.z = w; g.add(ln); T3F.group.add(g);
+      return { s:B.s, ln, full:w, gap:Math.max(0.02, w/2 - 0.28), side:B.side }; }); }
 }
 /* ---- الونشين: ونش الحلة (بيدخل جوه الحلة ويفتح 3 لقم) وونش التغليف (على كمرة، بيمسك الغسالة من الجنبين) ---- */
 // المقاسات دي مفترضة لحد ما توصل صور الونشين، وكلها هنا عشان تتغير من مكان واحد (بالمتر)
@@ -3021,6 +3035,13 @@ const T3HOIST = {
   // مدة كل خطوة، بنفس وحدة مشي المنتج (متر على الخط)
   T:    { down:0.25, grip:0.1, up:0.3, move:0.45, lower:0.3, open:0.1, rise:0.25, back:0.45 }
 };
+// مكان وقفة المنتج عند شعاع حساس متسجل على السير (من مكانه الحي): الحرف القدامي للكابينة يقطع الشعاع
+function t3SensS(P, beltId){
+  const sn = sensOf(beltId)[0], g = P.segs.find(x => x.id === beltId && !x.link); if(!sn || !g) return null;
+  const S = t3Seg(beltId), t = -S.L/2 + Math.min(Math.max(sn.d/100, 0.03), S.L - 0.03), wx = S.cx + S.ux*t, wz = S.cz + S.uz*t;
+  const u = ((wx - g.a.x)*(g.b.x - g.a.x) + (wz - g.a.z)*(g.b.z - g.a.z))/(g.len*g.len);
+  return { s:g.d0 + Math.max(0, Math.min(1, u))*g.len, x:wx, z:wz, y:t3At(P, g.d0 + Math.max(0, Math.min(1, u))*g.len).y, side:sn.side, S, g };
+}
 function t3HoistBuild(){
   T3F.hT = T3F.hP = null;
   const THREE = T3.THREE, C = T3HOIST, T = C.T, G = T3F.group, mp = T3F.mainP, RH = C.rail.h;
@@ -3055,7 +3076,9 @@ function t3HoistBuild(){
     let pg = null; for(let j = k - 1; j >= 0; j--) if(!tp.segs[j].link){ pg = tp.segs[j]; break; }
     const gq = mp.segs.find(g => g.id === T3F.mergeId && !g.link);
     if(pg && gq){
-      const c = C.tub, sEnd = pg.d0 + pg.len - 0.3, sQ = gq.d0 + gq.len/2, P = t3At(tp, sEnd), Q = t3At(mp, sQ);
+      const SB = t3SensS(mp, gq.id);
+      const c = C.tub, sEnd = pg.d0 + pg.len - 0.3, sQ = SB ? SB.s - 0.28 : gq.d0 + gq.len/2, P = t3At(tp, sEnd), Q = t3At(mp, sQ);
+      if(SB) (T3F.beams = T3F.beams || []).push(SB);
       const dArrT = sEnd - T3F.dT, dArrC = sQ - T3F.dC, toLow = T.down + T.grip + T.up + T.move;
       const hStart = Math.max(dArrT, dArrC + 0.05 - toLow), ins = hStart + toLow + T.lower, rel = ins + T.open + T.rise;
       const yHi = Math.max(P.y + 0.01, Q.y + 0.01 + 0.8) + c.clear + c.inTub;
@@ -3074,6 +3097,13 @@ function t3HoistBuild(){
       T3F.items.forEach(it => { if(it.tub) it.tub.scale.setScalar(0.95); });
     }
   }
+  // ---- السلة: على السير اللي بعد سير الحله مع الكابينة 1 الكابينة بتقف عند الحساس، والسلة بتيجي من الناحية التانية (عكس ونش الحلة) وتنزل في الحلة
+  T3F.hB = null;
+  if(T3F.hT){ const gq = mp.segs.find(g => g.id === T3F.mergeId && !g.link), i = mp.segs.indexOf(gq); let gb = null; for(let j = i + 1; j < mp.segs.length; j++) if(!mp.segs[j].link){ gb = mp.segs[j]; break; }
+    const SB = gb && /الحله مع الكابين|الحلة مع الكابين/.test((lyPart(gb.id) || {}).n || "") ? t3SensS(mp, gb.id) : null;
+    if(SB){ (T3F.beams = T3F.beams || []).push(SB); const Q = t3At(mp, SB.s - 0.28), px = T3F.hT.P.x - Q.x, pz = T3F.hT.P.z - Q.z, fx = Math.cos(Q.yaw), fz = -Math.sin(Q.yaw);
+      let nx = -fz, nz = fx; if(nx*px + nz*pz > 0){ nx = -nx; nz = -nz; }
+      T3F.hB = { sQ:SB.s - 0.28, H:1.5, nx, nz }; T3F.items.forEach(it => { it.bk = t3Models().basket(); it.bk.visible = false; G.add(it.bk); }); } }
   // ---- ونش التغليف: نفس الونش، بس مجراه بطول الخط، من آخر الخط الرئيسي لأول سير التغليف 1
   const mainSeg = mp.segs.find(g => !g.link && /^الخط الرئيسي/.test(((lyPart(g.id) || {}).n || "").trim()));
   const packSeg = mp.segs.find(g => !g.link && /تغليف/.test((lyPart(g.id) || {}).n || ""));
@@ -3085,7 +3115,7 @@ function t3HoistBuild(){
     const shk = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 6, 14), M.steel); shk.position.y = 0.05; spr.add(shk);
     const bar = box(0.06, 0.05, 2*c.armOut + 0.06, M.blk); spr.add(bar);
     const arms = [-1, 1].map(sg => { const g = new THREE.Group(); const a = box(0.04, c.spread - c.gripY + 0.04, 0.025, M.steel); a.position.y = -(c.spread - c.gripY)/2; const pad = box(0.1, 0.05, 0.02, M.rub); pad.position.set(0, -(c.spread - c.gripY), -sg*0.02); g.add(a, pad); g.userData.sg = sg; spr.add(g); return g; });
-    const dArr = sA - T3F.dC + (T3F.hT && sA > T3F.hT.sQ ? T3F.hT.H1 : 0);
+    const dArr = sA - T3F.dC + (T3F.hT && sA > T3F.hT.sQ ? T3F.hT.H1 : 0) + (T3F.hB && sA > T3F.hB.sQ ? T3F.hB.H : 0);
     T3F.hP = { A, B, sA, sB, yaw, dArr, cyc, tG, tPlace, tGo, hiA:{ x:A.x, y:yHi, z:A.z }, loA:{ x:A.x, y:A.y + 0.01 + c.spread, z:A.z }, hiB:{ x:B.x, y:yHi, z:B.z }, loB:{ x:B.x, y:B.y + 0.01 + c.baseH + c.spread, z:B.z }, pivot:null,
       rig:{ R, spr, arms } };
     T3F.items.forEach(it => { it.base = box(0.6, c.baseH, 0.6, M.base); it.base.visible = false; G.add(it.base); });
@@ -3149,6 +3179,8 @@ function t3FlowStep(dt){
           const f0 = TT.c + TT.r + 0.35, v = (s - f0)/TT.F; if(v < 1){ const e = sm(v); fd = Math.PI*(1 - e); lift = Math.sin(Math.PI*Math.min(1, Math.max(0, v)))*0.3; } } } }
     // الكابينة بتستنى تحت ونش الحلة لحد ما الحلة تنزل جواها
     if(HT){ if(d >= HT.dArrC) s = d < HT.rel ? HT.sQ : s - HT.H1; if(d >= HT.hStart && d < HT.end) actT = { it, x:d - HT.hStart }; }
+    // الكابينة بتقف عند حساس السير التاني، والسلة تيجي من الجنب وتنزل جوه الحلة
+    let bkU = -1; { const HB = T3F.hB; if(HB && s >= HB.sQ){ if(s < HB.sQ + HB.H){ bkU = (s - HB.sQ)/HB.H; s = HB.sQ; } else { s -= HB.H; bkU = 2; } } else if(HB) bkU = -1; }
     // الغسالة بتستنى في آخر الخط الرئيسي، الونش يرفعها ويحطها على القاعدة على سير التغليف 1
     if(HP){ const x = d - HP.dArr;
       if(x >= 0 && x < HP.cyc) actP = { it, x };
@@ -3166,6 +3198,12 @@ function t3FlowStep(dt){
       if(it.cv && T3F.tc && !hang && !onBase && s < T3F.sTop){ const u = T3F.tc.toLine ? T3F.tc.len - (T3F.sTop - s) : Math.min(T3F.tc.len, T3F.tc.len - (T3F.sTop - s));
         if(u >= 0 && (T3F.tc.toLine || u < T3F.tc.len)){ it.cv.position.copy(t3CoverAt(u)); it.cv.rotation.y = T3F.tc.yaw; it.cv.visible = true; } }
       if(m.userData.base) m.userData.base(bOn, bDrop);
+      if(m.userData.basket) m.userData.basket(m === it.wm || bkU >= 0.95);
+      if(!hang && (m === it.cab || m === it.ct)) (T3F.cutS = T3F.cutS || []).push(s);
+      if(it.bk){ it.bk.visible = false;
+        if(bkU >= 0 && bkU < 0.95 && T3F.hB){ const HB = T3F.hB, Q = t3At(mp, HB.sQ), sm = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); }, a = sm(bkU/0.5), b = sm((bkU - 0.5)/0.45);
+          const off = 0.9*(1 - a), yTop = Q.y + 1.5, yIn = Q.y + 0.01 + T3_TUB.clear*0.95 + 0.25;
+          it.bk.position.set(Q.x + HB.nx*off, yTop + (yIn - yTop)*b, Q.z + HB.nz*off); it.bk.rotation.set(0, Q.yaw, 0); it.bk.visible = true; } }
       if(hang) it._hang = m; else { place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
         if(spin) m.rotation.y += spin;
         { const TT = T3F.turn; if(TT && Math.abs(s - TT.c) < TT.r){ const w = Math.min(1, (TT.r - Math.abs(s - TT.c))/0.15); m.position.y += Math.max(0, TT.top + 0.01 - m.position.y)*w*w*(3 - 2*w); } }
@@ -3197,6 +3235,10 @@ function t3FlowStep(dt){
     if(actP && actP.it._hang){ const m = actP.it._hang; m.position.set(h.x, h.y - c.spread, h.z); m.rotation.y = HP.yaw; m.rotation.z = 0; m.visible = true; }
   }
   T3F.items.forEach(it => { it._hang = null; });
+  // شعاع الحساس: خط أحمر خفيف بعرض السير، بيتقطع عند الكابينة لما تقطعه
+  if(T3F.beamM){ const cut = T3F.cutS || []; T3F.beamM.forEach(B => { const hit = cut.some(x => Math.abs(x + 0.28 - B.s) < 0.3 || (B.s >= x - 0.28 && B.s <= x + 0.28));
+      B.ln.scale.z = hit ? B.gap : B.full; B.ln.position.z = hit ? B.side*(B.full - B.gap)/2 : 0; }); }
+  T3F.cutS = [];
 }
 
 /* ---- نقط العلاقات المنورة جوه الـ 3D ---- */
