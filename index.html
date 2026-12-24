@@ -2008,6 +2008,7 @@ function t3LookOf(id){
   if(/غرفة|غرفه/.test(n)) return "room";
   if(/محول|وحدة كهرباء|وحده كهرباء/.test(n)) return "trafo";
   if(/شنبر|شمبر/.test(n)) return "strap";
+  if(/اختبار/.test(n)) return "sockets";
   if(/تغذية المياه|تغذيه المياه/.test(n) && !/لوح/.test(n)) return "water";
   if(/لوحة|لوحه/.test(n)) return "panel";
   return null;
@@ -2119,6 +2120,7 @@ function t3Build(){
     const bb = new THREE.Box3().setFromObject(g);
     x0 = Math.min(x0, bb.min.x); z0 = Math.min(z0, bb.min.z); x1 = Math.max(x1, bb.max.x); z1 = Math.max(z1, bb.max.z);
   });
+  t3ReturnPipe(W);
   const pad = 8;
   T3.bounds = { x0:x0 - pad, x1:x1 + pad, z0:z0 - pad, z1:z1 + pad };
   const fw = T3.bounds.x1 - T3.bounds.x0, fd = T3.bounds.z1 - T3.bounds.z0;
@@ -2142,7 +2144,20 @@ function t3Build(){
 }
 
 // مقاسات تقريبية لحد ما تتقاس: الطول والعرض والارتفاع من صف الـ Layout
-function t3LookItem(base, look, L, Wd, hh){
+// ماسورة راجع على الأرض من حوض خط الاختبار 1 لخزان ماكينة المياه، بتتبع مكانهم في الـ Layout
+function t3ReturnPipe(W){
+  const THREE = T3.THREE; let tank = null; const basins = [];
+  W.traverse(o => { if(o.userData.tank) tank = o.localToWorld(o.userData.tank.clone()); if(o.userData.basin) basins.push({ id:o.userData.id || "", pts:o.userData.basin.map(p => o.localToWorld(p.clone())) }); });
+  if(!tank || !basins.length) return;
+  const one = basins.find(b => /1\s*$/.test(((lyPart(b.id) || {}).n || "").trim())) || basins[0];
+  const a = one.pts.sort((p, q) => p.distanceTo(tank) - q.distanceTo(tank))[0], y = 0.08, r = 0.04;
+  const m = T3.lookM.wGn || (T3.lookM.wGn = new THREE.MeshStandardMaterial({ color:0x1f6b3a, roughness:.45, metalness:.2 }));
+  const pts = [new THREE.Vector3(a.x, y, a.z), new THREE.Vector3(tank.x, y, a.z), new THREE.Vector3(tank.x, y, tank.z)];
+  for(let i = 0; i < 2; i++){ const p = pts[i], q = pts[i + 1], d = p.distanceTo(q); if(d < 0.01) continue;
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 10), m); c.position.copy(p).add(q).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize()); W.add(c); }
+  const k = new THREE.Mesh(new THREE.SphereGeometry(r*1.15, 10, 8), m); k.position.copy(pts[1]); W.add(k);
+}
+function t3LookItem(base, look, L, Wd, hh, id){
   const THREE = T3.THREE, M = T3.M, S = o => new THREE.MeshStandardMaterial(o);
   const LM = T3.lookM || (T3.lookM = { alu:S({ color:0xc8ced3, roughness:.35, metalness:.7 }), glass:S({ color:0xbfd8e6, roughness:.1, metalness:.1, transparent:true, opacity:.18, depthWrite:false, side:THREE.DoubleSide }),
     blk:S({ color:0x22262a, roughness:.5, metalness:.3 }), wht:S({ color:0xeef0ef, roughness:.5 }), scr:S({ color:0x15263a, roughness:.2, emissive:0x1c4f8a, emissiveIntensity:.4 }), pipe:S({ color:0xd9dde0, roughness:.35, metalness:.6 }), noz:S({ color:0x1d1f22, roughness:.4 }) });
@@ -2172,6 +2187,40 @@ function t3LookItem(base, look, L, Wd, hh){
     [-1, 1].forEach(sg => { add(cd, hh, cw, LM.wht, 0, hh/2, sg*(Wd/2 - cw/2)); add(cd + 0.1, 0.04, cw + 0.1, M.leg, 0, 0.02, sg*(Wd/2 - cw/2)); });
     add(cd, 0.28, Wd, LM.wht, 0, hh - 0.14, 0); add(cd*0.6, 0.12, Wd*0.4, M.gear, 0, hh - 0.34, 0);
     add(0.02, hh - 0.6, 0.02, M.gear, 0, (hh - 0.6)/2 + 0.3, Wd/2 - cw - 0.02); add(0.02, hh - 0.6, 0.02, M.gear, 0, (hh - 0.6)/2 + 0.3, -(Wd/2 - cw - 0.02));
+    return hh;
+  }
+  if(look === "sockets"){
+    // خط فيش (اختبار): شريط عالي من ألواح رمادي رأسي، عليه برايز من ناحية واحدة بس (ناحية الخط الرئيسي)، حرفه من فوق لبني، وصندوق موتور لبني في الآخر.
+    // تحته حوض بيرجع المياه لماكينة المياه، وحرفه ألواح كريمي بحرف أصفر وأسود
+    const g = new THREE.Group(); base.add(g); base.userData.id = id;
+    const A = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    const X = (k, o) => T3.lookM[k] || (T3.lookM[k] = new THREE.MeshStandardMaterial(o));
+    const LB = X("lb", { color:0x9cc3dc, roughness:.45, metalness:.2 }), PL = X("pl", { color:0x8d949a, roughness:.45, metalness:.55 }), CR = X("cr", { color:0xece3cc, roughness:.7 }), BS = X("bs", { color:0x9aa1a6, roughness:.5, metalness:.5 });
+    const YB = T3.lookM.yb2 || (T3.lookM.yb2 = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 8; const q = c.getContext("2d"); for(let i = 0; i < 8; i++){ q.fillStyle = i % 2 ? "#1d1f22" : "#f2c21a"; q.fillRect(i*8, 0, 8, 8); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map:t, roughness:.6 }); })());
+    // البرايز تبص ناحية الخط الرئيسي: لو هو في ناحية +z نلف الموديل
+    const me = LAYOUT.get(id), ml = [...LAYOUT.entries()].find(([k]) => ((lyPart(k) || {}).n || "").trim() === "الخط الرئيسي");
+    if(me && ml){ const r = (me.r || 0)*Math.PI/180, dx = (ml[1].x + ml[1].l/2) - (me.x + me.l/2), dy = (ml[1].y + ml[1].w/2) - (me.y + me.w/2); if(-Math.sin(r)*dx + Math.cos(r)*dy > 0) g.rotation.y = Math.PI; }
+    const bandH = Math.min(0.62, hh*0.3), yB = hh - bandH, th = Math.min(0.22, Wd*0.35), zb = Wd/2 - th/2 - 0.04, face = zb - th/2;
+    const Lb = L - 0.5;
+    A(Lb, bandH, th, PL, -0.25, yB + bandH/2, zb);
+    const n = Math.max(2, Math.floor(Lb/0.15)), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3();
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.gear, n), sk = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), X("sk", { color:0xdcdfe2, roughness:.5 }), n);
+    for(let i = 0; i < n; i++){ const x = -0.25 - Lb/2 + (i + 0.5)*Lb/n;
+      im.setMatrixAt(i, new THREE.Matrix4().compose(v.set(x, yB + bandH/2, face - 0.004), q, sv.set(0.006, bandH - 0.04, 0.008)));
+      sk.setMatrixAt(i, new THREE.Matrix4().compose(v.set(x + Lb/n/2, yB + bandH*0.6, face - 0.025), q, sv.set(0.065, 0.1, 0.05))); }
+    im.castShadow = sk.castShadow = true; g.add(im, sk);
+    A(Lb + 0.02, 0.035, th + 0.03, LB, -0.25, hh - 0.017, zb);
+    A(0.45, bandH + 0.1, th + 0.08, LB, L/2 - 0.23, yB + bandH/2 - 0.05, zb); A(0.22, 0.22, 0.26, M.motor, L/2 - 0.23, yB + 0.1, face - 0.14);
+    const nl = Math.max(1, Math.round((L - 0.16)/1.2));
+    for(let i = 0; i <= nl; i++) A(0.06, yB, 0.06, M.leg, -L/2 + 0.08 + i*(L - 0.16)/nl, yB/2, zb);
+    // الحوض تحت الخط: قاع وجنب ورا، والجنب اللي قدام ألواح كريمي بحرف أصفر وأسود
+    const bw = Wd - 0.04, bz = 0;
+    A(L - 0.04, 0.03, bw, BS, 0, 0.1, bz); A(L - 0.04, 0.25, 0.02, BS, 0, 0.2, bw/2); [-1, 1].forEach(sg => A(0.02, 0.25, bw, BS, sg*(L/2 - 0.03), 0.2, bz));
+    [-1, 1].forEach(sg => [-1, 1].forEach(sz => A(0.05, 0.1, 0.05, M.leg, sg*(L/2 - 0.1), 0.05, sz*(bw/2 - 0.05))));
+    const pH = Math.max(0.4, yB - 0.35), pz = -bw/2, np = Math.max(1, Math.round((L - 0.04)/0.75));
+    for(let i = 0; i < np; i++){ const x = -L/2 + 0.02 + (i + 0.5)*(L - 0.04)/np, w = (L - 0.04)/np - 0.02;
+      A(w, pH, 0.02, CR, x, 0.1 + pH/2, pz); A(w, 0.035, 0.025, YB, x, 0.1 + pH, pz - 0.002); A(0.035, pH, 0.025, YB, x - w/2, 0.1 + pH/2, pz - 0.002); }
+    base.userData.basin = [-1, 1].map(sg => new THREE.Vector3(sg*(L/2 - 0.1), 0.08, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y));
     return hh;
   }
   if(look === "water"){
@@ -2228,7 +2277,7 @@ function t3LookItem(base, look, L, Wd, hh){
     [0xd42a2a, 0xf2c21a, 0x2aa84a].forEach((c, i) => rod(0.06, 0.03, X({ k:"wSig" + i, m:{ color:c, roughness:.4, emissive:c, emissiveIntensity:.25 } }), xcab + cabW/2 - 0.1, 2.6 - i*0.065, zcab - 0.18));
     // خزان المياه ورا الماكينة (مفترض، مش في الصور): خزان بسيط بغطا
     const tz = zp + 0.38, tl = Math.min(1.6, sp + 0.2);
-    add(tl, 1.0, 0.6, LM.pipe, xm, 0.55, tz); add(tl + 0.04, 0.04, 0.64, GR, xm, 1.07, tz); add(tl, 0.05, 0.6, BK, xm, 0.025, tz);
+    base.userData.tank = new THREE.Vector3(xm, 0.08, tz - 0.3); add(tl, 1.0, 0.6, LM.pipe, xm, 0.55, tz); add(tl + 0.04, 0.04, 0.64, GR, xm, 1.07, tz); add(tl, 0.05, 0.6, BK, xm, 0.025, tz);
     rod(0.38 - 0.05, 0.03, GN, xs[1], 0.25, zp + 0.17, "z");
     return H;
   }
@@ -2240,7 +2289,7 @@ function t3Item(id, o){
   const base = new THREE.Group(), top = new THREE.Group(); base.add(top);
   const p = lyPart(id), style = t3StyleOf(id);
   const h0 = (o.z || 0) / 100, h1 = (o.z2 == null ? o.z || 0 : o.z2) / 100, hh = (o.h || 0) / 100;
-  const isConv = h0 > 0 || h1 > 0;
+  const isConv = (h0 > 0 || h1 > 0) && t3LookOf(id) !== "sockets";   // خطوط الاختبار خطوط فيش، مش سيور
   const mats = (list, geo, m) => { if(!list.length) return null; const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mt, i) => im.setMatrixAt(i, mt)); im.castShadow = im.receiveShadow = true; return im; };
   const q = new THREE.Quaternion(), qr = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), v = new THREE.Vector3(), sv = new THREE.Vector3();
   const box = (x, y, z, a, b, c) => new THREE.Matrix4().compose(v.set(x, y, z), q, sv.set(a, b, c));
@@ -2369,8 +2418,8 @@ function t3Item(id, o){
       const im = mats(boxes, G.beam, M.gear); if(im) top.add(im);
     }
     hmax = Math.max(h0, h1) + 0.15;
-  } else if(hh > 0 && t3LookOf(id)){
-    hmax = t3LookItem(base, t3LookOf(id), L, Wd, hh);
+  } else if(t3LookOf(id) && (hh > 0 || t3LookOf(id) === "sockets")){
+    hmax = t3LookItem(base, t3LookOf(id), L, Wd, hh || 2.1, id);
   } else if(hh > 0){
     const b = new THREE.Mesh(new THREE.BoxGeometry(L, hh, Wd), M.boxm); b.position.y = hh/2; b.castShadow = b.receiveShadow = true; base.add(b);
     const ed = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), M.edge); ed.position.copy(b.position); base.add(ed);
