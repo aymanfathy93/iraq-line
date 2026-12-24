@@ -3241,6 +3241,14 @@ function t3DmgPose(it, m, s){
     if(t3Hit(x, z, 0)){ x = a.x - n.x*1.3; z = a.z - n.z*1.3; }
     it.fz = { kind:"floor", m, x, z, y:t3Ground(x, z, 0.3), yaw:a.yaw, h:T3SZ.H, d0:it.d, rej:20 }; }
 }
+// أماكن ماكينات الشنبر على خط التغليف (s)، من مكانها الحي في الـ Layout
+function t3StrapS(){
+  const mp = T3F.mainP; if(!mp) return []; if(T3F.strapP === mp) return T3F.strapS; const out = [];
+  LAYOUT.forEach((o, id) => { if(t3LookOf(id) !== "strap") return; const cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100; let best = null;
+    for(let s = 0; s <= mp.len; s += 0.05){ const a = t3At(mp, s), d = Math.hypot(a.x - cx, a.z - cz); if(!best || d < best.d) best = { s, d }; } if(best && best.d < 1.2) out.push(best.s); });
+  T3F.strapP = mp; return T3F.strapS = out.sort((a, b) => a - b);
+}
+function t3BoxStraps(m, s){ const st = m && m.userData.straps; if(!st) return; const S = t3StrapS(); st.forEach((g, k) => { g.visible = S.length ? s >= (k < S.length ? S[k] : S[S.length - 1]) - 0.25 : false; }); }
 function t3PackStep(W, dt){
   const K = W.pack, mp = T3F.mainP, C = T3HOIST.pack; K.t += dt; W.vy = 0; W.air = false; W.v = 0;
   const b0 = t3At(mp, K.s), by = b0.y + 0.01 + C.baseH;
@@ -3250,7 +3258,7 @@ function t3PackStep(W, dt){
   // الكرتونة بتمشي مع سير التغليف، وتقف ورا المنتج اللي قدامها
   const ahead = T3F.items.some(it => { if(it.fz) return false; const Q = t3ItemS(it.d); return !Q.hang && Q.s > K.s && Q.s < K.s + 0.8; });
   if(!ahead) K.s += (T3F.speed || 0)*dt;
-  const a = t3At(mp, K.s); K.box.position.set(a.x, a.y + 0.01 + C.baseH, a.z); K.box.rotation.y = a.yaw; K.box.visible = true; W.x = a.x; W.z = a.z; W.y = a.y + C.baseH;
+  const a = t3At(mp, K.s); K.box.position.set(a.x, a.y + 0.01 + C.baseH, a.z); K.box.rotation.y = a.yaw; K.box.visible = true; t3BoxStraps(K.box, K.s); W.x = a.x; W.z = a.z; W.y = a.y + C.baseH;
   if(K.s > mp.len - 0.4){ T3F.group.remove(K.box); const n = { x:-Math.sin(a.yaw), z:Math.cos(a.yaw) }; let x = a.x + n.x*1.2, z = a.z + n.z*1.2; if(t3Hit(x, z, 0)){ x = a.x - n.x*1.2; z = a.z - n.z*1.2; }
     W.x = x; W.z = z; W.y = t3Ground(x, z, 0.3); W.pack = null; t3Say("خرجت من الكرتونة"); }
 }
@@ -3651,12 +3659,27 @@ function t3Models(){
   if(T3F.models) return T3F.models;
   const THREE = T3.THREE, S = o => new THREE.MeshStandardMaterial(o);
   const white = S({ color:0xf5f7f9, roughness:.35, emissive:0x8a9096, emissiveIntensity:.3 }), grey = S({ color:0xaab3bb, roughness:.5 }), dark = S({ color:0x3b4650, roughness:.4 });
-  const c = document.createElement("canvas"); c.width = 512; c.height = 512; const g = c.getContext("2d");
-  g.fillStyle = "#c69a63"; g.fillRect(0, 0, 512, 512); g.strokeStyle = "rgba(90,60,30,.35)"; g.lineWidth = 6; g.strokeRect(10, 10, 492, 492);
-  g.fillStyle = "#0d4fa3"; g.font = "bold 92px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("TORNADO", 256, 230);
-  g.font = "28px Arial"; g.fillStyle = "#3a2a18"; g.fillText("Washing Machine", 256, 305);
-  const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace;
-  const kraft = S({ color:0xc69a63, roughness:.9 }), side = S({ map:ct, roughness:.9 });
+  // الكرتونة زي صورتك: كرافت بني، TORNADO أحمر، اسم المنتج أبيض، رسمة غسالتنا بخط أبيض، تاج السعة الأحمر، وزاوية حمرا تحت
+  const c = document.createElement("canvas"); c.width = 640; c.height = 1000; const g = c.getContext("2d");
+  { const gr = g.createLinearGradient(0, 0, 0, 1000); gr.addColorStop(0, "#c2915a"); gr.addColorStop(1, "#b5844f"); g.fillStyle = gr; g.fillRect(0, 0, 640, 1000);
+    for(let k = 0; k < 900; k++){ g.strokeStyle = `rgba(${k % 2 ? "90,60,30" : "230,200,160"},${0.05 + Math.random()*0.06})`; g.lineWidth = 1; const x = Math.random()*640, y = Math.random()*1000; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 + Math.random()*24, y + (Math.random() - 0.5)*2); g.stroke(); }
+    g.fillStyle = "rgba(80,50,20,.18)"; g.fillRect(0, 0, 640, 8); g.fillRect(0, 992, 640, 8); g.fillRect(0, 0, 6, 1000); g.fillRect(634, 0, 6, 1000); }
+  g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = "#d3271d"; g.font = "900 84px Arial Black, Arial"; g.fillText("TORNADO", 44, 150);
+  g.fillStyle = "#fff"; g.font = "bold 52px Arial"; ["TOP LOADING", "WASHING", "MACHINE"].forEach((t, k) => g.fillText(t, 46, 250 + k*60));
+  g.font = "bold 32px Arial"; g.direction = "rtl"; g.textAlign = "right"; g.fillText("غسالة أوتوماتيك تحميل علوي", 420, 430); g.direction = "ltr"; g.textAlign = "left";
+  g.strokeStyle = "#fff"; g.lineWidth = 3; g.strokeRect(46, 465, 132, 40); g.font = "bold 24px Arial"; g.fillText("FRONT", 66, 493);
+  g.fillStyle = "#f4f1ea"; g.fillRect(468, 54, 130, 70); g.fillStyle = "rgba(60,60,60,.35)"; for(let k = 0; k < 4; k++) g.fillRect(480, 66 + k*14, 70 + (k % 2)*30, 5);
+  g.fillStyle = "#d3271d"; g.fillRect(500, 300, 100, 230); g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "bold 17px Arial"; g.fillText("CAPACITY", 550, 330); g.font = "900 84px Arial"; g.fillText("15", 550, 430); g.font = "bold 34px Arial"; g.fillText("kg", 550, 490); g.textAlign = "left";
+  { g.strokeStyle = "#fff"; g.lineWidth = 5; g.lineJoin = "round"; const L = (pts, close) => { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if(close) g.closePath(); g.stroke(); };
+    L([[230, 600], [460, 600], [460, 915], [230, 915]], true); L([[230, 600], [282, 548], [512, 548], [460, 600]]); L([[460, 600], [512, 548], [512, 862], [460, 915]]);
+    L([[262, 590], [300, 552], [480, 552], [442, 590]], true); L([[300, 552], [312, 535], [492, 535], [480, 552]]);
+    g.lineWidth = 3; L([[288, 582], [316, 560], [452, 560], [424, 582]], true); g.beginPath(); g.ellipse(370, 571, 34, 7, 0, 0, Math.PI*2); g.stroke();
+    g.lineWidth = 4; [[244, 915], [430, 915]].forEach(([x, y]) => L([[x, y], [x, y + 14], [x + 18, y + 14], [x + 18, y]])); L([[492, 870], [492, 882], [506, 868]]); }
+  g.fillStyle = "#d3271d"; g.beginPath(); g.moveTo(0, 820); g.lineTo(110, 790); g.lineTo(175, 1000); g.lineTo(0, 1000); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(130, 784); g.lineTo(170, 773); g.lineTo(240, 1000); g.lineTo(198, 1000); g.closePath(); g.fill();
+  { const gr = g.createLinearGradient(0, 935, 0, 1000); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(255,255,255,.22)"); g.fillStyle = gr; g.fillRect(0, 935, 640, 65); }
+  const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 4;
+  const kraft = S({ color:0xbd8c56, roughness:.9 }), side = S({ map:ct, roughness:.9 });
   const make = {
     // الحلة: بلاستيك أبيض مفتوحة من فوق، بضلوع طولية وأعمدة التعليق من بره (زي صورة ونش الحلة)
     tub: () => { const m = new THREE.Group(); const pl = S({ color:0xf1f1ec, roughness:.5, emissive:0x50524f, emissiveIntensity:.15, side:THREE.DoubleSide }), rodM = S({ color:0x9aa2a9, roughness:.35, metalness:.8 });
@@ -3755,7 +3778,11 @@ function t3Models(){
     // التوب كفر لوحده (من غير الباب الإزاز): ماشي على السيرين الخضر للترابيزة. أصله تحت التوب كفر نفسه
     // التوب كفر لوحده: نفس أعلى الغسالة بالظبط (بالباب)، ماشي على السيرين الخضر للترابيزة وبعدين يتركب على الكابينة. أصله تحت التوب كفر نفسه
     cover: () => { if(!T3F.wmR) make.wm(); const m = new THREE.Group(); T3F.topOn(m, 0); return m; },
-    box: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.98, 0.62), [side, side, T3F.ctIn || (T3F.ctIn = new THREE.MeshStandardMaterial({ color:0x6e5032, roughness:.95 })), kraft, side, side]); b.position.y = 0.49; b.castShadow = true; m.add(b); return m; },
+    box: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.98, 0.62), [side, side, T3F.ctIn || (T3F.ctIn = new THREE.MeshStandardMaterial({ color:0x6e5032, roughness:.95 })), kraft, side, side]); b.position.y = 0.49; b.castShadow = true; m.add(b);
+      // شريطين الشنبر الأبيض: كل ماكينة شنبر بتحط واحد، ومخفيين لحد ما الكرتونة تعدي عليها
+      const sm = T3F.strapM || (T3F.strapM = new THREE.MeshStandardMaterial({ color:0xf4f4f0, roughness:.45 })); m.userData.straps = [-0.16, 0.16].map(x => { const sg = new THREE.Group();
+        [[0.02, 0.004, 0.628, 0, 0.982, 0], [0.02, 0.984, 0.004, 0, 0.49, 0.312], [0.02, 0.984, 0.004, 0, 0.49, -0.312]].forEach(([w, h, d, px, py, pz]) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sm); q.position.set(px, py, pz); sg.add(q); });
+        sg.position.x = x; sg.visible = false; m.add(sg); return sg; }); return m; },
   };
   return T3F.models = make;
 }
@@ -3960,7 +3987,7 @@ function t3StPartsPk(){
   X[58] = [[box(0.18, 0.06, 0.002, 0.12, 0.8, -e, C.white), box(0.12, 0.01, 0.003, 0.12, 0.81, -e - 0.001, C.black)], [0, 0, -0.1]];
   X[59] = [[box(0.1, 0.07, 0.002, -0.15, 0.62, -e, C.white), ...[0, 1, 2, 3, 4].map(i => box(0.003, 0.03, 0.003, -0.18 + i*0.012, 0.61, -e - 0.001, C.black)), box(0.1, 0.03, 0.1, -W/2 + 0.06, H - 0.02, -W/2 + 0.06, C.foam), box(0.1, 0.03, 0.1, W/2 - 0.06, H - 0.02, -W/2 + 0.06, C.foam)], [0, 0.12, 0]];
   X[60] = [[box(W - 0.01, 0.006, W - 0.01, 0, H + 0.003, 0, kr), box(0.004, 0.007, W - 0.03, 0, H + 0.004, 0, 0x8a6a42), box(W - 0.14, 0.03, 0.06, 0, H - 0.02, W/2 - 0.04, C.foam)], [0, 0.15, 0]];
-  X[61] = [[...[-0.2, -0.07, 0.07, 0.2].map(z => box(0.02, 0.004, 0.006, 0, H + 0.008, z, C.silver)), ...[-0.16, 0.16].flatMap(x => [box(0.016, 0.004, W + 0.008, x, H + 0.008, 0, C.white), box(0.016, H, 0.004, x, H/2, -W/2 - 0.004, C.white), box(0.016, H, 0.004, x, H/2, W/2 + 0.004, C.white), box(0.016, 0.004, W + 0.008, x, 0.002, 0, C.white)])], [0, 0, 0]];
+  X[61] = [[...[-0.2, -0.07, 0.07, 0.2].map(z => box(0.02, 0.004, 0.006, 0, H + 0.008, z, C.silver))], [0, 0, 0]];
   const pack = P => { const o = {}; for(const n in P){ const [list, off, tr] = P[n]; o[n] = { geo:t3StMerge(list), off, tr:!!tr, kind:null }; } return o; };
   t3StParts(); return T3F.stPartsK = { pb:pack(B), bx:pack(X) };
 }
@@ -4488,7 +4515,7 @@ function t3FlowStep(dt){
           it.bk.position.set(Q.x + HB.nx*off, yTop + (yIn - yTop)*b, Q.z + HB.nz*off); it.bk.rotation.set(0, Q.yaw, 0); it.bk.visible = true; } }
       if(m === it.wm && m.userData.lid){ const a7 = T3F.stMain.get(7), a55 = T3F.stMain.get(55), sm = x => { x = Math.max(0, Math.min(1, x)); return x*x*(3 - 2*x); };
         m.userData.lid(hang || onBase || a7 == null || a55 == null ? 0 : 1.2*sm((s - a7)/0.4)*(1 - sm((s - a55)/0.4))); }
-      if(m === it.wm || m === it.ct) t3StPose(m, s); else if(m === it.cab) t3StPose(m, Q.sr, false, T3F.stCab); else if(m === it.box) t3StPose(m, s, false, "bx");
+      if(m === it.wm || m === it.ct) t3StPose(m, s); else if(m === it.cab) t3StPose(m, Q.sr, false, T3F.stCab); else if(m === it.box){ t3StPose(m, s, false, "bx"); t3BoxStraps(m, s); }
       t3DmgPose(it, m, s); if(it.fz) return;
       if(hang) it._hang = m; else { place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
         if(spin) m.rotation.y += spin;
