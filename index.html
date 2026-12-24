@@ -2196,6 +2196,7 @@ function t3Build(){
   if(T3.sel) t3Card(null);
   T3.hits = []; T3.cols = []; T3.belts = []; T3.labels = []; T3.sensHits = [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  T3.ramp = (() => { try{ return t3Ramp(); }catch(e){ return null; } })();
   LAYOUT.forEach((o, id) => {
     const g = t3Item(id, o); W.add(g);
     g.updateMatrixWorld(true);
@@ -2546,6 +2547,13 @@ function t3Item(id, o){
     hmax = 0.3;
   }
   const hit = new THREE.Mesh(new THREE.BoxGeometry(L, hmax, Wd + 0.4), M.hit); hit.position.y = hmax/2; hit.userData.id = id; base.add(hit); T3.hits.push(hit);
+  if(T3.ramp && T3.ramp.id === id){ const R = T3.ramp, n = Math.round(R.len/0.02), x0 = R.end, sm = T3.lookM && T3.lookM.rampS || ((T3.lookM = T3.lookM || {}).rampS = new THREE.MeshStandardMaterial({ color:0xc9ced2, roughness:.25, metalness:.85 }));
+    const yAt = u => R.y0 + (R.y1 - R.y0)*(u/R.len), ang = Math.atan2(R.y0 - R.y1, R.len), cl = Math.hypot(R.len, R.y0 - R.y1);
+    const rl = new THREE.InstancedMesh(G.roller, sm, n), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), vv = new THREE.Vector3(), ss = new THREE.Vector3(0.005, 0.5, 0.005);
+    for(let i = 0; i < n; i++){ const u = (i + 0.5)*R.len/n; rl.setMatrixAt(i, m4.compose(vv.set(x0 + R.dir*u, yAt(u) - 0.005, 0), qq, ss)); }
+    rl.castShadow = true; base.add(rl);
+    [-1, 1].forEach(sg => { const r = new THREE.Mesh(G.beam, sm); r.scale.set(cl, 0.03, 0.012); r.position.set(x0 + R.dir*R.len/2, (R.y0 + R.y1)/2 - 0.012, sg*0.256); r.rotation.z = R.dir*ang; r.castShadow = true; base.add(r); });
+  }
   base.position.set((o.x + o.l/2)/100, 0, (o.y + o.w/2)/100);
   base.rotation.y = -(o.r || 0) * Math.PI/180;
   base.updateMatrixWorld(true);
@@ -2677,6 +2685,15 @@ function t3Seg(id){
   return { id, o, cx:(o.x + o.l/2)/100, cz:(o.y + o.w/2)/100, ux:Math.cos(r), uz:Math.sin(r), L,
     h0:(o.z || 0)/100, h1:(o.z2 == null ? o.z || 0 : o.z2)/100 };
 }
+// الجرايات المايلة في أول الخط الرئيسي: بكر رفيع 1 سم، 50 سم طول و50 سم عرض، من ارتفاع السير اللي قبله لارتفاع الخط
+function t3Ramp(){
+  const mid = [...LAYOUT.keys()].find(k => ((lyPart(k) || {}).n || "").trim() === "الخط الرئيسي"); if(!mid) return null;
+  const S = t3Seg(mid), fl = beltFlow(mid) || -1, te = fl > 0 ? -S.L/2 : S.L/2, E = t3Pt(S, te); let best = null;
+  LAYOUT.forEach((o, k) => { if(k === mid || !((o.z || 0) > 0 || (o.z2 || 0) > 0)) return; const Q = t3Seg(k);
+    [-Q.L/2, Q.L/2].forEach(t => { const p = t3Pt(Q, t), d = Math.hypot(p.x - E.x, p.z - E.z); if(d < 0.3 && (!best || d < best.d)) best = { d, y:p.y }; }); });
+  if(!best || Math.abs(best.y - E.y) < 0.02) return null;
+  return { id:mid, len:Math.min(0.5, S.L/2), y0:best.y, y1:E.y, end:te, dir:-Math.sign(te) };
+}
 function t3Proj(S, x, z){ return Math.max(-S.L/2, Math.min(S.L/2, (x - S.cx)*S.ux + (z - S.cz)*S.uz)); }
 function t3Pt(S, t){ const f = (t + S.L/2)/S.L; return { x:S.cx + S.ux*t, z:S.cz + S.uz*t, y:S.h0 + (S.h1 - S.h0)*f }; }
 function t3Paths(){
@@ -2721,7 +2738,9 @@ function t3At(P, s){
   const x = g.a.x + (g.b.x - g.a.x)*f, z = g.a.z + (g.b.z - g.a.z)*f;
   let y = g.a.y + (g.b.y - g.a.y)*f;
   if(g.link && T3F.under){ let best = null; T3F.under.forEach(S => { const t = (x - S.cx)*S.ux + (z - S.cz)*S.uz, n = -(x - S.cx)*S.uz + (z - S.cz)*S.ux; if(Math.abs(t) <= S.L/2 && Math.abs(n) <= S.o.w/200){ const h = S.h0 + (S.h1 - S.h0)*(t + S.L/2)/S.L; if(best == null || h > best) best = h; } }); if(best != null) y = best; }
-  return { x, z, y, yaw:Math.atan2(-(g.b.z - g.a.z), g.b.x - g.a.x), id:g.id };
+  let pitch = g.len > 0 ? Math.atan2(g.b.y - g.a.y, g.len) : 0;
+  const R = T3.ramp; if(R && g.id === R.id && !g.link){ const u = f*g.len; if(u < R.len){ y = R.y0 + (g.a.y - R.y0)*(u/R.len); pitch = Math.atan2(g.a.y - R.y0, R.len); } }
+  return { x, z, y, yaw:Math.atan2(-(g.b.z - g.a.z), g.b.x - g.a.x), pitch, id:g.id };
 }
 function t3Models(){
   if(T3F.models) return T3F.models;
@@ -2970,7 +2989,7 @@ function t3HoistPose(H, x){
 function t3FlowStep(dt){
   if(!T3F.items.length) return;
   T3F.t += dt;
-  const place = (m, P, s, dy) => { const a = t3At(P, s); m.position.set(a.x, a.y + 0.01 + (dy || 0), a.z); m.rotation.y = a.yaw; m.visible = true; };
+  const place = (m, P, s, dy) => { const a = t3At(P, s); m.position.set(a.x, a.y + 0.01 + (dy || 0), a.z); m.rotation.y = a.yaw; m.rotation.z = a.pitch || 0; m.visible = true; };
   const HT = T3F.hT, HP = T3F.hP, C = T3HOIST, mp = T3F.mainP;
   let actT = null, actP = null;
   T3F.items.forEach(it => {
@@ -3012,14 +3031,14 @@ function t3FlowStep(dt){
     T3F.hang(r.R, h, h.y + c.tubeL + 0.06);
     r.head.position.set(h.x, h.y, h.z);
     const jr = c.jawIn + (c.jawOut - c.jawIn)*h.g; r.jaws.forEach(j => { j.arm.scale.x = jr; j.arm.position.x = jr/2; j.pad.position.set(jr, 0, 0); });
-    if(actT && actT.it.tub && actT.x >= HT.tHang0 && actT.x < HT.tHang1){ const tb = actT.it.tub; tb.position.set(h.x, h.y - c.inTub, h.z); tb.rotation.y = 0; tb.visible = true; }
+    if(actT && actT.it.tub && actT.x >= HT.tHang0 && actT.x < HT.tHang1){ const tb = actT.it.tub; tb.position.set(h.x, h.y - c.inTub, h.z); tb.rotation.y = 0; tb.rotation.z = 0; tb.visible = true; }
   }
   if(HP){
     const h = t3HoistPose(HP, actP ? actP.x : null), r = HP.rig, c = C.pack;
     T3F.hang(r.R, h, h.y + 0.08);
     r.spr.position.set(h.x, h.y, h.z);
     const zr = c.armOut - (c.armOut - c.armIn)*h.g; r.arms.forEach(a => a.position.set(0, 0, a.userData.sg*zr));
-    if(actP && actP.it._hang){ const m = actP.it._hang; m.position.set(h.x, h.y - c.spread, h.z); m.rotation.y = HP.yaw; m.visible = true; }
+    if(actP && actP.it._hang){ const m = actP.it._hang; m.position.set(h.x, h.y - c.spread, h.z); m.rotation.y = HP.yaw; m.rotation.z = 0; m.visible = true; }
   }
   T3F.items.forEach(it => { it._hang = null; });
 }
