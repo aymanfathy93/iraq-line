@@ -2449,11 +2449,13 @@ function t3Models(){
   const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace;
   const kraft = S({ color:0xc69a63, roughness:.9 }), side = S({ map:ct, roughness:.9 });
   const make = {
-    tub: () => { const m = new THREE.Group(); const pl = S({ color:0x9aa3ab, roughness:.55, side:THREE.DoubleSide });
+    // الحلة: بلاستيك أبيض مفتوحة من فوق، بضلوع طولية وأعمدة التعليق من بره (زي صورة ونش الحلة)
+    tub: () => { const m = new THREE.Group(); const pl = S({ color:0xf1f1ec, roughness:.5, emissive:0x50524f, emissiveIntensity:.15, side:THREE.DoubleSide }), rodM = S({ color:0x9aa2a9, roughness:.35, metalness:.8 });
       const t = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.5, 28, 1, true), pl); t.position.y = 0.27; t.castShadow = true;
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.04, 28), pl); b.position.y = 0.02;
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.018, 8, 32), pl); rim.rotation.x = Math.PI/2; rim.position.y = 0.52;
-      [0.17, 0.34].forEach(y => { const rb = new THREE.Mesh(new THREE.TorusGeometry(0.232, 0.01, 6, 32), pl); rb.rotation.x = Math.PI/2; rb.position.y = y; m.add(rb); });
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 8, 32), pl); rim.rotation.x = Math.PI/2; rim.position.y = 0.52;
+      for(let i = 0; i < 10; i++){ const a = i*Math.PI/5, rb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.46, 0.012), pl); rb.position.set(Math.cos(a)*0.234, 0.27, Math.sin(a)*0.234); rb.rotation.y = -a; m.add(rb); }
+      for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rd = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.42, 6), rodM); rd.position.set(Math.cos(a)*0.26, 0.3, Math.sin(a)*0.26); m.add(rd); }
       m.add(t, b, rim); return m; },
     cab: () => { const m = new THREE.Group(); const w = 0.58, h = 0.8, th = 0.012, cream = S({ color:0xeee8d6, roughness:.4, metalness:.05, side:THREE.DoubleSide }), galv = S({ color:0xb9c0c6, roughness:.3, metalness:.8 });
       [[0, h/2, w/2 - th/2, w, h, th], [0, h/2, -w/2 + th/2, w, h, th], [w/2 - th/2, h/2, 0, th, h, w], [-w/2 + th/2, h/2, 0, th, h, w], [0, 0.01, 0, w, 0.02, w]].forEach(([x, y, z, a, b, cc]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(a, b, cc), cream); p.position.set(x, y, z); p.castShadow = true; m.add(p); });
@@ -2491,7 +2493,7 @@ function t3FlowBuild(){
   if(tub && cab) mergeId = cab.ids.find(i => tub.ids.includes(i)) || null;
   const dC = mergeId ? main.pos(mergeId) : 0, dT = mergeId && tub ? tub.pos(mergeId) : 0, Dmax = Math.max(dC, dT);
   const packIdx = main.ids.findIndex(i => /تغليف/.test((lyPart(i) || {}).n || "")), dPack = packIdx >= 0 ? main.pos(main.ids[packIdx]) : Infinity;
-  const P = Math.ceil((Dmax + main.len - dC + 2) / T3F.gap) * T3F.gap;
+  const P = Math.ceil((Dmax + main.len - dC + 2 + 4) / T3F.gap) * T3F.gap;   // +4: وقفات الونشين
   T3F.P = P; T3F.Dmax = Dmax;
   for(let k = 0; k < P / T3F.gap; k++){
     const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tub() : null };
@@ -2499,30 +2501,157 @@ function t3FlowBuild(){
     T3F.items.push(it);
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
-  Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId });
+  Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId, mergeId });
+  try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
+}
+/* ---- الونشين: ونش الحلة (بيدخل جوه الحلة ويفتح 3 لقم) وونش التغليف (على كمرة، بيمسك الغسالة من الجنبين) ---- */
+// المقاسات دي مفترضة لحد ما توصل صور الونشين، وكلها هنا عشان تتغير من مكان واحد (بالمتر)
+const T3HOIST = {
+  // الاتنين ونش سلسلة كهربا أصفر بشنطة سلسلة، ماشي على مجرى حديد في السقف ويتشد باليد (من صور أيمن)
+  // المقاسات دي مفترضة لحد ما تتقاس، وكلها هنا عشان تتغير من مكان واحد (بالمتر)
+  rail: { h:3.4, over:0.4, hang:0.45 },
+  tub:  { tubeL:0.85, inTub:0.3, jawIn:0.1, jawOut:0.19, clear:0.1 },
+  pack: { spread:1.12, gripY:0.7, armOut:0.4, armIn:0.3, lift:0.25, baseH:0.08, pickBack:0.35, dropIn:0.9, boxAfter:2.0 },
+  // مدة كل خطوة، بنفس وحدة مشي المنتج (متر على الخط)
+  T:    { down:0.25, grip:0.1, up:0.3, move:0.45, lower:0.3, open:0.1, rise:0.25, back:0.45 }
+};
+function t3HoistBuild(){
+  T3F.hT = T3F.hP = null;
+  const THREE = T3.THREE, C = T3HOIST, T = C.T, G = T3F.group, mp = T3F.mainP, RH = C.rail.h;
+  const S = o => new THREE.MeshStandardMaterial(o);
+  const M = T3F.hm || (T3F.hm = { yel:S({ color:0xf2c21a, roughness:.45, metalness:.25 }), blk:S({ color:0x1d2024, roughness:.45, metalness:.4 }), steel:S({ color:0x9aa2a9, roughness:.35, metalness:.8 }),
+    rail:S({ color:0x5f676e, roughness:.5, metalness:.6 }), bag:S({ color:0x8a6a45, roughness:.95 }), rub:S({ color:0x26282b, roughness:.9 }), hb:S({ color:0x2f8fe0, roughness:.5 }), hy:S({ color:0xe8c21c, roughness:.5 }), base:S({ color:0xe6e1d4, roughness:.85 }) });
+  const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; return o; };
+  const cyl = (r, h, m, seg) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg || 12), m); o.castShadow = true; return o; };
+  const cyc = T.down + T.grip + T.up + T.move + T.lower + T.open + T.rise + T.back, tG = T.down + T.grip, tPlace = tG + T.up + T.move + T.lower, tGo = tPlace + T.open + T.rise;
+  // مجرى في السقف من a لـ b، وعليه عربية ونش بجسم أصفر وشنطة السلسلة البني
+  const rig = (a, b) => {
+    const L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x)/L, uz = (b.z - a.z)/L, ov = C.rail.over, yaw = Math.atan2(-uz, ux);
+    const e0 = { x:a.x - ux*ov, z:a.z - uz*ov }, e1 = { x:b.x + ux*ov, z:b.z + uz*ov };
+    const rl = new THREE.Group(); rl.position.set((e0.x + e1.x)/2, RH, (e0.z + e1.z)/2); rl.rotation.y = yaw; G.add(rl);
+    const RL = L + 2*ov;
+    const web = box(RL, 0.16, 0.012, M.rail), f1 = box(RL, 0.012, 0.1, M.rail), f2 = box(RL, 0.012, 0.1, M.rail); f1.position.y = 0.074; f2.position.y = -0.074; rl.add(web, f1, f2);
+    [-1, 1].forEach(sg => { const h = cyl(0.014, C.rail.hang, M.rail); h.position.set(sg*(RL/2 - 0.15), 0.08 + C.rail.hang/2, 0); const pl = box(0.16, 0.012, 0.16, M.rail); pl.position.set(sg*(RL/2 - 0.15), 0.08 + C.rail.hang, 0); rl.add(h, pl); });
+    const car = new THREE.Group(); car.rotation.y = yaw; G.add(car);
+    [-1, 1].forEach(sg => { const p = box(0.012, 0.13, 0.12, M.blk); p.position.set(sg*0.06, -0.12, 0); car.add(p); });
+    const bd = box(0.22, 0.16, 0.18, M.yel); bd.position.set(0, -0.27, 0); const cap = box(0.06, 0.14, 0.15, M.blk); cap.position.set(0.13, -0.27, 0);
+    const bag = cyl(0.075, 0.24, M.bag); bag.position.set(-0.17, -0.3, 0); car.add(bd, cap, bag);
+    const chain = cyl(0.007, 1, M.blk, 6); G.add(chain);
+    return { car, chain, yaw, top:RH - 0.35 };
+  };
+  const hang = (R, h, hookY) => {
+    R.car.position.set(h.x, RH, h.z);
+    const len = Math.max(R.top - hookY, 0.02); R.chain.scale.set(1, len, 1); R.chain.position.set(h.x, hookY + len/2, h.z);
+  };
+  // ---- ونش الحلة: من آخر خط الحله 2 لفوق الكابينة على سير الحله مع الكابينة 1
+  if(T3F.merge && T3F.tubP){
+    const tp = T3F.tubP, k = tp.segs.findIndex(g => g.id === T3F.mergeId && !g.link);
+    let pg = null; for(let j = k - 1; j >= 0; j--) if(!tp.segs[j].link){ pg = tp.segs[j]; break; }
+    const gq = mp.segs.find(g => g.id === T3F.mergeId && !g.link);
+    if(pg && gq){
+      const c = C.tub, sEnd = pg.d0 + pg.len - 0.3, sQ = gq.d0 + gq.len/2, P = t3At(tp, sEnd), Q = t3At(mp, sQ);
+      const dArrT = sEnd - T3F.dT, dArrC = sQ - T3F.dC, toLow = T.down + T.grip + T.up + T.move;
+      const hStart = Math.max(dArrT, dArrC + 0.05 - toLow), ins = hStart + toLow + T.lower, rel = ins + T.open + T.rise;
+      const yHi = Math.max(P.y + 0.01, Q.y + 0.01 + 0.8) + c.clear + c.inTub;
+      const R = rig(P, Q);
+      // الماسورة السودا بالمحبس والخراطيم، وتحتها 3 دراعات بلقم كاوتش بتضغط الحلة من جوه
+      const head = new THREE.Group(); G.add(head);
+      const tube = cyl(0.022, c.tubeL, M.blk); tube.position.y = c.tubeL/2; head.add(tube);
+      const shk = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 6, 14), M.steel); shk.position.y = c.tubeL + 0.03; head.add(shk);
+      const valve = box(0.05, 0.08, 0.04, M.steel); valve.position.set(0.035, c.tubeL - 0.18, 0); const lever = box(0.012, 0.012, 0.12, M.steel); lever.position.set(0.06, c.tubeL - 0.16, 0.05); head.add(valve, lever);
+      [[M.hb, 0.035], [M.hy, -0.035]].forEach(([m, z]) => { const hs = cyl(0.006, c.tubeL - 0.15, m, 6); hs.position.set(-0.02, c.tubeL/2 + 0.05, z); head.add(hs); });
+      const hub = cyl(0.045, 0.05, M.blk); hub.position.y = 0.02; head.add(hub);
+      const jaws = [0, 1, 2].map(i => { const g = new THREE.Group(); g.rotation.y = i*2*Math.PI/3; const arm = box(1, 0.02, 0.025, M.blk); const pad = box(0.03, 0.07, 0.06, M.rub); g.add(arm, pad); head.add(g); return { g, arm, pad }; });
+      T3F.hT = { P, Q, sEnd, sQ, dArrT, dArrC, hStart, ins, rel, end:hStart + cyc, H1:rel - dArrC, tHang0:tG, tHang1:tPlace,
+        hiA:{ x:P.x, y:yHi, z:P.z }, loA:{ x:P.x, y:P.y + 0.01 + c.inTub, z:P.z }, hiB:{ x:Q.x, y:yHi, z:Q.z }, loB:{ x:Q.x, y:Q.y + 0.01 + 0.12 + c.inTub, z:Q.z }, pivot:null,
+        rig:{ R, head, jaws } };
+      T3F.items.forEach(it => { if(it.tub) it.tub.scale.setScalar(0.95); });
+    }
+  }
+  // ---- ونش التغليف: نفس الونش، بس مجراه بطول الخط، من آخر الخط الرئيسي لأول سير التغليف 1
+  const mainSeg = mp.segs.find(g => !g.link && /^الخط الرئيسي/.test(((lyPart(g.id) || {}).n || "").trim()));
+  const packSeg = mp.segs.find(g => !g.link && /تغليف/.test((lyPart(g.id) || {}).n || ""));
+  if(mainSeg && packSeg && packSeg.d0 > mainSeg.d0){
+    const c = C.pack, sA = mainSeg.d0 + mainSeg.len - c.pickBack, sB = packSeg.d0 + c.dropIn, A = t3At(mp, sA), B = t3At(mp, sB);
+    const R = rig(A, B), yaw = A.yaw, yHi = Math.max(A.y + 0.01, B.y + 0.01 + c.baseH) + c.lift + c.spread;
+    // المسكة: لسه ما اتصورتش، فمرسومة بسيطة: بار بالعرض ودراعين بيقفلوا على مقابض الكابينة من الجنبين
+    const spr = new THREE.Group(); spr.rotation.y = yaw; G.add(spr);
+    const shk = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 6, 14), M.steel); shk.position.y = 0.05; spr.add(shk);
+    const bar = box(0.06, 0.05, 2*c.armOut + 0.06, M.blk); spr.add(bar);
+    const arms = [-1, 1].map(sg => { const g = new THREE.Group(); const a = box(0.04, c.spread - c.gripY + 0.04, 0.025, M.steel); a.position.y = -(c.spread - c.gripY)/2; const pad = box(0.1, 0.05, 0.02, M.rub); pad.position.set(0, -(c.spread - c.gripY), -sg*0.02); g.add(a, pad); g.userData.sg = sg; spr.add(g); return g; });
+    const dArr = sA - T3F.dC + (T3F.hT && sA > T3F.hT.sQ ? T3F.hT.H1 : 0);
+    T3F.hP = { A, B, sA, sB, yaw, dArr, cyc, tG, tPlace, tGo, hiA:{ x:A.x, y:yHi, z:A.z }, loA:{ x:A.x, y:A.y + 0.01 + c.spread, z:A.z }, hiB:{ x:B.x, y:yHi, z:B.z }, loB:{ x:B.x, y:B.y + 0.01 + c.baseH + c.spread, z:B.z }, pivot:null,
+      rig:{ R, spr, arms } };
+    T3F.items.forEach(it => { it.base = box(0.6, c.baseH, 0.6, M.base); it.base.visible = false; G.add(it.base); });
+  }
+  T3F.hang = hang;
+}
+// مكان رأس الونش في كل خطوة: x = الوقت من أول اللفة، أو null لو واقف مستني
+function t3HoistPose(H, x){
+  const T = T3HOIST.T, sm = v => { v = Math.min(1, Math.max(0, v)); return v*v*(3 - 2*v); };
+  const lerp = (a, b, f, pv) => {
+    if(!pv) return { x:a.x + (b.x - a.x)*f, y:a.y + (b.y - a.y)*f, z:a.z + (b.z - a.z)*f };
+    const a0 = Math.atan2(a.z - pv.z, a.x - pv.x), r0 = Math.hypot(a.x - pv.x, a.z - pv.z); let da = Math.atan2(b.z - pv.z, b.x - pv.x) - a0;
+    da = Math.atan2(Math.sin(da), Math.cos(da)); const an = a0 + da*f, r = r0 + (Math.hypot(b.x - pv.x, b.z - pv.z) - r0)*f;
+    return { x:pv.x + Math.cos(an)*r, y:a.y + (b.y - a.y)*f, z:pv.z + Math.sin(an)*r };
+  };
+  if(x == null) return Object.assign({ g:0 }, H.hiA);
+  const steps = [[T.down, H.hiA, H.loA, 0, 0], [T.grip, H.loA, H.loA, 0, 1], [T.up, H.loA, H.hiA, 1, 1], [T.move, H.hiA, H.hiB, 1, 1, 1], [T.lower, H.hiB, H.loB, 1, 1], [T.open, H.loB, H.loB, 1, 0], [T.rise, H.loB, H.hiB, 0, 0], [T.back, H.hiB, H.hiA, 0, 0, 1]];
+  let t = x;
+  for(const [du, a, b, g0, g1, sw] of steps){ if(t <= du){ const f = sm(t/du); return Object.assign({ g:g0 + (g1 - g0)*f }, lerp(a, b, f, sw ? H.pivot : null)); } t -= du; }
+  return Object.assign({ g:0 }, H.hiA);
 }
 function t3FlowStep(dt){
   if(!T3F.items.length) return;
   T3F.t += dt;
-  const place = (m, P, s) => { const a = t3At(P, s); m.position.set(a.x, a.y + 0.01, a.z); m.rotation.y = a.yaw; m.visible = true; };
+  const place = (m, P, s, dy) => { const a = t3At(P, s); m.position.set(a.x, a.y + 0.01 + (dy || 0), a.z); m.rotation.y = a.yaw; m.visible = true; };
+  const HT = T3F.hT, HP = T3F.hP, C = T3HOIST, mp = T3F.mainP;
+  let actT = null, actP = null;
   T3F.items.forEach(it => {
     const d = ((T3F.t * T3F.speed + it.k * T3F.gap) % T3F.P) - T3F.Dmax;   // المسافة لنقطة التجميع
-    const sC = T3F.dC + d;
-    [it.cab, it.ct, it.wm, it.box].forEach(m => m.visible = false);
-    if(sC >= 0 && sC <= T3F.mainP.len){
-      // الكابينة لوحدها، بعدين الحلة جواها على السيور الصغيرة، بعدين غسالة على الخط الرئيسي، بعدين كرتونة
-      const m = sC >= T3F.dPack + 0.5 ? it.box : !T3F.merge ? it.wm : d < 0 ? it.cab : sC < T3F.dMain ? it.ct : it.wm;
-      place(m, T3F.mainP, sC);
+    [it.cab, it.ct, it.wm, it.box].forEach(m => m.visible = false); if(it.base) it.base.visible = false;
+    let s = T3F.dC + d, hang = false, onBase = false;
+    // الكابينة بتستنى تحت ونش الحلة لحد ما الحلة تنزل جواها
+    if(HT){ if(d >= HT.dArrC) s = d < HT.rel ? HT.sQ : s - HT.H1; if(d >= HT.hStart && d < HT.end) actT = { it, x:d - HT.hStart }; }
+    // الغسالة بتستنى في آخر الخط الرئيسي، الونش يرفعها ويحطها على القاعدة على سير التغليف 1
+    if(HP){ const x = d - HP.dArr;
+      if(x >= 0 && x < HP.cyc) actP = { it, x };
+      if(x >= 0){ if(x < HP.tG) s = HP.sA; else if(x < HP.tPlace) hang = true; else { s = HP.sB + Math.max(0, x - HP.tGo); onBase = true; } }
+      if(x >= 0 && !(onBase && s >= HP.sB + C.pack.boxAfter)) place(it.base, mp, onBase ? s : HP.sB, C.pack.baseH/2);
     }
-    if(it.tub){ const sT = T3F.dT + d; it.tub.visible = false;
-      if(sT >= 0 && d < 0){
-        // الحلة بتترفع فوق مستوى الكابينة، تتنقل لفوق الكابينة، وبعدين تنزل جواها وهي ماشية معاها
-        const ss = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); };
-        const A = t3At(T3F.tubP, sT), B = t3At(T3F.mainP, Math.max(0, T3F.dC + d)), w = ss((d + 0.7)/0.35);
-        const lift = ss((d + 1.6)/0.8)*0.95 - ss((d + 0.3)/0.3)*0.83;
-        it.tub.position.set(A.x + (B.x - A.x)*w, A.y + (B.y - A.y)*w + 0.01 + lift, A.z + (B.z - A.z)*w); it.tub.rotation.y = B.yaw; it.tub.visible = true;
-      } }
+    if(hang || (s >= 0 && s <= mp.len)){
+      let m;
+      if(HP ? (onBase && s >= HP.sB + C.pack.boxAfter) : s >= T3F.dPack + 0.5) m = it.box;
+      else if(!T3F.merge) m = it.wm;
+      else if(HT ? d < HT.ins : d < 0) m = it.cab;
+      else m = (hang || onBase || s >= T3F.dMain) ? it.wm : it.ct;
+      if(hang) it._hang = m; else place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
+    }
+    if(it.tub){ it.tub.visible = false;
+      if(HT){ if(d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0) place(it.tub, T3F.tubP, sT); } }
+      else { const sT = T3F.dT + d;
+        if(sT >= 0 && d < 0){
+          const ss = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); };
+          const A = t3At(T3F.tubP, sT), B = t3At(mp, Math.max(0, T3F.dC + d)), w = ss((d + 0.7)/0.35);
+          const lift = ss((d + 1.6)/0.8)*0.95 - ss((d + 0.3)/0.3)*0.83;
+          it.tub.position.set(A.x + (B.x - A.x)*w, A.y + (B.y - A.y)*w + 0.01 + lift, A.z + (B.z - A.z)*w); it.tub.rotation.y = B.yaw; it.tub.visible = true;
+        } } }
   });
+  if(HT){
+    const h = t3HoistPose(HT, actT ? actT.x : null), r = HT.rig, c = C.tub;
+    T3F.hang(r.R, h, h.y + c.tubeL + 0.06);
+    r.head.position.set(h.x, h.y, h.z);
+    const jr = c.jawIn + (c.jawOut - c.jawIn)*h.g; r.jaws.forEach(j => { j.arm.scale.x = jr; j.arm.position.x = jr/2; j.pad.position.set(jr, 0, 0); });
+    if(actT && actT.it.tub && actT.x >= HT.tHang0 && actT.x < HT.tHang1){ const tb = actT.it.tub; tb.position.set(h.x, h.y - c.inTub, h.z); tb.rotation.y = 0; tb.visible = true; }
+  }
+  if(HP){
+    const h = t3HoistPose(HP, actP ? actP.x : null), r = HP.rig, c = C.pack;
+    T3F.hang(r.R, h, h.y + 0.08);
+    r.spr.position.set(h.x, h.y, h.z);
+    const zr = c.armOut - (c.armOut - c.armIn)*h.g; r.arms.forEach(a => a.position.set(0, 0, a.userData.sg*zr));
+    if(actP && actP.it._hang){ const m = actP.it._hang; m.position.set(h.x, h.y - c.spread, h.z); m.rotation.y = HP.yaw; m.visible = true; }
+  }
+  T3F.items.forEach(it => { it._hang = null; });
 }
 
 /* ---- نقط العلاقات المنورة جوه الـ 3D ---- */
