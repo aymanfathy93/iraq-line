@@ -4210,20 +4210,11 @@ function t3CrewBuild(){
   T3F.crew = { spots, C, t:0, done:false, near:[], tn:0, m:new THREE.Matrix4(), q:new THREE.Quaternion(), e:new THREE.Euler(), v:new THREE.Vector3(), one:new THREE.Vector3(1, 1, 1) };
   // دوسة على العامل تفتح عملية محطته
   spots.forEach(p => { const h = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.75, 0.5), T3.M.hit); h.position.set(p.x, 0.88, p.z); h.userData.step = p.id; T3F.group.add(h); (T3.stepHits = T3.stepHits || []).push(h); });
-  t3CrewStep(0, true); t3CrewNear();
+  t3CrewStep(0, true); t3CrewNear(); t3CrewBake();
 }
-function t3CrewStep(dt, force){
-  const K = T3F.crew; if(!K) return; const low = T3.qLevel === "low"; K.t += dt; const cp = T3.cam ? T3.cam.position : null;
-  if(K.near.length && (K.tn -= dt) <= 0){ K.tn = 0.5; t3CrewAssign(); }
-  K.near.forEach(n => { if(n.p) n.mx.update(dt); });
-  const THREE = T3.THREE, C = K.C, m = new THREE.Matrix4(), tmp = new THREE.Matrix4();
-  const R = (rx, ry, rz) => new THREE.Matrix4().makeRotationFromEuler(K.e.set(rx || 0, ry || 0, rz || 0, "YXZ"));
-  const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
-  K.spots.forEach((p, i) => {
-    const far = cp ? Math.hypot(cp.x - p.x, cp.z - p.z) : 0, still = low && far > 14; if(still && K.done && !force && !p.dirty) return; p.dirty = false;
-    const w = still ? p.ph : K.t*2.2 + p.ph, sn = Math.sin(w), s2 = 0.5 + 0.5*sn;
+function t3CrewArm(kind, w, sn, s2){
     let lean = 0.08, hd = 0.15, L = [-0.6, -0.5, 0, 0], Rr = [-0.6, -0.5, 0, 0], tool = false;   // [كتف, كوع, لف, ميل]
-    switch(p.kind){
+    switch(kind){
       case "screw": lean = 0.18; Rr = [-1.15 + 0.05*sn, -0.75, 0, 0]; L = [-0.95, -0.7, 0, 0.15]; tool = true; break;
       case "twist": lean = 0.15; Rr = [-1.0, -1.25, 0.35*Math.sin(w*2.5), 0]; L = [-1.0, -1.25, -0.35*Math.sin(w*2.5), 0]; break;
       case "press": lean = 0.22; Rr = [-1.05 + 0.12*sn, -0.35, 0, 0.1]; L = [-1.05 + 0.12*sn, -0.35, 0, -0.1]; break;
@@ -4233,6 +4224,19 @@ function t3CrewStep(dt, force){
       case "lift": lean = 0.12 + 0.15*s2; Rr = [-0.5 - 0.7*s2, -0.3, 0, 0.1]; L = [-0.5 - 0.7*s2, -0.3, 0, -0.1]; break;
       default: lean = 0.15; Rr = [-0.55 - 0.55*s2, -0.55 + 0.2*s2, 0, 0]; L = [-0.55 - 0.55*(1 - s2), -0.55 + 0.2*(1 - s2), 0, 0];
     }
+    return { lean, hd, L, Rr, tool };
+}
+function t3CrewStep(dt, force){
+  const K = T3F.crew; if(!K) return; const low = T3.qLevel === "low"; K.t += dt; const cp = T3.cam ? T3.cam.position : null;
+  if(K.near.length && (K.tn -= dt) <= 0){ K.tn = 0.5; t3CrewAssign(); }
+  K.near.forEach(n => { if(n.p) n.mx.update(dt); });
+  const THREE = T3.THREE, C = K.C, m = new THREE.Matrix4(), tmp = new THREE.Matrix4(), hid = K.hid || (K.hid = new THREE.Matrix4().makeTranslation(0, -60, 0).multiply(new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4)));
+  const R = (rx, ry, rz) => new THREE.Matrix4().makeRotationFromEuler(K.e.set(rx || 0, ry || 0, rz || 0, "YXZ"));
+  const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+  K.spots.forEach((p, i) => {
+    const far = cp ? Math.hypot(cp.x - p.x, cp.z - p.z) : 0, still = low && far > 14; if(still && K.done && !force && !p.dirty) return; p.dirty = false;
+    const w = still ? p.ph : K.t*2.2 + p.ph, sn = Math.sin(w), s2 = 0.5 + 0.5*sn;
+    const { lean, hd, L, Rr, tool } = t3CrewArm(p.kind, w, sn, s2);
     const root = p.man ? T(0, -60, 0).multiply(new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4)) : T(p.x, 0, p.z).multiply(R(0, p.yaw, 0)), aim = p.man ? T(p.x, 0, p.z).multiply(R(0, p.yaw, 0)) : null;
     [-1, 1].forEach((sg, j) => { C.leg.setMatrixAt(2*i + j, root.clone().multiply(T(sg*0.095, 0.47, 0))); C.boot.setMatrixAt(2*i + j, root.clone().multiply(T(sg*0.095, 0.04, 0.04))); });
     const up = root.clone().multiply(T(0, 0.9, 0)).multiply(R(lean, 0, 0));
@@ -4251,13 +4255,64 @@ function t3CrewStep(dt, force){
       if(sg < 0) C.tool.setMatrixAt(i, tool && !p.man ? hd2.clone().multiply(T(0, -0.06, 0.02)).multiply(R(0, w*4, 0)) : T(0, -50, 0));
     });
     if(p.man) t3CrewPose(p, tgt, tool, w);
+    if(K.bk){ const BK = K.bk, f = sn >= 0 ? 0 : 1, rt = p.man ? hid : T(p.x, 0, p.z).multiply(R(0, p.yaw, 0)), ms = BK.k[p.kind];
+      if(ms){ ms[f].setMatrixAt(p.ki, rt); ms[1 - f].setMatrixAt(p.ki, hid); }
+      BK.logo.setMatrixAt(i, p.man ? hid : rt.clone().multiply(BK.logoM));
+      C.tool.setMatrixAt(i, tool && !p.man && BK.hand[p.kind] ? rt.clone().multiply(T(BK.hand[p.kind][f].x, BK.hand[p.kind][f].y - 0.06, BK.hand[p.kind][f].z)).multiply(R(0, w*4, 0)) : hid); }
   });
+  if(K.bk){ Object.values(K.bk.k).forEach(ms => ms.forEach(o => o.instanceMatrix.needsUpdate = true)); K.bk.logo.instanceMatrix.needsUpdate = true; }
   Object.values(C).forEach(o => o.instanceMatrix.needsUpdate = true); K.done = true;
+}
+// العمال الأبعد: نسخة مخففة من نفس الراجل (نفس الجاكت والبنطلون والشعر و ELARABY على ضهره)، متثبتة على وضعين لكل حركة ومتكررة
+async function t3CrewBake(){
+  const K = T3F.crew; if(!K || K.bk) return; const THREE = T3.THREE;
+  try{
+    const g = T3.wkLOD || (T3.wkLOD = await (async () => { const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
+      const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); return ld.loadAsync("models/worker-lod.glb"); })());
+    if(T3F.crew !== K) return; const m = g.scene; m.updateMatrixWorld(true);
+    const sk = []; m.traverse(o => { if(o.isSkinnedMesh || o.isMesh) sk.push(o); });
+    const B = {}; ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"].forEach(k => B[k] = m.getObjectByName(k));
+    const rest = new Map(); m.traverse(o => { if(o.isBone) rest.set(o, o.quaternion.clone()); });
+    // ألوان الخامات: من الصورة نفسها عند كل نقطة
+    const pix = new Map(), col = (mat, u, v) => { const c = new THREE.Color(1, 1, 1); if(mat.color) c.copy(mat.color); const t = mat.map; if(t && t.image){ let P = pix.get(t);
+        if(!P){ const im = t.image, cv = document.createElement("canvas"); cv.width = Math.min(256, im.width || 256); cv.height = Math.min(256, im.height || 256); const x = cv.getContext("2d", { willReadFrequently:true }); x.drawImage(im, 0, 0, cv.width, cv.height); P = { d:x.getImageData(0, 0, cv.width, cv.height).data, w:cv.width, h:cv.height }; pix.set(t, P); }
+        u = ((u % 1) + 1) % 1; v = ((v % 1) + 1) % 1; const px = Math.min(P.w - 1, u*P.w | 0), py = Math.min(P.h - 1, (t.flipY ? 1 - v : v)*P.h | 0), k = (py*P.w + px)*4;
+        c.multiply(new THREE.Color().setRGB(P.d[k]/255, P.d[k + 1]/255, P.d[k + 2]/255, THREE.SRGBColorSpace)); } return c; };
+    const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+    const aimB = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
+      const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); b.quaternion.copy(pq.multiply(q.multiply(wq))); b.updateMatrixWorld(true); };
+    const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), R = (rx, ry, rz) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0, "YXZ"));
+    const bake = (kind, w) => { rest.forEach((q, b) => b.quaternion.copy(q)); m.updateMatrixWorld(true);
+      // الرجلين مفرودين جنب بعض، والدراعين بنفس حركة المحطة
+      const sn = Math.sin(w), s2 = 0.5 + 0.5*sn, A = t3CrewArm(kind, w, sn, s2), up = T(0, 0.9, 0).multiply(R(A.lean, 0, 0));
+      [["Left", 1, A.L], ["Right", -1, A.Rr]].forEach(([sd, sg, a]) => { const s0 = up.clone().multiply(T(sg*0.2, 0.5, 0)).multiply(R(a[0], 0, sg*(0.08 + a[3]))), e0 = s0.clone().multiply(T(0, -0.3, 0)).multiply(R(a[1], a[2], 0)), h0 = e0.clone().multiply(T(0, -0.3, 0));
+        const S0 = new THREE.Vector3().setFromMatrixPosition(s0), E0 = new THREE.Vector3().setFromMatrixPosition(e0), H0 = new THREE.Vector3().setFromMatrixPosition(h0);
+        aimB(B[sd + "Arm"], B[sd + "ForeArm"], E0.clone().sub(S0)); aimB(B[sd + "ForeArm"], B[sd + "Hand"], H0.clone().sub(E0)); });
+      m.updateMatrixWorld(true); const pos = [], cl = [], idx = []; let base = 0; const v = new THREE.Vector3();
+      sk.forEach(o => { const G = o.geometry, pa = G.attributes.position, ua = G.attributes.uv, mats = Array.isArray(o.material) ? o.material : [o.material]; if(o.isSkinnedMesh) o.skeleton.update();
+        for(let i = 0; i < pa.count; i++){ v.fromBufferAttribute(pa, i); if(o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); const c = col(mats[0], ua ? ua.getX(i) : 0, ua ? ua.getY(i) : 0); cl.push(c.r, c.g, c.b); }
+        if(G.index) for(let i = 0; i < G.index.count; i++) idx.push(base + G.index.getX(i)); else for(let i = 0; i < pa.count; i++) idx.push(base + i); base += pa.count; });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      return { geo, hand:B.RightHand ? wp(B.RightHand) : new THREE.Vector3(0, 1, 0.3) }; };
+    const mat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.6 }), kinds = [...new Set(K.spots.map(p => p.kind))], bk = { k:{}, hand:{} };
+    kinds.forEach(kind => { const sp = K.spots.filter(p => p.kind === kind); sp.forEach((p, j) => p.ki = j);
+      const fr = [Math.PI/2, -Math.PI/2].map(w => bake(kind, w)); bk.hand[kind] = fr.map(x => x.hand);
+      bk.k[kind] = fr.map(x => { const o = new THREE.InstancedMesh(x.geo, mat, sp.length); o.castShadow = true; o.frustumCulled = false; T3F.group.add(o); return o; }); });
+    // ELARABY على الضهر
+    { const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.font = "800 46px Segoe UI, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("ELARABY", 128, 34);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const lm = new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4 });
+      bk.logo = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.26, 0.065), lm, K.spots.length); bk.logo.frustumCulled = false; T3F.group.add(bk.logo);
+      const sp = m.getObjectByName("Spine2"); rest.forEach((q, b) => b.quaternion.copy(q)); m.updateMatrixWorld(true); const yb = sp ? wp(sp).y + 0.02 : 1.33;
+      const ray = new THREE.Raycaster(new THREE.Vector3(0, yb, -2), new THREE.Vector3(0, 0, 1)), hit = ray.intersectObjects(sk, false)[0];
+      bk.logoM = new THREE.Matrix4().makeTranslation(0, yb, hit ? hit.point.z - 0.006 : -0.16).multiply(new THREE.Matrix4().makeRotationY(Math.PI)); }
+    Object.entries(K.C).forEach(([n, o]) => { if(n !== "tool") o.visible = false; });
+    K.bk = bk; K.done = false; K.spots.forEach(p => p.dirty = true); t3CrewStep(0, true);
+  }catch(e){ console.error(e); }
 }
 // أقرب العمال للكاميرا بيبقوا نسخة من الراجل الحقيقي نفسه (نفس الجسم والجاكت)، ودراعاته بتتوجه زي حركة محطته
 async function t3CrewNear(){
   const K = T3F.crew; if(!K || !T3.wkGL || K.near.length) return;
-  try{ const { clone } = await import("three/addons/utils/SkeletonUtils.js"), THREE = T3.THREE, n = Math.min(6, K.spots.length);
+  try{ const { clone } = await import("three/addons/utils/SkeletonUtils.js"), THREE = T3.THREE, n = Math.min(T3.qLevel === "low" ? 8 : 12, K.spots.length);
     for(let i = 0; i < n; i++){ const m = clone(T3.wkGL.m); m.visible = false; T3F.group.add(m); const mx = new THREE.AnimationMixer(m), cl = T3.wkGL.anims.find(c => c.name === "Idle");
       if(cl){ const a = mx.clipAction(cl); a.play(); a.time = Math.random()*2; }
       const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.18, 8), new THREE.MeshStandardMaterial({ color:0x8f979e, roughness:.35 })); tool.visible = false; T3F.group.add(tool);
