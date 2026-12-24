@@ -3456,7 +3456,8 @@ function t3BikeUI(){
 
 function t3GLPlay(G, n, fade, once, ts){
   const a = G.A[n]; if(!a) return null; const THREE = T3.THREE;
-  if(G.cur !== n){ for(const k in G.A){ const o = G.A[k]; if(o !== a && o.isRunning()) o.fadeOut(fade); }
+  // الحركات اللي بتخلص وتقف على آخر وضع (الوقعة، النزول من الكرتونة) لازم تتشال هي كمان، وإلا تفضل لازقة في الوقفة وتميّله
+  if(G.cur !== n){ for(const k in G.A){ const o = G.A[k]; if(o !== a && (o.isRunning() || o.isScheduled())) o.fadeOut(fade); }
     a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; a.setEffectiveWeight(1); a.fadeIn(fade).play(); G.cur = n; }
   a.timeScale = ts || 1; return a;
 }
