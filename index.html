@@ -391,6 +391,9 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .t3-leg i{width:11px;height:11px;border-radius:50%;flex:none}
 @media (max-width:860px){.t3-rel{width:150px;bottom:114px;right:10px;font-size:11px}}
 /* الموبايل: الجويستيك تحت شمال، النط تحت يمين، والخريطة والبوصلة فوق بعيد عن الصباع */
+#t3Acts{position:absolute;right:264px;bottom:12px;display:flex;gap:8px;z-index:3}
+.t3-top #t3Acts{display:none}
+.t3-touch #t3Acts .chipbtn{width:64px;height:64px;border-radius:50%;padding:0;font-weight:700;font-size:15px;background:rgba(16,24,62,.55);color:#fff;border:1px solid rgba(255,255,255,.6)}
 .t3-touch .t3-bar{top:8px;left:8px;right:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
 .t3-touch .t3-bar::-webkit-scrollbar{display:none}
 .t3-touch .t3-bar .chipbtn{padding:7px 11px;font-size:13px;white-space:nowrap;flex:none}
@@ -611,6 +614,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
       <div id="t3Comp"><i><b>N</b></i></div>
       <div id="t3Joy"><i></i></div>
       <button id="t3Jump" aria-label="نط">نط</button>
+      <div id="t3Acts"><button class="chipbtn" id="t3Bike" hidden>اركب</button></div>
       <div class="t3-rel" id="t3Rel">
         <div class="t3-rel-hd"><b>العلاقات</b><label><input type="checkbox" id="t3Empty"> الفاضية</label></div>
         <label class="t3-rel-sz">الحجم <input type="range" id="t3Size" min="0.3" max="2" step="0.1" value="0.7"></label>
@@ -3143,6 +3147,7 @@ function t3Unstick(W){
 function t3WalkStep(dt, f, s, run){
   const W = t3Worker(), P = T3.P, cam = T3.cam, THREE = T3.THREE;
   if(!W.init){ W.x = P.x; W.z = P.z; W.y = t3Ground(P.x, P.z, 0); W.yaw = P.yaw + Math.PI; W.init = true; }
+  if(T3.BK && !T3.BK.placed && !W.air) t3BikePark(W);
   // لو اتحبس جوه ماكينة: يتزق لأقرب أرض فاضية
   if(t3Hit(W.x, W.z, W.y)){ let ok = false; for(let r = 0.2; r < 6 && !ok; r += 0.2) for(let a = 0; a < 16 && !ok; a++){ const nx = W.x + Math.cos(a*Math.PI/8)*r, nz = W.z + Math.sin(a*Math.PI/8)*r; if(!t3Hit(nx, nz, 0)){ W.x = nx; W.z = nz; W.y = 0; W.vy = 0; ok = true; } } }
   const mag = Math.min(1, Math.hypot(f, s)), sp = (run ? 4.0 : 1.7)*mag;
@@ -3182,7 +3187,7 @@ async function t3WorkerGL(W){
   try{
     const THREE = T3.THREE, [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
-    const g = await L.loadAsync("models/worker.glb?v=1"), m = g.scene;
+    const g = await L.loadAsync("models/worker.glb?v=2"), m = g.scene; T3.gltfL = L;
     m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
     m.updateMatrixWorld(true);
     // اللوجو: ELARABY صغير على الصدر شمال وكبير على الضهر، لازق في عضمة الصدر
@@ -3198,8 +3203,89 @@ async function t3WorkerGL(W){
     W.root.add(m);
     const mx = new THREE.AnimationMixer(m), A = {}; g.animations.forEach(c => A[c.name] = mx.clipAction(c));
     W.gl = { m, mx, A, cur:null };
+    t3BikeLoad();
   }catch(e){ console.error(e); }
 }
+// الموتوسيكل: واقف جنبه، يركبه بـ"اركب" أو Enter، ويلف بيه الخط
+async function t3BikeLoad(){
+  try{ const THREE = T3.THREE, g = await T3.gltfL.loadAsync("models/bike.glb?v=1"), m = g.scene;
+    m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
+    const grp = new THREE.Group(), lg = new THREE.Group(); grp.add(lg); lg.add(m); grp.visible = false; T3.scene.add(grp);
+    const nd = n => { const o = m.getObjectByName(n); return o ? { o, q0:o.quaternion.clone() } : null; };
+    T3.BK = { grp, lg, m, rw:nd("Vehicle_2_Rear_wheel"), fw:nd("Vehicle_3_Front_wheel"), hb:nd("Vehicle_4_Handlebars"), x:0, z:0, yaw:0, v:0, st:0, ln:0, spin:0, on:false, placed:false };
+  }catch(e){ console.error(e); }
+}
+// الموتوسيكل جسم صلب: بيتشيك قدام ووسط وورا على السيور والماكينات والعمدان والمنتجات والحيطان
+function t3BikeHit(x, z, yaw){
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), B = T3.bounds;
+  for(const d of [1.0, 0.5, 0, -0.45, -0.88]){ const px = x + fx*d, pz = z + fz*d, r = 0.3;
+    for(const b of T3.cols) if(px > b.min.x - r && px < b.max.x + r && pz > b.min.z - r && pz < b.max.z + r && b.max.y > 0.12) return true;
+    for(const b of T3F.bodies || []) if(b.y < 1.2 && Math.hypot(px - b.x, pz - b.z) < (b.r || 0.5) + 0.25) return true;
+    if(B && (px < B.x0 + 0.3 || px > B.x1 - 0.3 || pz < B.z0 + 0.3 || pz > B.z1 - 0.3)) return true; }
+  return false;
+}
+function t3BikePose(){
+  const K = T3.BK, THREE = T3.THREE, q = new THREE.Quaternion(), qa = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+  K.grp.position.set(K.x, 0, K.z); K.grp.rotation.y = K.yaw; K.lg.rotation.z = K.ln;
+  if(K.rw) K.rw.o.quaternion.copy(K.rw.q0).multiply(q.setFromAxisAngle(X, K.spin));
+  if(K.fw) K.fw.o.quaternion.copy(K.fw.q0).multiply(q.setFromAxisAngle(Y, -K.st)).multiply(qa.setFromAxisAngle(X, K.spin));
+  if(K.hb) K.hb.o.quaternion.copy(K.hb.q0).multiply(q.setFromAxisAngle(Y, -K.st));
+}
+// يتركن جنب الراجل على أرض فاضية، موازي له
+function t3BikePark(W){
+  const K = T3.BK; if(!K) return; const rx = -Math.cos(W.yaw), rz = Math.sin(W.yaw), fx = Math.sin(W.yaw), fz = Math.cos(W.yaw);
+  for(let r = 1.3; r < 10; r += 0.4) for(const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) for(const dy of [0, 0.6, -0.6, 1.57]){
+    const x = W.x + (rx*a + fx*b)*r, z = W.z + (rz*a + fz*b)*r, yaw = W.yaw + dy;
+    if(!t3BikeHit(x, z, yaw)){ K.x = x; K.z = z; K.yaw = yaw; K.placed = true; K.grp.visible = true; t3BikePose(); return; } }
+}
+function t3BikeNear(W){ const K = T3.BK; return !!(K && K.placed && W && W.gl && !W.air && Math.hypot(W.x - K.x, W.z - K.z) < 2.0); }
+function t3BikeToggle(){
+  const K = T3.BK, W = T3.WK; if(!K || !W || !W.gl || T3.mode !== "walk") return;
+  const G = W.gl, play = n => { const a = G.A[n], old = G.A[G.cur]; if(!a) return; a.reset().play(); if(old && old !== a) a.crossFadeFrom(old, 0.25, false); G.cur = n; a.timeScale = 1; };
+  if(!K.on){ if(!t3BikeNear(W)) return;
+    K.on = true; K.v = 0; K.st = 0; K.ln = 0; G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0); K.lg.add(G.m); play("Ride motorcycle");
+    W.x = K.x; W.z = K.z; W.y = 0; W.vy = 0; W.air = false; T3.fov0 = T3.fov0 || T3.cam.fov;
+  } else {
+    // ينزل على أرض فاضية جنب الموتوسيكل
+    const rx = -Math.cos(K.yaw), rz = Math.sin(K.yaw), fx = Math.sin(K.yaw), fz = Math.cos(K.yaw); let spot = null;
+    for(let r = 0.95; r < 6 && !spot; r += 0.3) for(const [a, b] of [[-1, 0], [1, 0], [0, -1.4], [0, 1.4], [-1, -1], [1, -1], [-1, 1], [1, 1]]){ const x = K.x + (rx*a + fx*b)*r, z = K.z + (rz*a + fz*b)*r; if(!t3Hit(x, z, 0, 1) && t3Ground(x, z, 0) < 0.05){ spot = [x, z]; break; } }
+    if(!spot) return;
+    K.on = false; K.v = 0; K.st = 0; K.ln = 0; t3BikePose(); W.root.add(G.m); G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0);
+    W.x = spot[0]; W.z = spot[1]; W.y = 0; W.vy = 0; W.yaw = K.yaw; W.v = 0; G.cur = null; play("Idle");
+    if(T3.fov0){ T3.cam.fov = T3.fov0; T3.cam.updateProjectionMatrix(); }
+  }
+}
+function t3BikeStep(dt, th, st){
+  const K = T3.BK, W = T3.WK, P = T3.P, cam = T3.cam, THREE = T3.THREE, VMAX = 11, L = 1.64;
+  th = Math.max(-1, Math.min(1, th)); st = Math.max(-1, Math.min(1, st));
+  // دواسة: انطلاقة سريعة، فرامل لو شادد لورا وهو ماشي، ورجوع بطيء
+  if(th > 0.05) K.v += th*(K.v < 4 ? 7 : 4)*dt;
+  else if(th < -0.05) K.v += (K.v > 0.3 ? -11 : -2.5)*(-th)*dt;
+  else K.v -= Math.sign(K.v)*Math.min(Math.abs(K.v), 1.8*dt);
+  K.v = Math.max(-2.2, Math.min(VMAX, K.v));
+  const sMax = 0.55 - 0.3*Math.min(1, Math.abs(K.v)/VMAX); K.st += (st*sMax - K.st)*Math.min(1, dt*8);
+  const nyaw = K.yaw - K.v*Math.tan(K.st)/L*dt, nx = K.x + Math.sin(nyaw)*K.v*dt, nz = K.z + Math.cos(nyaw)*K.v*dt;
+  if(!t3BikeHit(nx, nz, nyaw)){ K.x = nx; K.z = nz; K.yaw = nyaw; }
+  else if(!t3BikeHit(K.x, K.z, nyaw) && Math.abs(K.v) < 0.5){ K.yaw = nyaw; }
+  else { if(Math.abs(K.v) > 2.5) T3.bump = 0.25; K.v = -K.v*0.15; if(Math.abs(K.v) < 0.3) K.v = 0; }
+  const lnT = Math.max(-0.5, Math.min(0.5, K.st*Math.min(1, Math.abs(K.v)/5)*1.3*Math.sign(K.v || 1))); K.ln += (lnT - K.ln)*Math.min(1, dt*5);
+  K.spin += K.v*dt/0.33; t3BikePose();
+  W.x = K.x; W.z = K.z; W.yaw = K.yaw; W.v = 0; P.x = K.x; P.z = K.z; T3.jumpReq = false;
+  W.root.visible = true; W.gl.mx.update(dt);
+  // الكاميرا ورا الموتوسيكل، وبتبعد وتوسع مع السرعة
+  let dy = K.yaw + Math.PI - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy*Math.min(1, dt*2.5);
+  const sp = Math.abs(K.v), tgt = new THREE.Vector3(K.x, 1.45, K.z), back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch) + 0.28, Math.cos(P.yaw)*Math.cos(P.pitch)).normalize();
+  const dist = 3.4 + sp*0.13, cp = tgt.clone().addScaledVector(back, dist);
+  if(T3.bump > 0){ T3.bump -= dt; cp.x += (Math.random() - 0.5)*0.08; cp.y += (Math.random() - 0.5)*0.06; }
+  if(!W.cam) W.cam = cp.clone(); W.cam.lerp(cp, Math.min(1, dt*6)); cam.position.copy(W.cam); cam.rotation.set(P.pitch - 0.14, P.yaw, 0, "YXZ");
+  const fv = (T3.fov0 || cam.fov) + sp*0.9; if(Math.abs(cam.fov - fv) > 0.05){ cam.fov += (fv - cam.fov)*Math.min(1, dt*3); cam.updateProjectionMatrix(); }
+}
+function t3BikeUI(){
+  const b = T3.bikeBtn || (T3.bikeBtn = document.getElementById("t3Bike")); if(!b) return;
+  const K = T3.BK, W = T3.WK, show = !!(K && T3.mode === "walk" && (K.on || t3BikeNear(W))), t = K && K.on ? "انزل" : "اركب";
+  if(b.hidden === show) b.hidden = !show; if(b.textContent !== t) b.textContent = t;
+}
+
 function t3WorkerGLPose(W, dt){
   const G = W.gl, v = W.v; let n = "Idle", ts = 1;
   if(W.air) n = "Jump (in air)";
@@ -3237,6 +3323,7 @@ function t3Controls(){
   addEventListener("keydown", e => { if(!T3.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
     // المسافة = نط في وضع امشي: من غير ما الصفحة تنزل أو زرار عليه الفوكس يتداس
     if(e.code === "Space" && T3.mode === "walk"){ e.preventDefault(); if(!e.repeat) T3.jumpReq = true; return; }
+    if((e.code === "Enter" || e.code === "NumpadEnter") && T3.mode === "walk"){ e.preventDefault(); if(!e.repeat) t3BikeToggle(); return; }
     keys[e.code] = true; }, true);
   addEventListener("keyup", e => { keys[e.code] = false; });
   addEventListener("blur", () => { for(const k in keys) keys[k] = false; });
@@ -3275,6 +3362,7 @@ function t3Controls(){
   document.getElementById("t3Map").addEventListener("pointerdown", t3MapTap);
   document.getElementById("t3Walk").onclick = () => setMode("walk");
   const cb = document.getElementById("t3Cam"); cb.onclick = () => { T3.eye = !T3.eye; cb.textContent = T3.eye ? "من عينه" : "من ورا"; cb.blur(); };
+  document.getElementById("t3Bike").addEventListener("click", e => { e.preventDefault(); t3BikeToggle(); e.currentTarget.blur(); });
   const jb = document.getElementById("t3Jump"); jb.addEventListener("pointerdown", e => { e.preventDefault(); T3.jumpReq = true; });
   document.getElementById("t3Top").onclick = () => setMode("top");
   document.getElementById("t3Q").onclick = e => { const n = { high:"mid", mid:"low", low:"high" }[T3.qLevel || "high"]; localStorage.setItem("iraqline_q3d", n); t3Quality(n); e.target.blur(); };
@@ -3972,7 +4060,10 @@ function t3Frame(now){
   if(!T3.on || !T3.P) { T3.last = now; return; }
   const dt = Math.min(0.05, (now - T3.last)/1000); T3.last = now;
   const P = T3.P, cam = T3.cam, k = T3.keys, j = T3.joy;
-  if(T3.mode === "walk"){
+  if(T3.mode === "walk" && T3.BK && T3.BK.on){
+    let th = 0, st = 0; if(k.KeyW || k.ArrowUp) th += 1; if(k.KeyS || k.ArrowDown) th -= 1; if(k.KeyD || k.ArrowRight) st += 1; if(k.KeyA || k.ArrowLeft) st -= 1;
+    th -= j.y; st += j.x; t3BikeStep(dt, th, st);
+  } else if(T3.mode === "walk"){
     let f = 0, s = 0;
     if(k.KeyW || k.ArrowUp) f += 1; if(k.KeyS || k.ArrowDown) f -= 1; if(k.KeyD) s += 1; if(k.KeyA) s -= 1;
     if(k.ArrowLeft) P.yaw += dt*1.8; if(k.ArrowRight) P.yaw -= dt*1.8;
@@ -3993,7 +4084,7 @@ function t3Frame(now){
   t3FlowStep(dt);
   if(T3.glows){ const tt = now/1000; T3.glows.forEach(o => { const s = 0.55 + 0.2*Math.sin(tt*3 + o.ph); o.halo.scale.set(s*0.5, s*0.5, 1); }); }
   if(!T3.mapT || now - T3.mapT > 80){ T3.mapT = now; t3MapDraw(); }
-  t3LabelFit(cam); t3HallVis(cam);
+  t3LabelFit(cam); t3HallVis(cam); t3BikeUI();
   { const v = T3.cdir || (T3.cdir = new T3.THREE.Vector3()); cam.getWorldDirection(v); const hd = Math.atan2(v.x, -v.z), el = T3.compEl || (T3.compEl = document.querySelector("#t3Comp i")); if(el) el.style.transform = `rotate(${-hd}rad)`; }
   // لو الجهاز تقيل (الفريمات قليلة): وضع أخف لوحده
   // لو بيقطّع بجد: ينزل مستوى لوحده
