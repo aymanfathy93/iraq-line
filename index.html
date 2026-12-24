@@ -3187,7 +3187,7 @@ async function t3WorkerGL(W){
   try{
     const THREE = T3.THREE, [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
-    const g = await L.loadAsync("models/worker.glb?v=3"), m = g.scene; T3.gltfL = L;
+    const g = await L.loadAsync("models/worker.glb?v=4"), m = g.scene; T3.gltfL = L;
     m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
     m.updateMatrixWorld(true);
     // اللوجو: ELARABY صغير على الصدر شمال وكبير على الضهر، لازق في عضمة الصدر
@@ -3199,6 +3199,10 @@ async function t3WorkerGL(W){
     const sy = sp ? new THREE.Vector3().setFromMatrixPosition(sp.matrixWorld).y : 1.3;
     put(0.095, sy + 0.1, 2, -1, 0.12, 0.03, logo(256, 64, 50));
     put(0, sy + 0.02, -2, 1, 0.3, 0.075, logo(512, 128, 92));
+    // قميص فاتح باين عند فتحة الياقة
+    { ray.set(new THREE.Vector3(0, sy + 0.2, 2), new THREE.Vector3(0, 0, -1)); const h = ray.intersectObjects(body, false)[0];
+      if(h && sp){ const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute([-0.07, 0.06, 0, 0.07, 0.06, 0, 0, -0.13, 0], 3)); tg.computeVertexNormals();
+        const sh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ color:0xe4ebf3, roughness:0.75, polygonOffset:true, polygonOffsetFactor:-2 })); sh.position.copy(h.point).add(new THREE.Vector3(0, -0.01, 0.006)); m.add(sh); sh.updateMatrixWorld(true); sp.attach(sh); } }
     // شريط رمادي فاتح حوالين كل دراع فوق
     { const bm = new THREE.MeshStandardMaterial({ color:0xc9ced6, roughness:0.5 });
       ["LeftArm", "RightArm"].forEach(n => { const a = m.getObjectByName(n); if(!a) return; const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), bm);
