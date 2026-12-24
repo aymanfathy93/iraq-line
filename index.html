@@ -2164,12 +2164,27 @@ function t3LookItem(base, look, L, Wd, hh, id){
   const add = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = m !== LM.glass; base.add(o); return o; };
   const rod = (len, r, m, x, y, z, ax) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m); o.position.set(x, y, z); if(ax === "x") o.rotation.z = Math.PI/2; if(ax === "z") o.rotation.x = Math.PI/2; o.castShadow = true; base.add(o); return o; };
   if(look === "room"){
-    // غرفة ألمونيوم وزجاج من غير سقف، عشان اللي جواها يبان
-    const nx = Math.max(2, Math.round(L/1.2)), nz = Math.max(2, Math.round(Wd/1.2));
+    // غرفة ألمونيوم وزجاج من غير سقف. في الجنبين القصيرين فتحة لكل سير بيعدي منها (من مكان الصفوف في الـ Layout)
+    const me = LAYOUT.get(id), holes = [-1, 1].map(() => []);
+    if(me && !((me.r || 0) % 180)){
+      const cy = me.y + me.w/2, flip = (me.r || 0) % 360 ? -1 : 1;
+      LAYOUT.forEach((c, k) => { if(k === id || !((c.z || 0) > 0 || (c.z2 || 0) > 0) || (c.r || 0) % 180) return;
+        [-1, 1].forEach((sg, j) => { const xw = me.x + me.l/2 + flip*sg*me.l/2; if(xw < c.x || xw > c.x + c.l) return;
+          const mid = flip*((c.y + c.w/2) - cy)/100, half = Math.max(c.w/100, 0.7)/2 + 0.08, top = Math.max(c.z || 0, c.z2 || 0)/100 + 1.25;
+          holes[j].push([mid - half, mid + half, Math.min(top, hh - 0.1)]); }); }); }
+    const nx = Math.max(2, Math.round(L/1.2));
     for(let i = 0; i <= nx; i++) [-1, 1].forEach(sg => add(0.05, hh, 0.05, LM.alu, -L/2 + L*i/nx, hh/2, sg*Wd/2));
-    for(let i = 1; i < nz; i++) [-1, 1].forEach(sg => add(0.05, hh, 0.05, LM.alu, sg*L/2, hh/2, -Wd/2 + Wd*i/nz));
-    [0.05, 1.0, hh - 0.03].forEach(y => { [-1, 1].forEach(sg => { add(L, 0.05, 0.05, LM.alu, 0, y, sg*Wd/2); add(0.05, 0.05, Wd, LM.alu, sg*L/2, y, 0); }); });
-    [-1, 1].forEach(sg => { add(L, hh, 0.01, LM.glass, 0, hh/2, sg*Wd/2); add(0.01, hh, Wd, LM.glass, sg*L/2, hh/2, 0); });
+    [0.05, 1.0, hh - 0.03].forEach(y => [-1, 1].forEach(sg => add(L, 0.05, 0.05, LM.alu, 0, y, sg*Wd/2)));
+    [-1, 1].forEach(sg => add(L, hh, 0.01, LM.glass, 0, hh/2, sg*Wd/2));
+    [-1, 1].forEach((sg, j) => {
+      const xw = sg*L/2, hs = holes[j].map(([a, b, t]) => [Math.max(a, -Wd/2), Math.min(b, Wd/2), t]).filter(([a, b]) => b > a).sort((p, q) => p[0] - q[0]);
+      add(0.05, 0.05, Wd, LM.alu, xw, hh - 0.03, 0);
+      let z = -Wd/2; const seg = (z0, z1) => { const w = z1 - z0; if(w < 0.02) return; add(0.01, hh, w, LM.glass, xw, hh/2, (z0 + z1)/2); [0.05, 1.0].forEach(y => add(0.05, 0.05, w, LM.alu, xw, y, (z0 + z1)/2)); };
+      hs.forEach(([a, b, t]) => { seg(z, a); [a, b].forEach(zz => add(0.05, hh, 0.05, LM.alu, xw, hh/2, zz)); add(0.05, 0.05, b - a, LM.alu, xw, t, (a + b)/2); add(0.01, hh - t, b - a, LM.glass, xw, (hh + t)/2, (a + b)/2); z = Math.max(z, b); });
+      seg(z, Wd/2);
+      const nz = Math.max(2, Math.round(Wd/1.2));
+      for(let i = 1; i < nz; i++){ const zz = -Wd/2 + Wd*i/nz; if(!hs.some(([a, b]) => zz > a - 0.03 && zz < b + 0.03)) add(0.05, hh, 0.05, LM.alu, xw, hh/2, zz); }
+    });
     return hh;
   }
   if(look === "trafo"){
@@ -2230,9 +2245,8 @@ function t3LookItem(base, look, L, Wd, hh, id){
     const GR = X({ k:"wGrey", m:{ color:0xb9bec3, roughness:.6, metalness:.3 } }), OR = X({ k:"wOr", m:{ color:0xe2611f, roughness:.55 } }), GN = X({ k:"wGn", m:{ color:0x1f6b3a, roughness:.45, metalness:.2 } });
     const BR = X({ k:"wBr", m:{ color:0xb08a4a, roughness:.35, metalness:.7 } }), RD = X({ k:"wRd", m:{ color:0x6a1a1c, roughness:.4, metalness:.3 } }), HO = X({ k:"wHo", m:{ color:0xf1f1ee, roughness:.6 } });
     const CB = X({ k:"wCab", m:{ color:0xcfd8c4, roughness:.6 } }), BK = X({ k:"wBk", m:{ color:0x1d1f22, roughness:.6 } }), DK = X({ k:"wDk", m:{ color:0x2b2f33, roughness:.4, metalness:.6 } });
-    const H = hh, cabW = Math.min(0.85, L*0.25), span = L - cabW - 0.1, x0 = -L/2 + 0.1, pitch = (span - 0.2)/2;
+    const yN = 2.15, H = Math.max(hh, yN + 1.0), cabW = Math.min(0.85, L*0.25), span = L - cabW - 0.1, x0 = -L/2 + 0.1, pitch = (span - 0.2)/2;
     const zh = -Wd/2 + 0.4, zc = zh + 0.75, zp = zc + 0.42;   // الراس فوق نص الخط، العمود بره الخط، المواسير ورا العمود
-    const yN = Math.min(1.95, H - 1.0);   // تحت النوزل: أعلى من غطا الغسالة
     const xs = [0, 1, 2].map(i => x0 + 0.1 + i*pitch);
     xs.forEach((x, i) => {
       add(0.1, H, 0.1, GR, x, H/2, zc);                                    // العمود
@@ -2244,7 +2258,7 @@ function t3LookItem(base, look, L, Wd, hh, id){
       add(0.11, 0.12, 0.11, BR, x, yN + 0.45, zh);                           // جسم البلف
       rod(0.34, 0.05, i === 0 ? RD : LM.pipe, x, yN + 0.2, zh);              // النوزل
       add(0.16, 0.01, 0.14, LM.pipe, x + 0.09, yN - 0.03, zh); rod(0.3, 0.008, LM.pipe, x + 0.09, yN - 0.02, zh, "x");   // الصينية على مجرى
-      const hose = new THREE.CatmullRomCurve3([new THREE.Vector3(x + 0.12, yN - 0.03, zh + 0.05), new THREE.Vector3(x + 0.15, yN - 0.35, zh + 0.3), new THREE.Vector3(x + 0.12, yN - 0.55, zc - 0.2), new THREE.Vector3(x + 0.08, yN - 0.75, zc - 0.05)]);
+      const hose = new THREE.CatmullRomCurve3([new THREE.Vector3(x + 0.12, yN - 0.03, zh + 0.05), new THREE.Vector3(x + 0.15, yN - 0.1, zh + 0.45), new THREE.Vector3(x + 0.12, yN - 0.5, zc - 0.2), new THREE.Vector3(x + 0.08, yN - 0.8, zc - 0.05)]);
       const ho = new THREE.Mesh(new THREE.TubeGeometry(hose, 16, 0.025, 8), HO); ho.castShadow = true; base.add(ho);
       rod(H - 0.85, 0.035, GN, x, (H - 0.85)/2, zp);                         // ماسورة المياه الرأسية
       rod(zp - zh, 0.03, GN, x, H - 0.85, (zp + zh)/2, "z");                 // كوع لجوه للراس
