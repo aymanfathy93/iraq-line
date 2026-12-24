@@ -2082,6 +2082,8 @@ boot();
 const T3 = { THREE:null, ready:false, loading:false, on:false, mode:"walk", ver:"", hits:[], cols:[], belts:[] };
 const T3_SLOT_STYLE = {1:"roller",2:"roller",3:"transfer",4:"roller",5:"roller",6:"roller",7:"roller2",8:"roller2",9:"slat",10:"belt",11:"belt",12:"belt",13:"belt",14:"belt",15:"slat",16:"slat"};
 const T3_PART_STYLE = { edb50a6f:"transfer" };   // سير التغليف 5: القطعة اللي فيها الصليب الدوار
+// حساسات شكلها مختلف عن العين الفوتو (من صورها): limit = جسم أبيض وراس بني وكابل بسوستة
+const T3_SENS_LOOK = { ce64fc85:"limit" };   // PHS10 على الخط الرئيسي
 // شكل الماكينات والحاجات اللي مش سيور، من اسمها (الغرفة والمحولات والشنبر أقسام من غير كود في الشيت)
 function t3LookOf(id){
   const n = ((lyPart(id) || {}).n || (LAYOUT.get(id) || {}).n || "").trim();
@@ -2170,7 +2172,7 @@ function t3Init(){
   T3.M = { frame:S({color:0x8fa6b8, roughness:.55, metalness:.3}), leg:S({color:0x7d95a8, roughness:.6, metalness:.3}), steel:S({color:0xc9ced2, roughness:.22, metalness:.9}),
     checker:S({map:null, color:0x9a9fa3, roughness:.5, metalness:.6}), hazard:S({map:null, roughness:.5}), yelBox:S({color:0xe8c81e, roughness:.55, metalness:.2}),
     roller:S({color:0xd6dbdf, roughness:.28, metalness:.6}), guide:S({color:0xf0c21b, roughness:.45, metalness:.2}), tray:S({color:0xa9b1b8, roughness:.5, metalness:.5}),
-    endYel:S({color:0xd8b52a, roughness:.7, metalness:.2}), tubSide:S({color:0x6a6a5c, roughness:.65, metalness:.3}), snW:S({color:0xe4e6e1, roughness:.6, metalness:.1}), snB:S({color:0x15171a, roughness:.35, metalness:.2}), snR:S({color:0xc0141a, roughness:.2, emissive:0x8a0a0e, emissiveIntensity:.6}), beltSolid:S({color:0x22342e, roughness:.85}), slat:S({color:0xb4bbc1, roughness:.45, metalness:.3}),
+    endYel:S({color:0xd8b52a, roughness:.7, metalness:.2}), tubSide:S({color:0x6a6a5c, roughness:.65, metalness:.3}), snW:S({color:0xe4e6e1, roughness:.6, metalness:.1}), snHead:S({color:0x5a3b2c, roughness:.6, metalness:.15}), snB:S({color:0x15171a, roughness:.35, metalness:.2}), snR:S({color:0xc0141a, roughness:.2, emissive:0x8a0a0e, emissiveIntensity:.6}), beltSolid:S({color:0x22342e, roughness:.85}), slat:S({color:0xb4bbc1, roughness:.45, metalness:.3}),
     chain:S({color:0x2b2f33, roughness:.5, metalness:.6}), motor:S({color:0x2560ad, roughness:.45, metalness:.35}),
     gear:S({color:0x8a939b, roughness:.45, metalness:.6}), boxm:S({color:0xdfe4e8, roughness:.6, metalness:.1}),
     slotm:S({color:0xf6b94c, roughness:.6, transparent:true, opacity:.25}), hit:new THREE.MeshBasicMaterial({visible:false}),
@@ -2577,8 +2579,23 @@ function t3Item(id, o){
       if(Lf > 1) tray.push(box(0, rim - chH - 0.05, sideZ - 0.12, Lf*0.92, 0.035, 0.14));
     }
     // الحساسات في أماكنها المحفوظة (جسم أسود وعدسة حمرا على كابولي أبيض، زي صور الخط)
+    const flw = sensOf(id).some(sn => T3_SENS_LOOK[sn.sid]) ? beltFlow(id) : 0;
     sensOf(id).forEach(sn => {
       const x = -L/2 + Math.min(Math.max(sn.d/100, 0.03), L - 0.03), sg = sn.side, zs = sg*(sideZ + 0.05);
+      if(T3_SENS_LOOK[sn.sid] === "limit"){
+        // حساس بجسم أبيض مكتوب عليه رقمه، وراس بني ناحية دخول المنتج، وكابل أبيض ملفوف بسوستة طالع لبره (زي صورته)
+        const grp = new THREE.Group(); grp.position.set(x, rim + 0.004, sg*(sideZ - 0.02));
+        const up = flw ? -flw : 1;   // ناحية دخول المنتج على محور السير
+        const bd = new THREE.Mesh(G.beam, M.snW); bd.scale.set(0.15, 0.03, 0.045); bd.position.set(0, 0.015, 0);
+        const hd = new THREE.Mesh(G.beam, M.snHead); hd.scale.set(0.05, 0.06, 0.05); hd.position.set(up*0.055, 0.06, 0);
+        // الكابل ماشي جنب الجسم من بره، من الراس ناحية خروج المنتج
+        const cb = new THREE.Mesh(G.roller, M.snW); cb.scale.set(0.009, 0.12, 0.009); cb.rotation.z = Math.PI/2; cb.position.set(-up*0.01, 0.04, sg*0.035);
+        grp.add(bd, hd, cb);
+        for(let k = 0; k < 5; k++){ const rg = new THREE.Mesh(G.roller, M.snB); rg.scale.set(0.0105, 0.004, 0.0105); rg.rotation.z = Math.PI/2; rg.position.set(up*(0.04 - k*0.024), 0.04, sg*0.035); grp.add(rg); }
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.16), M.hit); hit.position.set(0, 0.04, sg*0.03); hit.userData.sens = sn.sid; grp.add(hit); T3.sensHits.push(hit);
+        grp.traverse(m => { if(m.isMesh && m !== hit) m.castShadow = true; });
+        top.add(grp); return;
+      }
       const grp = new THREE.Group(); grp.position.set(x, 0, zs);
       const pl1 = new THREE.Mesh(G.beam, M.snW); pl1.scale.set(0.085, 0.006, 0.08); pl1.position.set(0, -0.004, -sg*0.01);
       const pl2 = new THREE.Mesh(G.beam, M.snW); pl2.scale.set(0.085, 0.07, 0.006); pl2.position.set(0, 0.03, sg*0.03);
@@ -2608,10 +2625,12 @@ function t3Item(id, o){
     // 5S: خط أصفر عريض على الأرض حوالين السير كله من بره
     { const m = 0.22, w = 0.07, X = L/2 + m, Z = Wd/2 + m; marks.push(box(0, 0.002, Z, 2*X + w, 0.002, w)); marks.push(box(0, 0.002, -Z, 2*X + w, 0.002, w)); marks.push(box(X, 0.002, 0, w, 0.002, 2*Z)); marks.push(box(-X, 0.002, 0, w, 0.002, 2*Z)); }
     // موتور وجيربوكس تحت الشاسيه
-    const mlx = L - (L - Lf)/2 - Math.min(0.6, Lf*0.3), my = Math.max(hAt(mlx) - chH - 0.12, 0.12);
+    // موتور الخط الرئيسي عند آخره ناحية التغليف (مكان خروج المنتج)، زي ما أيمن قال. باقي السيور زي ما هي
+    const mainMot = /^الخط الرئيسي/.test(((p || {}).n || "").trim()) && beltFlow(id) < 0, msg = mainMot ? -1 : 1;
+    let mlx = L - (L - Lf)/2 - Math.min(0.6, Lf*0.3); if(mainMot) mlx = L - mlx; const my = Math.max(hAt(mlx) - chH - 0.12, 0.12);
     const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), M.motor); gb.position.set(mlx - L/2, my, -0.05); gb.castShadow = true;
-    const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 20), M.motor); mot.rotation.z = Math.PI/2; mot.position.set(mlx - L/2 - 0.21, my, -0.05); mot.castShadow = true;
-    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.motor); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - 0.36, my, -0.05);
+    const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 20), M.motor); mot.rotation.z = Math.PI/2; mot.position.set(mlx - L/2 - msg*0.21, my, -0.05); mot.castShadow = true;
+    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.motor); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - msg*0.36, my, -0.05);
     base.add(gb, mot, fan);
     [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [joints, G.ball, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
       .forEach(([l, g, m, par]) => { const im = mats(l, g, m); if(im){ if(m === M.aisle) im.castShadow = false; par.add(im); } });
