@@ -2653,7 +2653,7 @@ function t3LookItem(base, look, L, Wd, hh, id){
       z0 = (q.y - cz)/100; z1 = (q.y + q.w - cz)/100; bt = Math.max(q.z || 0, q.z2 || 0)/100; });
     // البوابة: إطار مربع مقفول حوالين السير وفي نصه، رجليها بره غطيان السير ودلايله، والكمرة من تحت أعلى من الكرتونة على قاعدتها بـ 20 سم
     const pt = 0.1, bh = 0.18, lo = z0 - 0.1 - pt, hi = z1 + 0.1 + pt, side = (lo + Wd/2) >= (Wd/2 - hi) ? -1 : 1;
-    const PK = T3HOIST.pack, ph = bt + PK.baseH + 0.98 + 0.2 + bh, pd = Math.min(L, 0.3);
+    const PK = T3HOIST.pack, ph = bt + PK.baseH + 0.98*T3SZ.sy + 0.2 + bh, pd = Math.min(L, 0.3);
     const sA = side < 0 ? Math.min(-Wd/2, lo - 0.25) : hi, sB = side < 0 ? lo : Math.max(Wd/2, hi + 0.25), sw = sB - sA, sc = (sA + sB)/2;
     [lo + pt/2, hi - pt/2].forEach(z => add(pd, ph, pt, cr, 0, ph/2, z)); add(pd, bh, hi - lo, cr, 0, ph - bh/2, (lo + hi)/2); add(pd, 0.05, hi - lo, cr, 0, 0.025, (lo + hi)/2);
     if(sw > 0.12){
@@ -3429,6 +3429,9 @@ function t3Card(id, obj){
 }
 /* ---- حركة المنتج على الخطوط حسب أسهم العلاقات ---- */
 const T3F = { on:false, speed:0.6, gap:2.6, items:[], t:0 };
+// مقاس الغسالة الحقيقي على الخط الرئيسي (كتالوج الخط): 120 ارتفاع × 66 عرض × 66 عمق، شامل التوب كفر. الموديلات مرسومة على 56×96، وده مكان واحد للمقاس
+const T3SZ = { H:1.2, W:0.66, D:0.66 }; T3SZ.sx = T3SZ.W/0.56; T3SZ.sy = T3SZ.H/0.96; T3SZ.sz = T3SZ.D/0.56;
+function t3Sz(m){ if(m) m.scale.set(T3SZ.sx, T3SZ.sy, T3SZ.sz); return m; }
 function t3Seg(id){
   const o = LAYOUT.get(id), r = (o.r || 0) * Math.PI/180, L = o.l/100;
   return { id, o, cx:(o.x + o.l/2)/100, cz:(o.y + o.w/2)/100, ux:Math.cos(r), uz:Math.sin(r), L,
@@ -3620,7 +3623,7 @@ function t3CoverPath(main, tb){
   });
   let toLine = false;
   if(tbo){ const last = pts[pts.length - 1], dTab = Math.hypot(last.x - tbo.cx, last.z - tbo.cz);
-    if(dTab <= tbo.r + 0.6){ const g = new THREE.Vector3(m0.x, m0.y + 0.01 + 0.86, m0.z), dir = g.clone().sub(last).setY(0).normalize();
+    if(dTab <= tbo.r + 0.6){ const g = new THREE.Vector3(m0.x, m0.y + 0.01 + 0.86*T3SZ.sy, m0.z), dir = g.clone().sub(last).setY(0).normalize();
       const edge = g.clone().addScaledVector(dir, -0.45); edge.y = tbo.hh + 0.01;
       pts.push(new THREE.Vector3(last.x, tbo.hh + 0.01, last.z), edge, g); toLine = true; } }
   const cum = [0]; for(let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
@@ -3661,7 +3664,7 @@ function t3StParts(){
   P[8] = [[-0.22, -0.18, 0.18, 0.22].map(x => screw(x, Hh + 0.135, W/2 - 0.08, 0)), [0, 0.15, 0]];
   P[9] = [[box(W - 0.06, 0.07, 0.012, 0, Hh + 0.06, W/2 + 0.004, C.nav), screw(-0.2, Hh + 0.06, W/2 + 0.012), screw(0.2, Hh + 0.06, W/2 + 0.012)], [0, 0, 0.25]];
   P[29] = [[tor(0.06, 0.011, -0.14, 0.16, zb - 0.04, C.hose, 0, 0), tor(0.06, 0.011, -0.14, 0.18, zb - 0.04, C.hose, 0, 0), clip(-0.2, 0.3), clip(-0.08, 0.3), clip(0.05, 0.3)], [0, 0, 0.3]];
-  P[30] = [[tube([[0.22, Hh - 0.06, zb], [0.24, 0.7, W/2 + 0.02], [0.23, 0.5, W/2 + 0.05]], 0.006, C.white), box(0.05, 0.035, 0.07, 0.23, 0.48, W/2 + 0.05, C.black), box(0.05, 0.035, 0.002, 0.1, 0.72, W/2 + 0.003, C.yg), wire(0.0, 0.02, 0.5, C.green, 0.01)], [0, 0, 0.3]];
+  P[30] = [[tube([[0.22, Hh - 0.06, zb], [0.23, Hh - 0.03, W/2 + 0.004], [0.235, Hh - 0.12, W/2 + 0.012], [0.225, 0.62, W/2 + 0.014], [0.23, 0.54, W/2 + 0.016]], 0.006, C.white), box(0.04, 0.06, 0.03, 0.23, 0.5, W/2 + 0.03, C.black), box(0.03, 0.02, 0.012, 0.23, 0.56, W/2 + 0.012, C.white), box(0.05, 0.035, 0.002, 0.1, 0.72, W/2 + 0.003, C.yg), wire(0.0, 0.02, 0.5, C.green, 0.01)], [0, 0, 0.3]];
   P[31] = [[wire(-0.06, -0.1, 0.46, C.blue), wire(-0.04, -0.1, 0.46, C.purple, 0.01), clip(-0.1, 0.46)], [0, 0, 0.3]];
   P[32] = [[wire(0.06, 0.1, 0.46, C.yellow), wire(0.08, 0.1, 0.46, C.pink, 0.01), clip(0.1, 0.46)], [0, 0, 0.3]];
   P[33] = [[wire(0.14, 0.16, 0.42, C.white), wire(0.15, 0.16, 0.42, C.blue, 0.012), clip(0.16, 0.42), clip(0.02, 0.5)], [0, 0, 0.3]];
@@ -3674,15 +3677,15 @@ function t3StParts(){
   P[40] = [[tor(0.016, 0.007, 0.23, Hh - 0.08, W/2 + 0.002, C.black)], [0, 0, 0.2]];
   P[41] = [[tube([[-0.14, 0.12, zb - 0.02], [-0.16, 0.08, zb + 0.02], [-0.2, 0.06, W/2 + 0.04]], 0.016, C.white), tor(0.02, 0.006, -0.17, 0.08, zb + 0.01, C.silver, 0.6), box(0.03, 0.02, 0.02, 0.0, 0.55, zb, C.black)], [0, 0, 0.25]];
   P[42] = [[tube([[0.12, 0.3, zb - 0.03], [0.14, 0.55, zb - 0.02], [0.1, Hh - 0.05, zb - 0.02]], 0.005, C.clear), tube([[-0.14, 0.2, zb - 0.04], [-0.05, 0.12, zb - 0.06], [0.05, 0.15, zb - 0.1]], 0.013, C.hose)], [0, 0, 0.3]];
-  P[43] = [[box(0.04, 0.025, 0.02, 0.0, 0.6, zb, C.white), tube([[-0.2, 0.06, W/2 + 0.04], [-0.22, 0.3, W/2 + 0.07], [-0.18, 0.62, W/2 + 0.06], [-0.12, 0.72, W/2 + 0.03]], 0.015, C.hose)], [0, 0, 0.3]];
+  P[43] = [[box(0.04, 0.025, 0.02, 0.0, 0.6, zb, C.white), tube([[-0.2, 0.06, W/2 + 0.03], [-0.205, 0.3, W/2 + 0.026], [-0.2, 0.62, W/2 + 0.026], [-0.17, 0.74, W/2 + 0.024], [-0.13, 0.76, W/2 + 0.02]], 0.015, C.hose), box(0.03, 0.03, 0.02, -0.16, 0.76, W/2 + 0.012, C.white)], [0, 0, 0.3]];
   P[45] = [[box(0.12, 0.012, 0.07, -0.16, Hh + 0.106, W/2 - 0.12, C.white), cyl(0.03, 0.012, 0.16, Hh + 0.106, W/2 - 0.12, C.grey)], [0, 0.2, 0]];
   P[46] = [[box(0.09, 0.003, 0.06, 0.1, Hh + 0.12, -0.04, C.yellow), box(0.05, 0.003, 0.03, -0.12, Hh + 0.12, 0.08, C.yellow)], [0, 0.12, 0]];
   P[51] = [[...[[-0.15, -0.1], [0.05, 0.05], [0.18, -0.12], [-0.05, 0.15], [0.12, 0.1]].map(([x, z]) => [new THREE.SphereGeometry(0.012, 8, 6), C.clear, M4(x, Hh + 0.12, z)])], [0, 0, 0], 0, "wet"];   // نقط مية من الاختبار، بتتمسح عند 51
-  P[52] = [[box(0.07, 0.04, 0.002, -0.12, 0.62, W/2 + 0.003, C.white), tor(0.07, 0.012, 0.0, Hh + 0.13, -0.08, C.hose, Math.PI/2)], [0, 0.15, 0]];
+  P[52] = [[box(0.07, 0.04, 0.002, -0.12, 0.62, W/2 + 0.003, C.white), tor(0.1, 0.012, 0.0, ty + 0.16, 0, C.hose, Math.PI/2), tor(0.085, 0.012, 0.0, ty + 0.18, 0, C.hose, Math.PI/2), tor(0.07, 0.012, 0.0, ty + 0.2, 0, C.grey, Math.PI/2)], [0, 0.4, 0]];
   P[53] = [[box(0.1, 0.06, 0.002, 0.08, 0.66, W/2 + 0.003, C.white), ...[0, 1, 2, 3, 4, 5, 6].map(i => box(0.004, 0.03, 0.002, 0.05 + i*0.01, 0.65, W/2 + 0.004, C.black)), box(0.06, 0.04, 0.002, -0.05, 0.55, W/2 + 0.003, C.yellow), cyl(0.022, 0.02, -0.18, 0.1, W/2 + 0.01, C.white, Math.PI/2)], [0, 0, 0.2]];
   P[54] = [[box(W - 0.12, 0.04, 0.08, 0, Hh + 0.13, -W/2 + 0.12, C.foam), box(0.05, 0.003, 0.03, -0.2, Hh + 0.125, -W/2 + 0.16, C.tape), box(0.05, 0.003, 0.03, 0.2, Hh + 0.125, -W/2 + 0.16, C.tape)], [0, 0.2, 0]];
-  P[55] = [[box(W + 0.04, 0.012, W + 0.04, 0, Hh + 0.165, 0, C.clear), box(0.3, 0.05, 0.25, 0.04, Hh + 0.19, 0.05, C.foam)], [0, 0.25, 0], 1];
-  P[56] = [[box(W + 0.06, 0.012, W + 0.06, 0, Hh + 0.22, 0, C.clear), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => box(0.05, 0.004, 0.05, i*0.26, Hh + 0.23, j*0.26, C.tape))], [0, 0.25, 0], 1];
+  P[55] = [[box(W + 0.012, 0.004, W + 0.012, 0, Hh + 0.126, 0, C.clear), ...[[0, 1], [0, -1], [1, 0], [-1, 0]].map(([i, j]) => box(i ? 0.004 : W + 0.012, 0.12, j ? 0.004 : W + 0.012, i*(W/2 + 0.006), Hh + 0.066, j*(W/2 + 0.006), C.clear)), box(0.3, 0.05, 0.25, 0.04, Hh + 0.153, 0.05, C.foam)], [0, 0.25, 0], 1];
+  P[56] = [[box(W + 0.02, 0.004, W + 0.02, 0, Hh + 0.181, 0, C.clear), ...[[0, 1], [0, -1], [1, 0], [-1, 0]].map(([i, j]) => box(i ? 0.004 : W + 0.02, 0.2, j ? 0.004 : W + 0.02, i*(W/2 + 0.01), Hh + 0.08, j*(W/2 + 0.01), C.clear)), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => box(0.05, 0.004, 0.05, i*0.24, Hh + 0.184, j*0.24, C.tape))], [0, 0.2, 0], 1];
   const out = {};
   for(const n in P){ const [list, off, tr, kind] = P[n]; out[n] = { geo:t3StMerge(list), off, tr:!!tr, kind:kind || null }; }
   T3F.stMat = T3F.stMat || { op:new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.55, metalness:.1 }), tr:new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.2, transparent:true, opacity:.55, depthWrite:false }) };
@@ -3730,7 +3733,7 @@ function t3FlowBuild(){
   for(let k = 0; k < P / T3F.gap; k++){
     const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tubR() : null, cv:mk.cover() };
     [it.cab, it.ct, it.wm, it.box, it.tub, it.cv].forEach(m => { if(m){ m.visible = false; T3F.group.add(m); } });
-    t3StAttach(it.ct); t3StAttach(it.wm);
+    t3StAttach(it.ct); t3StAttach(it.wm); [it.cab, it.ct, it.wm, it.box, it.tub, it.cv].forEach(t3Sz);
     it.d = (k*T3F.gap) - Dmax; T3F.items.push(it);
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
@@ -3771,7 +3774,8 @@ function t3FlowBuild(){
   // علامات خطوات التصنيع جنب الخطوط: عمود رفيع وعليه لوحة صغيرة، ودوسة عليها تفتح الخطوة
   T3.stepHits = [];
   { const THREE = T3.THREE, pm = T3.M.frame, sm = T3.lookM.stepM || (T3.lookM.stepM = new THREE.MeshStandardMaterial({ color:0x2f7de1, roughness:.5 }));
-    STEPS.forEach((L, line) => { if(!LAYOUT.has(line)) return; L.forEach(x => { const { S, t } = stepAt(x), y = Math.max(S.h0, S.h1) + 0.45, side = S.o.w/200 + 0.12;
+    STEPS.forEach((L, line) => { if(!LAYOUT.has(line)) return; const seen = new Set(); L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""), key = mm ? mm[1] : x.id; if(seen.has(key)) return; seen.add(key);
+      const { S, t } = stepAt(x), y = Math.max(S.h0, S.h1) + 0.45, side = S.o.w/200 + 0.45;
       const g = new THREE.Group(); g.position.set(S.cx + S.ux*t - S.uz*side, 0, S.cz + S.uz*t + S.ux*side);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, y, 8), pm); post.position.y = y/2; g.add(post);
       const sg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), sm); sg.position.y = y + 0.06; sg.rotation.y = -(S.o.r || 0)*Math.PI/180; g.add(sg);
@@ -3789,8 +3793,8 @@ const T3HOIST = {
   // الاتنين ونش سلسلة كهربا أصفر بشنطة سلسلة، ماشي على مجرى حديد في السقف ويتشد باليد (من صور أيمن)
   // المقاسات دي مفترضة لحد ما تتقاس، وكلها هنا عشان تتغير من مكان واحد (بالمتر)
   rail: { h:3.4, over:0.4, hang:0.45 },
-  tub:  { tubeL:0.85, inTub:0.3, jawIn:0.1, jawOut:0.19, clear:0.1 },
-  pack: { spread:1.12, gripY:0.7, armOut:0.4, armIn:0.3, lift:0.25, baseH:0.08, pickBack:0.35, dropIn:0.9, boxAfter:2.0 },
+  tub:  { tubeL:0.85, inTub:0.3*1.25, jawIn:0.1*1.18, jawOut:0.19*1.18, clear:0.1 },
+  pack: { spread:1.12*1.25, gripY:0.7*1.25, armOut:0.4*1.18, armIn:0.3*1.18, lift:0.25, baseH:0.08, pickBack:0.35, dropIn:0.9, boxAfter:2.0 },
   // مدة كل خطوة، بنفس وحدة مشي المنتج (متر على الخط)
   T:    { down:0.25, grip:0.1, up:0.3, move:0.45, lower:0.3, open:0.1, rise:0.25, back:0.45 }
 };
@@ -3873,7 +3877,7 @@ function t3HoistBuild(){
     const SB = gb && /الحله مع الكابين|الحلة مع الكابين/.test((lyPart(gb.id) || {}).n || "") ? t3SensS(mp, gb.id) : null;
     if(SB){ (T3F.beams = T3F.beams || []).push(SB); const Q = t3At(mp, SB.s - 0.28), px = T3F.hT.P.x - Q.x, pz = T3F.hT.P.z - Q.z, fx = Math.cos(Q.yaw), fz = -Math.sin(Q.yaw);
       let nx = -fz, nz = fx; if(nx*px + nz*pz > 0){ nx = -nx; nz = -nz; }
-      T3F.hB = { sQ:SB.s - 0.28, H:1.5, nx, nz }; T3F.items.forEach(it => { it.bk = t3Models().basket(); it.bk.visible = false; G.add(it.bk); }); } }
+      T3F.hB = { sQ:SB.s - 0.28, H:1.5, nx, nz }; T3F.items.forEach(it => { it.bk = t3Sz(t3Models().basket()); it.bk.visible = false; G.add(it.bk); }); } }
   // ---- ونش التغليف: نفس الونش، بس مجراه بطول الخط، من آخر الخط الرئيسي لأول سير التغليف 1
   const mainSeg = mp.segs.find(g => !g.link && /^الخط الرئيسي/.test(((lyPart(g.id) || {}).n || "").trim()));
   const packSeg = mp.segs.find(g => !g.link && /تغليف/.test((lyPart(g.id) || {}).n || ""));
@@ -3891,7 +3895,7 @@ function t3HoistBuild(){
     const dArr = sA - T3F.dC + (T3F.hT && sA > T3F.hT.sQ ? T3F.hT.H1 : 0) + (T3F.hB && sA > T3F.hB.sQ ? T3F.hB.H : 0);
     T3F.hP = { A, B, sA, sB, yaw, dArr, cyc, tG, tPlace, tGo, hiA:{ x:A.x, y:yHi, z:A.z }, loA:{ x:A.x, y:A.y + 0.01 + c.spread, z:A.z }, hiB:{ x:B.x, y:yHi, z:B.z }, loB:{ x:B.x, y:B.y + 0.01 + c.baseH + c.spread, z:B.z }, pivot:null,
       rig:{ R, spr, arms } };
-    T3F.items.forEach(it => { it.base = box(0.6, c.baseH, 0.6, M.base); it.base.visible = false; G.add(it.base); });
+    T3F.items.forEach(it => { it.base = box(0.6*T3SZ.sx, c.baseH, 0.6*T3SZ.sz, M.base); it.base.visible = false; G.add(it.base); });
   }
   // وقفات التغليف: الكرتونة بتقف لما حرفها يقطع شعاع الحساس، وبعدها تكمل
   T3F.stops = [];
@@ -3960,8 +3964,8 @@ function t3ItemS(d){
 // اللي ظاهر من المنتج على السيور عند d: جسمه على المسار الرئيسي، والحلة على خط الحلة قبل ما الونش يشيلها
 function t3Bodies(d){
   const Q = t3ItemS(d), mp = T3F.mainP, HT = T3F.hT, out = [];
-  if(!Q.hang && Q.s >= 0 && Q.s <= mp.len){ const a = t3At(mp, Q.s), hb = Q.onBase ? T3HOIST.pack.baseH : 0; out.push({ k:"m", s:Q.s, x:a.x, y:a.y, z:a.z, h:1.0 + hb, id:a.id }); }
-  if(HT && T3F.tubP && d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0){ const a = t3At(T3F.tubP, sT); out.push({ k:"t", s:sT, x:a.x, y:a.y, z:a.z, h:0.56, id:a.id }); } }
+  if(!Q.hang && Q.s >= 0 && Q.s <= mp.len){ const a = t3At(mp, Q.s), hb = Q.onBase ? T3HOIST.pack.baseH : 0; out.push({ k:"m", s:Q.s, x:a.x, y:a.y, z:a.z, h:T3SZ.H + hb, r:0.5*T3SZ.sx, id:a.id }); }
+  if(HT && T3F.tubP && d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0){ const a = t3At(T3F.tubP, sT); out.push({ k:"t", s:sT, x:a.x, y:a.y, z:a.z, h:0.56*T3SZ.sy, r:0.5*T3SZ.sx, id:a.id }); } }
   return { Q, out };
 }
 // كل منتج بيتقدم لوحده: يقف لو الراجل قدامه، أو لو اللي قدامه واقف قريب منه، أو لو الونش لسه شغال باللي قبله. والسير اللي تحت المنتج الواقف بيقف
@@ -3973,8 +3977,8 @@ function t3Queue(dt){
   order.forEach(it => {
     const want = it.d + v, A = t3Bodies(it.d), B = t3Bodies(want); let ok = true;
     if(W) for(const b of B.out){ const o = A.out.find(q => q.k === b.k), dn = Math.hypot(b.x - W.x, b.z - W.z), d0 = o ? Math.hypot(o.x - W.x, o.z - W.z) : 9;
-      if(dn < 0.62 && dn < d0 - 1e-6 && W.y < b.y + 1.0 && W.y + 1.7 > b.y) ok = false; }
-    if(ok && lead){ const L = lead.bd.out; for(const b of B.out){ const l = L.find(q => q.k === b.k), o = A.out.find(q => q.k === b.k); if(l && o && l.s > o.s - 1e-6 && l.s - b.s < (b.k === "t" ? 0.62 : 0.72)) ok = false; } }
+      if(dn < 0.62*T3SZ.sx && dn < d0 - 1e-6 && W.y < b.y + T3SZ.H && W.y + 1.7 > b.y) ok = false; }
+    if(ok && lead){ const L = lead.bd.out; for(const b of B.out){ const l = L.find(q => q.k === b.k), o = A.out.find(q => q.k === b.k); if(l && o && l.s > o.s - 1e-6 && l.s - b.s < (b.k === "t" ? 0.62 : 0.72)*T3SZ.sx) ok = false; } }
     if(ok && HT && busy(it, want, HT.hStart, HT.end)) ok = false;
     if(ok && HP && busy(it, want, HP.dArr, HP.dArr + HP.cyc)) ok = false;
     if(ok) it.d = want; else A.out.forEach(b => held.add(b.id));
@@ -4018,7 +4022,7 @@ function t3FlowStep(dt){
       if(hang) it._hang = m; else { place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
         if(spin) m.rotation.y += spin;
         { const TT = T3F.turn; if(TT && Math.abs(s - TT.c) < TT.r){ const w = Math.min(1, (TT.r - Math.abs(s - TT.c))/0.15); m.position.y += Math.max(0, TT.top + 0.01 - m.position.y)*w*w*(3 - 2*w); } }
-        if(fd){ const c = 0.43, yw = m.rotation.y; m.rotation.z += fd; const ox = c*Math.sin(fd); m.position.x += Math.cos(yw)*ox; m.position.z -= Math.sin(yw)*ox; m.position.y += c*(1 - Math.cos(fd)) + lift; } }
+        if(fd){ const c = 0.43*T3SZ.sy, yw = m.rotation.y; m.rotation.z += fd; const ox = c*Math.sin(fd); m.position.x += Math.cos(yw)*ox; m.position.z -= Math.sin(yw)*ox; m.position.y += c*(1 - Math.cos(fd)) + lift; } }
     }
     if(it.tub){ it.tub.visible = false;
       if(HT){ if(d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0){ const F = t3TubPose(it, sT); if(F){ const a = F.lk.a; it.tub.position.set(a.x, a.y + 0.01, a.z); it.tub.rotation.set(0, F.yaw, 0); it.tub.visible = true; } else place(it.tub, T3F.tubP, sT); } } }
@@ -4044,7 +4048,7 @@ function t3FlowStep(dt){
     T3F.hang(r.R, h, h.y + 0.08);
     r.spr.position.set(h.x, h.y, h.z);
     const zr = c.armOut - (c.armOut - c.armIn)*h.g; r.arms.forEach(a => a.position.set(0, 0, a.userData.sg*zr));
-    if(actP && actP.it._hang) (T3F.bodies = T3F.bodies || []).push({ k:"h", x:h.x, y:h.y - c.spread, z:h.z, h:1.0 });
+    if(actP && actP.it._hang) (T3F.bodies = T3F.bodies || []).push({ k:"h", x:h.x, y:h.y - c.spread, z:h.z, h:T3SZ.H, r:0.5*T3SZ.sx });
     // الإيد بتاعة الونش نفسها
     (T3F.bodies = T3F.bodies || []).push({ k:"g", x:h.x, y:h.y - c.spread, z:h.z, h:c.spread + 0.1, r:0.3 });
     if(actP && actP.it._hang){ const m = actP.it._hang; m.position.set(h.x, h.y - c.spread, h.z); m.rotation.y = HP.yaw; m.rotation.z = 0; m.visible = true; }
