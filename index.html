@@ -2010,6 +2010,7 @@ function t3LookOf(id){
   if(/شنبر|شمبر/.test(n)) return "strap";
   if(/اختبار/.test(n)) return "sockets";
   if(/تغذية المياه|تغذيه المياه/.test(n) && !/لوح/.test(n)) return "water";
+  if(/لوحة|لوحه/.test(n) && /مياه/.test(n)) return "wpanel";
   if(/لوحة|لوحه/.test(n)) return "panel";
   return null;
 }
@@ -2238,14 +2239,31 @@ function t3LookItem(base, look, L, Wd, hh, id){
     base.userData.basin = [-1, 1].map(sg => new THREE.Vector3(sg*(L/2 - 0.1), 0.08, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y));
     return hh;
   }
+  if(look === "wpanel"){
+    // لوحه كنترول ماكينه تغذيه المياه زي الصور: خضرا فاتحة على قاعدة سودا، شريط أصفر وأسود حوالين الباب، شاشة وزراير، وبرج إشارة. الباب ناحية +x
+    const X = (o) => T3.lookM[o.k] || (T3.lookM[o.k] = new THREE.MeshStandardMaterial(o.m));
+    const CB = X({ k:"wCab", m:{ color:0xcfd8c4, roughness:.6 } }), BK = X({ k:"wBk", m:{ color:0x1d1f22, roughness:.6 } });
+    const YBm = T3.lookM.yb2 || (T3.lookM.yb2 = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 8; const g = c.getContext("2d"); for(let i = 0; i < 8; i++){ g.fillStyle = i % 2 ? "#1d1f22" : "#f2c21a"; g.fillRect(i*8, 0, 8, 8); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map:t, roughness:.6 }); })());
+    const tw = hh > 2.6 ? 0.4 : 0, Hc = hh - tw, bh = Math.min(0.45, Hc*0.2), ch = Hc - bh, fx = L/2 + 0.006, dz = Wd/2 - 0.02;
+    add(L, bh, Wd, BK, 0, bh/2, 0); add(L, ch, Wd, CB, 0, bh + ch/2, 0);
+    add(0.01, 0.05, Wd - 0.02, YBm, fx, bh + 0.04, 0); add(0.01, 0.05, Wd - 0.02, YBm, fx, Hc - 0.04, 0);
+    [-1, 1].forEach(sg => add(0.01, ch - 0.04, 0.04, YBm, fx, bh + ch/2, sg*(dz - 0.02)));
+    add(0.012, 0.14, Math.min(0.18, Wd*0.4), BK, fx, bh + ch*0.7, 0);
+    for(let i = 0; i < 5; i++) add(0.02, 0.03, 0.03, i === 2 ? M.snR : BK, fx + 0.005, bh + ch*0.85, -dz*0.7 + i*dz*0.35);
+    add(0.02, 0.045, 0.045, M.snR, fx + 0.008, bh + ch*0.45, 0);
+    const tx = L/2 - 0.1, tz = -(Wd/2 - 0.08);
+    rod(0.35, 0.01, LM.pipe, tx, Hc + 0.175, tz);
+    [0xd42a2a, 0xf2c21a, 0x2aa84a].forEach((c, i) => rod(0.06, 0.03, X({ k:"wSig" + i, m:{ color:c, roughness:.4, emissive:c, emissiveIntensity:.25 } }), tx, Hc + 0.4 - i*0.065, tz));
+    return hh;
+  }
   if(look === "water"){
     // ماكينة تغذية المياه زي صور أيمن: شاسيه رمادي على ناحية واحدة من الخط (ناحية +z)، 3 أعمدة، وأذرع فوق الخط شايلة 3 رؤوس،
     // مواسير مياه خضرا من بره، مجرى كابلات برتقاني فوق، ولوحة كنترول خضرا فاتحة في الآخر (هي لوحه كنترول ماكينه تغذيه المياه)
     const X = (o) => T3.lookM[o.k] || (T3.lookM[o.k] = new THREE.MeshStandardMaterial(o.m));
     const GR = X({ k:"wGrey", m:{ color:0xb9bec3, roughness:.6, metalness:.3 } }), OR = X({ k:"wOr", m:{ color:0xe2611f, roughness:.55 } }), GN = X({ k:"wGn", m:{ color:0x1f6b3a, roughness:.45, metalness:.2 } });
     const BR = X({ k:"wBr", m:{ color:0xb08a4a, roughness:.35, metalness:.7 } }), RD = X({ k:"wRd", m:{ color:0x6a1a1c, roughness:.4, metalness:.3 } }), HO = X({ k:"wHo", m:{ color:0xf1f1ee, roughness:.6 } });
-    const CB = X({ k:"wCab", m:{ color:0xcfd8c4, roughness:.6 } }), BK = X({ k:"wBk", m:{ color:0x1d1f22, roughness:.6 } }), DK = X({ k:"wDk", m:{ color:0x2b2f33, roughness:.4, metalness:.6 } });
-    const yN = 2.15, H = Math.max(hh, yN + 1.0), cabW = Math.min(0.85, L*0.25), span = L - cabW - 0.1, x0 = -L/2 + 0.1, pitch = (span - 0.2)/2;
+    const BK = X({ k:"wBk", m:{ color:0x1d1f22, roughness:.6 } }), DK = X({ k:"wDk", m:{ color:0x2b2f33, roughness:.4, metalness:.6 } });
+    const yN = 2.15, H = Math.max(hh, yN + 1.0), span = L - 0.1, x0 = -L/2 + 0.1, pitch = (span - 0.2)/2;
     const zh = -Wd/2 + 0.4, zc = zh + 0.75, zp = zc + 0.42;   // الراس فوق نص الخط، العمود بره الخط، المواسير ورا العمود
     const xs = [0, 1, 2].map(i => x0 + 0.1 + i*pitch);
     xs.forEach((x, i) => {
@@ -2272,23 +2290,10 @@ function t3LookItem(base, look, L, Wd, hh, id){
     for(let i = 0; i < 4; i++) add(0.16, 0.18, 0.06, i % 2 ? LM.wht : GR, xs[0] + 0.15 + i*sp/3.3, 1.5, zc + 0.08);   // علب تجميع
     [0.6, 0.95].forEach(y => add(sp + 0.1, 0.03, 0.04, LM.alu, xm, y, zc - 0.07));
     // مجرى الكابلات البرتقاني فوق، ونازل عند ناحية اللوحة
-    const xe = xs[2] + 0.25;
+    const xe = Math.min(xs[2] + 0.2, L/2 - 0.08);   // المجرى بيخلص عند آخر الماكينة
     add(xe - xs[0] + 0.15, 0.14, 0.16, OR, (xs[0] + xe)/2 - 0.05, H - 0.07, zc);
     add(0.16, H - 0.5, 0.16, OR, xe, (H - 0.14 + 0.36)/2, zc);
     xs.forEach(x => add(0.02, H - 0.4, 0.02, OR, x + 0.07, (H - 0.4)/2 + 0.2, zc + 0.06));
-    // لوحة الكنترول الخضرا الفاتحة على قاعدة سودا، ووشها ناحية آخر الخط
-    const xcab = L/2 - cabW/2 - 0.02, cd = Math.min(0.5, Wd - (zc - (-Wd/2)) ), zcab = zc;
-    add(cabW, 0.45, 0.5, BK, xcab, 0.225, zcab);
-    add(cabW, 1.75, 0.5, CB, xcab, 0.45 + 0.875, zcab);
-    const YBm = T3.lookM.yb2 || (T3.lookM.yb2 = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 8; const g = c.getContext("2d"); for(let i = 0; i < 8; i++){ g.fillStyle = i % 2 ? "#1d1f22" : "#f2c21a"; g.fillRect(i*8, 0, 8, 8); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map:t, roughness:.6 }); })());
-    const fx = xcab + cabW/2 + 0.006;
-    [[0.45 + 0.04, 0.05, 0.48], [0.45 + 1.71, 0.05, 0.48]].forEach(([y, h, d]) => add(0.01, h, d, YBm, fx, y, zcab));
-    [-1, 1].forEach(sg => add(0.01, 1.7, 0.04, YBm, fx, 0.45 + 0.875, zcab + sg*0.23));
-    add(0.012, 0.14, 0.18, BK, fx, 1.55, zcab);
-    for(let i = 0; i < 5; i++) add(0.02, 0.03, 0.03, i === 2 ? M.snR : BK, fx + 0.005, 1.85, zcab - 0.16 + i*0.08);
-    add(0.02, 0.045, 0.045, M.snR, fx + 0.008, 1.2, zcab);
-    rod(0.35, 0.01, LM.pipe, xcab + cabW/2 - 0.1, 2.2 + 0.175, zcab - 0.18);
-    [0xd42a2a, 0xf2c21a, 0x2aa84a].forEach((c, i) => rod(0.06, 0.03, X({ k:"wSig" + i, m:{ color:c, roughness:.4, emissive:c, emissiveIntensity:.25 } }), xcab + cabW/2 - 0.1, 2.6 - i*0.065, zcab - 0.18));
     // خزان المياه ورا الماكينة (مفترض، مش في الصور): خزان بسيط بغطا
     const tz = zp + 0.38, tl = Math.min(1.6, sp + 0.2);
     base.userData.tank = new THREE.Vector3(xm, 0.08, tz - 0.3); add(tl, 1.0, 0.6, LM.pipe, xm, 0.55, tz); add(tl + 0.04, 0.04, 0.64, GR, xm, 1.07, tz); add(tl, 0.05, 0.6, BK, xm, 0.025, tz);
