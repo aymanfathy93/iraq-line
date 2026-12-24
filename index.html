@@ -374,6 +374,11 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .t3-top .t3-views{display:flex}
 .t3-views .chipbtn{padding:8px 10px;font-size:13px}
 @media (max-width:860px){.t3-bar{flex-wrap:wrap;right:12px}}
+#t3Comp{position:absolute;left:16px;bottom:16px;width:64px;height:64px;border-radius:50%;background:rgba(14,30,72,.88);border:2px solid rgba(120,180,255,.55);z-index:3;pointer-events:none;box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
+#t3Comp i{position:absolute;inset:0;display:block}
+#t3Comp b{position:absolute;left:50%;top:3px;transform:translateX(-50%);color:#fff;font:700 12px system-ui,sans-serif}
+#t3Comp i::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:20px solid #fff;transform:translate(-50%,-75%)}
+.t3-touch #t3Comp{bottom:156px;left:20px}
 #t3Map{position:absolute;right:12px;bottom:12px;width:240px;height:150px;z-index:3;border-radius:14px;background:rgba(255,255,255,.88);border:1px solid rgba(16,24,62,.25);box-shadow:0 6px 20px -8px rgba(0,0,0,.35);cursor:pointer;touch-action:none}
 @media (max-width:860px){#t3Map{width:150px;height:96px;right:10px;bottom:10px}}
 .t3-rel{position:absolute;right:12px;bottom:172px;width:240px;max-height:40%;overflow:auto;z-index:3;border-radius:14px;background:rgba(255,255,255,.92);border:1px solid rgba(16,24,62,.25);box-shadow:0 6px 20px -8px rgba(0,0,0,.35);padding:8px 10px;color:#10183e;font-size:12px;display:flex;flex-direction:column;gap:6px}
@@ -582,6 +587,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
         <button class="chipbtn t3-walkonly" id="t3Cam">من ورا</button>
         <span class="t3-views"><button class="chipbtn" data-view="top">فوق</button><button class="chipbtn" data-view="front">قدام</button><button class="chipbtn" data-view="side">جنب</button><button class="chipbtn" data-view="iso">ISO</button><button class="chipbtn" id="t3Center" title="دبل كليك على أي حتة يخليها السنتر">سنتر</button></span>
       </div>
+      <div id="t3Comp"><i><b>N</b></i></div>
       <div id="t3Joy"><i></i></div>
       <button id="t3Jump" aria-label="نط">نط</button>
       <div class="t3-rel" id="t3Rel">
@@ -2257,7 +2263,11 @@ function t3Init(){
     const pos = sky.geometry.attributes.position, col = []; for(let i = 0; i < pos.count; i++){ const t = (pos.getY(i)/50 + 1)/2, c = new THREE.Color().lerpColors(new THREE.Color(0x8a8f8a), new THREE.Color(0xffffff), t); col.push(c.r, c.g, c.b); }
     sky.geometry.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); env.add(sky);
     [[0, 40, 0], [30, 25, 10], [-25, 25, -20]].forEach(([x, y, z]) => { const pnl = new THREE.Mesh(new THREE.PlaneGeometry(30, 8), new THREE.MeshBasicMaterial({ color:0xffffff, side:THREE.DoubleSide })); pnl.position.set(x, y, z); pnl.lookAt(0, 0, 0); env.add(pnl); });
-    sc.environment = pm.fromScene(env, 0.04).texture; sc.environmentIntensity = 0.4; pm.dispose(); }catch(e){ console.error(e); }
+    // صالة مصنع: سقف بصفوف كشافات طويلة وشبابيك على الجنبين، عشان الصاج والإزاز والغسالات يعكسوها
+    const strip = new THREE.MeshBasicMaterial({ color:0xffffff, side:THREE.DoubleSide }), win = new THREE.MeshBasicMaterial({ color:0xdcefff, side:THREE.DoubleSide });
+    for(let x = -36; x <= 36; x += 6) for(const z of [-12, -4, 4, 12]){ const st = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.5), strip); st.rotation.x = Math.PI/2; st.position.set(x, 18, z); env.add(st); }
+    for(const z of [-30, 30]) for(let x = -36; x <= 36; x += 6){ const w2 = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 5), win); w2.position.set(x, 10, z); env.add(w2); }
+    sc.environment = pm.fromScene(env, 0.04).texture; sc.environmentIntensity = 0.55; pm.dispose(); }catch(e){ console.error(e); }
   sc.add(new THREE.HemisphereLight(0xffffff, 0xb8b2a6, 0.9));
   const fill = new THREE.DirectionalLight(0xdfe8ff, 0.45); fill.position.set(-20, 14, -12); sc.add(fill);
   const sun = T3.sun = new THREE.DirectionalLight(0xfff6e8, 1.7);
@@ -2265,8 +2275,11 @@ function t3Init(){
   Object.assign(sun.shadow.camera, { left:-22, right:22, top:22, bottom:-22, near:1, far:80 }); sun.shadow.bias = -0.0004;
   sc.add(sun, sun.target);
   const tex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  T3.floorTex = tex(512, 512, (g, w, h) => { g.fillStyle = "#8fa39a"; g.fillRect(0, 0, w, h); for(let i = 0; i < 7000; i++){ const v = 130 + Math.random()*50|0; g.fillStyle = `rgba(${v},${v+10},${v+4},.25)`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); } g.strokeStyle = "rgba(70,85,78,.28)"; g.lineWidth = 2; g.strokeRect(0, 0, w, h); });
-  T3.outTex = tex(256, 256, (g, w, h) => { g.fillStyle = "#cfd3cf"; g.fillRect(0, 0, w, h); for(let i = 0; i < 3000; i++){ const v = 190 + Math.random()*40|0; g.fillStyle = `rgba(${v},${v},${v},.3)`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); } });
+  T3.floorTex = tex(1024, 1024, (g, w, h) => { g.fillStyle = "#bcc2c8"; g.fillRect(0, 0, w, h);
+    for(let i = 0; i < 40; i++){ const gr = g.createRadialGradient(Math.random()*w, Math.random()*h, 0, Math.random()*w, Math.random()*h, 180 + Math.random()*220); const v = 190 + Math.random()*30|0; gr.addColorStop(0, `rgba(${v},${v+3},${v+6},.07)`); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+    for(let i = 0; i < 9000; i++){ const v = 160 + Math.random()*70|0; g.fillStyle = `rgba(${v},${v},${v+4},.18)`; g.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5); }
+    g.strokeStyle = "rgba(95,104,112,.55)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1; g.strokeRect(4, 4, w - 8, h - 8); });
+  T3.outTex = tex(256, 256, (g, w, h) => { g.fillStyle = "#aeb3ae"; g.fillRect(0, 0, w, h); for(let i = 0; i < 3000; i++){ const v = 190 + Math.random()*40|0; g.fillStyle = `rgba(${v},${v},${v},.3)`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); } });
   T3.boltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#24477a"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(0, 0, w, 6); g.fillStyle = "#0e1c33"; for(let x = 16; x < w; x += 32) [20, 44].forEach(y => { g.beginPath(); g.arc(x, y, 4.5, 0, 6.29); g.fill(); }); });
   // جنزير ستانلس مسطح بألواح متعشقة (زي صور خط الحلة)
   T3.chainTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#b9bfc4"; g.fillRect(0, 0, w, h); for(let x = 0; x < w; x += 32){ g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x + 3, 4, 22, h - 8); g.strokeStyle = "rgba(40,44,48,.75)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h*0.42); g.lineTo(x - 5, h*0.42); g.lineTo(x - 5, h*0.58); g.lineTo(x, h*0.58); g.lineTo(x, h); g.stroke(); } });
@@ -2284,7 +2297,7 @@ function t3Init(){
     chain:S({color:0x2b2f33, roughness:.5, metalness:.6}), motor:S({color:0x2560ad, roughness:.45, metalness:.35}),
     gear:S({color:0x8a939b, roughness:.45, metalness:.6}), boxm:S({color:0xdfe4e8, roughness:.6, metalness:.1}),
     slotm:S({color:0xf6b94c, roughness:.6, transparent:true, opacity:.25}), hit:new THREE.MeshBasicMaterial({visible:false}),
-    floor:S({map:T3.floorTex, roughness:.8, metalness:.05}), outer:S({map:T3.outTex, roughness:.95}),
+    floor:S({map:T3.floorTex, color:0xd6dade, roughness:.3, metalness:.0, envMapIntensity:1.1}), outer:S({map:T3.outTex, roughness:.95}),
     aisle:new THREE.MeshBasicMaterial({color:0xf2c230}), edge:new THREE.LineBasicMaterial({color:0x5b6b7a, transparent:true, opacity:.55}) };
   { const M = T3.M; M.frame.envMapIntensity = M.roller.envMapIntensity = M.gear.envMapIntensity = 1.2; M.roller.metalness = .55; M.roller.roughness = .28; M.boxm.color.set(0xdde4ea); }
   T3.M.beltGreen = new THREE.MeshStandardMaterial({ color:0x1b7a3e, roughness:.55, side:THREE.DoubleSide });
@@ -2323,7 +2336,8 @@ function t3Build(){
   const fcx = (T3.bounds.x0 + T3.bounds.x1)/2, fcz = (T3.bounds.z0 + T3.bounds.z1)/2;
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), T3.M.floor);
   fl.rotation.x = -Math.PI/2; fl.position.set(fcx, 0.002, fcz); fl.receiveShadow = true; W.add(fl);
-  T3.floorTex.repeat.set(fw/2.4, fd/2.4);
+  T3.floorTex.repeat.set(fw/6, fd/6);
+  try{ t3Hall(W); }catch(e){ console.error(e); }
   const ow = fw + 120, od = fd + 120, out = new THREE.Mesh(new THREE.PlaneGeometry(ow, od), T3.M.outer);
   out.rotation.x = -Math.PI/2; out.position.set(fcx, -0.04, fcz); out.receiveShadow = true; W.add(out); T3.outTex.repeat.set(ow/3, od/3);
 
@@ -2339,6 +2353,77 @@ function t3Build(){
     T3.T = { cx:mx, cz:mz, ty:0.7, dist:Math.min(130, Math.max(20, (x1-x0)*0.6)), az:0, el:0.8 }; }
 }
 
+/* ---- صالة المصنع حوالين الخط: أرضية لامعة، عواميد بيضا، سقف صاج بصفوف كشافات، شبابيك، لوحة العربي، زرع. كله من مقاس الـ Layout الحي ---- */
+function t3Hall(W){
+  const THREE = T3.THREE, B = T3.bounds, x0 = B.x0, x1 = B.x1, z0 = B.z0, z1 = B.z1, fw = x1 - x0, fd = z1 - z0, H = 9, cx = (x0 + x1)/2, cz = (z0 + z1)/2;
+  const G = new THREE.Group(); W.add(G); T3.hall = { G, roof:[], walls:[] };
+  const cvT = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  // الحيطة: بواكي 6 متر، تحت شريط أزرق، فوقه ألواح بيضا، وصف شبابيك
+  const wallT = cvT(512, 768, (g, w, h) => { const m = h/H, y = v => h - v*m;
+    g.fillStyle = "#e6eaee"; g.fillRect(0, 0, w, h);
+    for(let x = 0; x <= w; x += w/6){ g.fillStyle = "rgba(150,160,170,.35)"; g.fillRect(x - 1, 0, 2, h); }
+    g.fillStyle = "#1f5fbf"; g.fillRect(0, y(1.1), w, 1.1*m); g.fillStyle = "#2f74d6"; g.fillRect(0, y(1.1), w, 6);
+    const wy0 = 4.3, wy1 = 7.6; const gr = g.createLinearGradient(0, y(wy1), 0, y(wy0)); gr.addColorStop(0, "#8fbde8"); gr.addColorStop(0.5, "#b9d8f3"); gr.addColorStop(1, "#d6e8f8"); g.fillStyle = gr; g.fillRect(w*0.06, y(wy1), w*0.88, (wy1 - wy0)*m);
+    g.fillStyle = "#9fb3c6"; for(let k = 0; k <= 4; k++) g.fillRect(w*0.06 + k*w*0.22 - 3, y(wy1), 6, (wy1 - wy0)*m); g.fillRect(w*0.06, y((wy0 + wy1)/2) - 3, w*0.88, 6);
+    g.strokeStyle = "#8ea3b8"; g.lineWidth = 6; g.strokeRect(w*0.06, y(wy1), w*0.88, (wy1 - wy0)*m);
+    g.fillStyle = "#1f5fbf"; g.fillRect(0, y(H) , w, 0.25*m); });
+  wallT.wrapS = THREE.RepeatWrapping;
+  const wallM = new THREE.MeshStandardMaterial({ map:wallT, color:0xcfd5dc, roughness:0.9, envMapIntensity:0.4, side:THREE.DoubleSide });
+  const walls = [[cx, z0, fw, 0], [cx, z1, fw, Math.PI], [x0, cz, fd, Math.PI/2], [x1, cz, fd, -Math.PI/2]];
+  walls.forEach(([x, z, L, ry]) => { const m = wallM.clone(); m.map = wallT.clone(); m.map.needsUpdate = true; m.map.repeat.set(L/6, 1);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(L, H), m); pl.position.set(x, H/2, z); pl.rotation.y = ry; pl.receiveShadow = true; G.add(pl);
+    T3.hall.walls.push({ o:pl, nx:Math.sin(ry), nz:Math.cos(ry), x, z }); });
+  // لوحة العربي على الحيطتين الطوال وحيطة من الأطراف
+  const signT = cvT(2048, 560, (g, w, h) => { g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); g.fillStyle = "#1f4fb8"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.font = "800 300px 'Readex Pro', system-ui, sans-serif"; if("letterSpacing" in g) g.letterSpacing = "18px"; g.fillText("ELARABY", w/2, 330);
+    g.font = "500 96px 'Readex Pro', system-ui, sans-serif"; if("letterSpacing" in g) g.letterSpacing = "2px"; g.fillStyle = "#3b4d6b"; g.fillText("Innovation for a Better Life", w/2, 470); });
+  const signM = new THREE.MeshStandardMaterial({ map:signT, roughness:0.6 });
+  const sign = (x, z, ry, L) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(L, L*560/2048), signM); sg.position.set(x + Math.sin(ry)*0.06, 5.9, z + Math.cos(ry)*0.06); sg.rotation.y = ry; G.add(sg); return sg; };
+  T3.hall.signs = [sign(cx - fw*0.18, z1, Math.PI, Math.min(18, fw*0.3)), sign(cx + fw*0.18, z0, 0, Math.min(18, fw*0.3)), sign(x0, cz, Math.PI/2, Math.min(14, fd*0.7))];
+  if(document.fonts) document.fonts.load("800 300px 'Readex Pro'").then(() => { const c = signT.image, g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#1f4fb8"; g.textAlign = "center"; g.font = "800 300px 'Readex Pro'"; if("letterSpacing" in g) g.letterSpacing = "18px"; g.fillText("ELARABY", c.width/2, 330); g.font = "500 96px 'Readex Pro'"; if("letterSpacing" in g) g.letterSpacing = "2px"; g.fillStyle = "#3b4d6b"; g.fillText("Innovation for a Better Life", c.width/2, 470); signT.needsUpdate = true; }).catch(() => {});
+  // العواميد البيضا جنب الحيطان كل 6 متر
+  const colM = new THREE.MeshStandardMaterial({ color:0xe9edf1, roughness:0.5, envMapIntensity:0.5 }), colG = new THREE.BoxGeometry(0.5, H, 0.5), cols = [];
+  const cw = [[], [], [], []];
+  for(let x = x0 + 3; x < x1 - 1; x += 6){ cw[0].push([x, z0 + 0.25]); cw[1].push([x, z1 - 0.25]); }
+  for(let z = z0 + 6; z < z1 - 1; z += 6){ cw[2].push([x0 + 0.25, z]); cw[3].push([x1 - 0.25, z]); }
+  cw.forEach((L, k) => { if(!L.length) return; const im = new THREE.InstancedMesh(colG, colM, L.length), m4 = new THREE.Matrix4(); L.forEach(([x, z], i) => { m4.makeTranslation(x, H/2, z); im.setMatrixAt(i, m4); }); im.receiveShadow = true; G.add(im); T3.hall.walls[k].cols = im; });
+  // السقف: صاج رمادي فاتح، كمرات بالعرض، وصفوف كشافات طويلة
+  const roofT = cvT(256, 256, (g, w, h) => { g.fillStyle = "#d9dee3"; g.fillRect(0, 0, w, h); for(let x = 0; x < w; x += 16){ g.fillStyle = "rgba(120,130,140,.25)"; g.fillRect(x, 0, 3, h); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(x + 6, 0, 2, h); } });
+  roofT.wrapS = roofT.wrapT = THREE.RepeatWrapping; roofT.repeat.set(fw/3, fd/3);
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), new THREE.MeshStandardMaterial({ map:roofT, roughness:0.7, metalness:0.2, side:THREE.DoubleSide })); roof.rotation.x = Math.PI/2; roof.position.set(cx, H, cz); G.add(roof); T3.hall.roof.push(roof);
+  const beamM = new THREE.MeshStandardMaterial({ color:0x7d8894, roughness:0.5, metalness:0.5 }), nb = Math.floor(fw/6), beams = new THREE.InstancedMesh(new THREE.BoxGeometry(0.25, 0.6, fd), beamM, nb), m4 = new THREE.Matrix4();
+  for(let i = 0; i < nb; i++){ m4.makeTranslation(x0 + 3 + i*6, H - 0.35, cz); beams.setMatrixAt(i, m4); } G.add(beams); T3.hall.roof.push(beams);
+  const rows = [], nr = Math.max(2, Math.round(fd/6));
+  for(let r = 0; r < nr; r++){ const z = z0 + fd*(r + 0.5)/nr; for(let x = x0 + 4.5; x < x1 - 3; x += 6) rows.push([x, z]); }
+  const lampM = new THREE.MeshBasicMaterial({ color:0xffffff }), lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4, 0.06, 0.28), lampM, rows.length);
+  rows.forEach(([x, z], i) => { m4.makeTranslation(x, H - 0.7, z); lamps.setMatrixAt(i, m4); }); G.add(lamps); T3.hall.roof.push(lamps);
+  const housing = new THREE.InstancedMesh(new THREE.BoxGeometry(3.5, 0.08, 0.36), new THREE.MeshStandardMaterial({ color:0x9aa4ad, roughness:0.5, metalness:0.5 }), rows.length);
+  rows.forEach(([x, z], i) => { m4.makeTranslation(x, H - 0.64, z); housing.setMatrixAt(i, m4); }); G.add(housing); T3.hall.roof.push(housing);
+  // زرع في قصاري بيضا جنب الحيطان بين العواميد، بعيد عن أي جزء
+  { const pots = [], lv = [], q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), eu = new THREE.Euler();
+    for(let x = x0 + 9; x < x1 - 3; x += 12) for(const z of [z0 + 0.9, z1 - 0.9]) pots.push([x, z]);
+    for(let z = z0 + 3; z < z1 - 2; z += 9) pots.push([x0 + 0.9, z], [x1 - 0.9, z]);
+    const ok = pots.filter(([x, z]) => !t3Hit(x, z, 0));
+    const pot = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 16), new THREE.MeshStandardMaterial({ color:0xf3f3f0, roughness:0.4 }), ok.length);
+    const leaf = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color:0x3f8f3a, roughness:0.7 }), ok.length*9);
+    ok.forEach(([x, z], i) => { m4.makeTranslation(x, 0.25, z); pot.setMatrixAt(i, m4);
+      for(let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + i, tilt = 0.5 + (k % 3)*0.25; eu.set(Math.cos(a)*tilt, 0, Math.sin(a)*tilt); q.setFromEuler(eu); pv.set(x + Math.sin(a)*0.18*tilt, 0.75 + (k % 3)*0.12, z + Math.cos(a)*0.18*tilt); sv.set(0.08, 0.42 + (k % 2)*0.1, 0.05); m4.compose(pv, q, sv); leaf.setMatrixAt(i*9 + k, m4); } });
+    pot.castShadow = leaf.castShadow = true; G.add(pot, leaf); T3.hall.plants = [pot, leaf]; }
+  // ضل ناعم تحت كل جزء على الأرض
+  { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,.45)"); gr.addColorStop(0.6, "rgba(0,0,0,.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c), mt = new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false, opacity:0.55 }); T3.M.blob = mt;
+    const ids = [...LAYOUT.keys()], im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mt, ids.length), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+    ids.forEach((id, i) => { const o = LAYOUT.get(id); e.set(-Math.PI/2, 0, -(o.r || 0)*Math.PI/180, "YXZ"); e.set(-Math.PI/2, 0, 0); q.setFromEuler(new THREE.Euler(0, -(o.r || 0)*Math.PI/180, 0)).multiply(new THREE.Quaternion().setFromEuler(e));
+      pv.set((o.x + o.l/2)/100, 0.006, (o.y + o.w/2)/100); sv.set(o.l/100 + 0.5, o.w/100 + 0.5, 1); m4.compose(pv, q, sv); im.setMatrixAt(i, m4); });
+    im.renderOrder = 1; G.add(im); }
+}
+// في لف حوالين والزوايا الجاهزة: السقف بيتشال، والحيطان اللي الكاميرا وراها بتتشال
+function t3HallVis(cam){
+  const Hh = T3.hall; if(!Hh) return; const walk = T3.mode === "walk";
+  Hh.roof.forEach(o => o.visible = walk || cam.position.y < 8.5);
+  Hh.walls.forEach(w => { const out = (cam.position.x - w.x)*w.nx + (cam.position.z - w.z)*w.nz < 0; w.o.visible = !out; if(w.cols) w.cols.visible = !out; });
+  (Hh.signs || []).forEach((sg, i) => { const w = Hh.walls[[1, 0, 2][i]]; sg.visible = w.o.visible; });
+}
 // مقاسات تقريبية لحد ما تتقاس: الطول والعرض والارتفاع من صف الـ Layout
 // ماسورة راجع على الأرض من حوض خط الاختبار 1 لخزان ماكينة المياه، بتتبع مكانهم في الـ Layout
 function t3ReturnPipe(W){
@@ -2769,9 +2854,14 @@ function t3Item(id, o){
   // سطح السير نفسه للراجل: ارتفاعه في كل نقطة على طوله (السيور المايلة والرامب)، والسير الشغال بيشيله معاه
   if(walkOn) T3.surf.push({ S:t3Seg(id), hw:o.w/200, ramp:!isConv });
   const named = p && p.slot && t3LookOf(id);
-  const sp = t3Label(p && p.slot && !named ? String(+id.slice(2)) : (p ? p.n : id), !!(p && p.slot && !named)); sp.userData.s0 = sp.scale.clone(); T3.labels.push(sp);
+  const lk = t3LookOf(id), ico = isConv || lk === "ramp" ? "belt" : lk === "room" ? "room" : "gear";
+  const sp = t3Label(p && p.slot && !named ? String(+id.slice(2)) : (p ? p.n : id), !!(p && p.slot && !named), p && p.slot && !named ? null : ico); sp.userData.s0 = sp.scale.clone(); T3.labels.push(sp);
   sp.position.set(base.position.x, hmax + 1.1, base.position.z);
   const holder = new THREE.Group(); holder.add(base, sp);
+  // خط رفيع نازل من اللوحة للجزء ونقطة صغيرة عنده
+  { const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.95, 0)]), ln = new THREE.Line(lg, T3.M.lead || (T3.M.lead = new THREE.LineBasicMaterial({ color:0x6fb6ff, transparent:true, opacity:0.9 })));
+    const dt = new THREE.Mesh(T3.geo.ball, T3.M.leadDot || (T3.M.leadDot = new THREE.MeshBasicMaterial({ color:0x6fb6ff }))); dt.scale.setScalar(0.035);
+    ln.position.set(base.position.x, hmax + 0.05, base.position.z); dt.position.copy(ln.position); holder.add(ln, dt); sp.userData.lead = [ln, dt]; }
   return holder;
 }
 /* الأسامي: حجم ثابت تقريبا على الشاشة، واللي يدخل في اسم أقرب منه يستخبى */
@@ -2795,23 +2885,33 @@ function t3LabelFit(cam){
     const s0 = sp.userData.s0, px0 = s0.y/(d*f)*H, k = Math.min(26, Math.max(14, px0))/px0;   // بين 14 و26 بكسل
     sp.scale.set(s0.x*k, s0.y*k, 1);
     v.copy(sp.position).project(cam);
-    if(v.z > 1 || d > 60){ sp.visible = false; return; }
+    if(v.z > 1 || d > 60){ sp.visible = false; (sp.userData.lead || []).forEach(o => o.visible = false); return; }
     const hPx = s0.y*k/(d*f)*H, wPx = hPx*s0.x/s0.y, x = (v.x + 1)/2*H*cam.aspect, y = (1 - v.y)/2*H, r = [x - wPx/2, y - hPx/2, x + wPx/2, y + hPx/2];
     const hit = boxes.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
-    sp.visible = !hit; if(!hit) boxes.push(r);
+    sp.visible = !hit; if(!hit) boxes.push(r); (sp.userData.lead || []).forEach(o => o.visible = sp.visible && d < 45);
   });
 }
-function t3Label(txt, round){
+function t3Icon(g, kind, cx, cy, r){
+  g.save(); g.strokeStyle = "#ffffff"; g.fillStyle = "#ffffff"; g.lineWidth = 4; g.lineCap = g.lineJoin = "round";
+  if(kind === "belt"){ g.beginPath(); g.arc(cx - r*0.55, cy + r*0.25, r*0.3, 0, 6.29); g.stroke(); g.beginPath(); g.arc(cx + r*0.55, cy + r*0.25, r*0.3, 0, 6.29); g.stroke(); g.beginPath(); g.moveTo(cx - r*0.55, cy - r*0.05); g.lineTo(cx + r*0.55, cy - r*0.05); g.stroke(); g.beginPath(); g.moveTo(cx - r*0.85, cy - r*0.5); g.lineTo(cx + r*0.85, cy - r*0.5); g.stroke(); }
+  else if(kind === "room"){ g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r*0.8, cy - r*0.6); g.lineTo(cx + r*0.7, cy + r*0.2); g.quadraticCurveTo(cx + r*0.4, cy + r*0.8, cx, cy + r); g.quadraticCurveTo(cx - r*0.4, cy + r*0.8, cx - r*0.7, cy + r*0.2); g.lineTo(cx - r*0.8, cy - r*0.6); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(cx - r*0.35, cy); g.lineTo(cx - r*0.05, cy + r*0.3); g.lineTo(cx + r*0.4, cy - r*0.3); g.stroke(); }
+  else { g.beginPath(); for(let i = 0; i < 16; i++){ const a = i/16*Math.PI*2, rr = i % 2 ? r*0.62 : r*0.9; g.lineTo(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr); } g.closePath(); g.stroke(); g.beginPath(); g.arc(cx, cy, r*0.3, 0, 6.29); g.stroke(); }
+  g.restore(); }
+function t3Label(txt, round, icon){
   const THREE = T3.THREE, c = document.createElement("canvas"), g = c.getContext("2d");
   if(round){
     c.width = c.height = 128; g.fillStyle = "#1f6fd1"; g.beginPath(); g.arc(64, 64, 52, 0, 6.29); g.fill(); g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke();
     g.fillStyle = "#fff"; g.font = "bold 58px Segoe UI, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 64, 68);
   } else {
     txt = txt.length > 26 ? txt.slice(0, 25) + "…" : txt;
-    g.font = "bold 44px Segoe UI, Tahoma, Arial"; const w = Math.min(1000, g.measureText(txt).width + 40);
-    c.width = w; c.height = 72; g.font = "bold 44px Segoe UI, Tahoma, Arial";
-    g.fillStyle = "rgba(16,24,62,.85)"; g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, 72, 18) : g.rect(0, 0, w, 72); g.fill();
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(txt, w/2, 38);
+    // لوحة كحلي بحواف مدورة وإطار أزرق فاتح، وأيقونة صغيرة على اليمين
+    g.font = "bold 44px Segoe UI, Tahoma, Arial"; const ic = icon ? 62 : 0, w = Math.min(1000, g.measureText(txt).width + 48 + ic);
+    c.width = w + 8; c.height = 84; g.font = "bold 44px Segoe UI, Tahoma, Arial";
+    const rr = (x, y, ww, hh, r0) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, ww, hh, r0) : g.rect(x, y, ww, hh); };
+    g.shadowColor = "rgba(90,170,255,.55)"; g.shadowBlur = 8; rr(4, 4, w, 74, 20); g.fillStyle = "rgba(12,28,70,.94)"; g.fill(); g.shadowBlur = 0;
+    g.lineWidth = 3; g.strokeStyle = "rgba(120,190,255,.85)"; g.stroke();
+    if(icon) t3Icon(g, icon, w - 30, 41, 17);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(txt, 4 + (w - ic)/2, 43);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false })); sp.renderOrder = 10;
@@ -3763,7 +3863,11 @@ function t3Frame(now){
   t3FlowStep(dt);
   if(T3.glows){ const tt = now/1000; T3.glows.forEach(o => { const s = 0.55 + 0.2*Math.sin(tt*3 + o.ph); o.halo.scale.set(s*0.5, s*0.5, 1); }); }
   if(!T3.mapT || now - T3.mapT > 80){ T3.mapT = now; t3MapDraw(); }
-  t3LabelFit(cam);
+  t3LabelFit(cam); t3HallVis(cam);
+  { const v = T3.cdir || (T3.cdir = new T3.THREE.Vector3()); cam.getWorldDirection(v); const hd = Math.atan2(v.x, -v.z), el = T3.compEl || (T3.compEl = document.querySelector("#t3Comp i")); if(el) el.style.transform = `rotate(${-hd}rad)`; }
+  // لو الجهاز تقيل (الفريمات قليلة): وضع أخف لوحده
+  { const F = T3.fps || (T3.fps = { n:0, t:now, low:0 }); F.n++; if(now - F.t > 2000){ const fps = F.n*1000/(now - F.t); T3.fpsNow = fps; F.n = 0; F.t = now;
+      if(!T3.lite && !window.T3NOLITE && fps < 28 && ++F.low >= 2){ T3.lite = true; T3.renderer.setPixelRatio(1); T3.sun.castShadow = false; if(T3.hall && T3.hall.plants) T3.hall.plants.forEach(o => o.visible = false); t3Resize(); } else if(fps >= 28) F.low = 0; } }
   T3.renderer.render(T3.scene, cam);
 }
 </script>
