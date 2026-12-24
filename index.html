@@ -2253,7 +2253,7 @@ function t3Init(){
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
   const sc = T3.scene = new THREE.Scene();
-  r.toneMappingExposure = 0.8;
+  r.toneMappingExposure = 0.86;
   { const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
     gr.addColorStop(0, "#cfe0ef"); gr.addColorStop(0.55, "#eef3f7"); gr.addColorStop(1, "#f4f5f2"); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
     const bg = new THREE.CanvasTexture(c); bg.colorSpace = THREE.SRGBColorSpace; sc.background = bg; }
@@ -2365,7 +2365,7 @@ function t3Hall(W){
   // الأرضية: بلاطات كبيرة 2.5 متر، كل بلاطة درجة أفتح أو أغمق شوية، وفواصل رفيعة غامقة
   { if(T3.floorMesh) T3.floorMesh.visible = false;
     const ft = cvT(1024, 1024, (g, w, h) => { const n = 4, s0 = w/n;
-      for(let i = 0; i < n; i++) for(let j = 0; j < n; j++){ const v = 150 + (Math.random()*12 - 6)|0; g.fillStyle = `rgb(${v},${v + 9},${v + 20})`; g.fillRect(i*s0, j*s0, s0, s0); }
+      for(let i = 0; i < n; i++) for(let j = 0; j < n; j++){ const v = 172 + (Math.random()*12 - 6)|0; g.fillStyle = `rgb(${v},${v + 8},${v + 22})`; g.fillRect(i*s0, j*s0, s0, s0); }
       for(let k = 0; k < 6000; k++){ const v = 175 + Math.random()*60|0; g.fillStyle = `rgba(${v},${v},${v + 4},.10)`; g.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5); }
       g.fillStyle = "rgba(92,100,110,.85)"; for(let i = 0; i <= n; i++){ g.fillRect(i*s0 - 1.5, 0, 3, h); g.fillRect(0, i*s0 - 1.5, w, 3); } }, true);
     ft.repeat.set(fw/10, fd/10);
@@ -2422,7 +2422,7 @@ function t3Hall(W){
     for(let z = z0 + 4; z < z1 - 2; z += 9) pots.push([x0 + 1.1, z, 2], [x1 - 1.1, z, 3]);
     const potM = new THREE.MeshStandardMaterial({ color:0xf3f3f0, roughness:0.35 }), leafM = new THREE.MeshStandardMaterial({ color:0x3e8a3a, roughness:0.65 }), potG = new THREE.CylinderGeometry(0.3, 0.24, 0.55, 18), leafG = new THREE.SphereGeometry(1, 8, 6);
     T3.hall.plants = [];
-    [0, 1, 2, 3].forEach(wk => { const ok = pots.filter(([x, z, k]) => k === wk); if(!ok.length) return; const pm = [], lm = [];
+    [].forEach(wk => { const ok = pots.filter(([x, z, k]) => k === wk); if(!ok.length) return; const pm = [], lm = [];
       ok.forEach(([x, z], i) => { pm.push(at(x, 0.275, z, 1, 1, 1)); for(let k = 0; k < 11; k++){ const a = k/11*Math.PI*2 + i, tilt = 0.45 + (k % 3)*0.25; lm.push(new THREE.Matrix4().compose(new THREE.Vector3(x + Math.sin(a)*0.2*tilt, 0.85 + (k % 3)*0.13, z + Math.cos(a)*0.2*tilt), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(a)*tilt, 0, Math.sin(a)*tilt)), new THREE.Vector3(0.08, 0.48 + (k % 2)*0.12, 0.05))); } });
       const p1 = inst(potG, potM, pm, true), p2 = inst(leafG, leafM, lm, true); T3.hall.plants.push(p1, p2); T3.hall.walls[wk].extra.push(p1, p2); }); }
   // خطوط ممرات صفرا على الأرض جنب السيور
@@ -2447,7 +2447,7 @@ function t3Hall(W){
     Object.assign(sh, { left:-fw/2 - 3, right:fw/2 + 3, top:fd/2 + 8, bottom:-fd/2 - 8, near:1, far:120 }); sh.updateProjectionMatrix(); T3.hall.fixedSun = true; T3.hall.L2 = L2; }
   // ضوء نهار بارد خفيف من ناحية الشبابيك، وشبورة خفيفة على البعيد
   { if(!T3.daylight){ T3.daylight = new THREE.DirectionalLight(0xcfe3ff, 0.35); T3.scene.add(T3.daylight, T3.daylight.target); } T3.daylight.position.set(cx, 8, z1 + 30); T3.daylight.target.position.set(cx, 0, cz); }
-  T3.scene.fog = new THREE.Fog(0xdde4ec, 35, 170);
+  T3.scene.fog = new THREE.Fog(0xe2e9f1, 22, 120);
   try{ t3Quality(T3.qLevel || t3QStart()); }catch(e){ console.error(e); }
 }
 // مستويات الجودة: عالية (انعكاس الأرض + ظلال الزوايا + توهج الكشافات + تنعيم)، متوسطة، خفيفة
@@ -2462,14 +2462,14 @@ async function t3Quality(lv){
   if(Hh && Hh.plants) Hh.plants.forEach(o => o && (o.visible = lv !== "low"));
   // انعكاس الأرضية الحقيقي (نص الدقة) في العالية والمتوسطة
   if(Hh && lv !== "low" && !Hh.mirror){ try{ const { Reflector } = await import("three/addons/objects/Reflector.js"); const bx = Hh.box, cv = r.domElement;
-      const sh = { uniforms:{ color:{ value:null }, tDiffuse:{ value:null }, textureMatrix:{ value:null }, opacity:{ value:0.5 }, texel:{ value:new THREE.Vector2(1/1024, 1/1024) } },
+      const sh = { uniforms:{ color:{ value:null }, tDiffuse:{ value:null }, textureMatrix:{ value:null }, opacity:{ value:0.72 }, texel:{ value:new THREE.Vector2(1/1024, 1/1024) } },
         vertexShader:`uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix*vec4(position, 1.0); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
         fragmentShader:`uniform sampler2D tDiffuse; uniform float opacity; uniform vec2 texel; varying vec4 vUv; varying vec3 vW;
           void main(){ vec2 uv = vUv.xy/vUv.w; vec3 c = vec3(0.0); float t = 0.0;
             for(int i = -2; i <= 2; i++) for(int j = -2; j <= 2; j++){ float w = 1.0 - 0.15*float(abs(i) + abs(j)); c += texture2D(tDiffuse, uv + vec2(float(i), float(j))*texel*1.6).rgb*w; t += w; }
             c /= t; vec3 v = normalize(cameraPosition - vW); float fr = pow(1.0 - clamp(v.y, 0.0, 1.0), 2.5);
             float d = length(cameraPosition.xz - vW.xz), fade = clamp(1.0 - d/70.0, 0.25, 1.0);
-            gl_FragColor = vec4(c, opacity*(0.3 + 0.5*fr)*fade);
+            gl_FragColor = vec4(c, opacity*(0.55 + 0.4*fr)*fade);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }` };
@@ -2482,7 +2482,8 @@ async function t3Quality(lv){
   try{ const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { SMAAPass }] = await Promise.all(["postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/UnrealBloomPass.js", "postprocessing/OutputPass.js", "postprocessing/SMAAPass.js"].map(f => import("three/addons/" + f)));
     const cv = r.domElement, w = cv.width || 800, h = cv.height || 600, comp = new EffectComposer(r);
     comp.addPass(new RenderPass(T3.scene, T3.cam));
-    if(lv === "high"){ try{ const { GTAOPass } = await import("three/addons/postprocessing/GTAOPass.js"); const ao = new GTAOPass(T3.scene, T3.cam, w, h); ao.updateGtaoMaterial({ radius:0.6, distanceExponent:1, thickness:1, scale:1, samples:12 }); ao.blendIntensity = 1.2; comp.addPass(ao); T3.aoPass = ao; }catch(e){ console.error(e); } }
+    if(lv === "high"){ try{ const { GTAOPass } = await import("three/addons/postprocessing/GTAOPass.js"); const ao = new GTAOPass(T3.scene, T3.cam, w, h); ao.updateGtaoMaterial({ radius:0.5, distanceExponent:1, thickness:1, scale:1, samples:16 }); ao.updatePdMaterial({ lumaPhi:10, depthPhi:2, normalPhi:3, radius:8, rings:2, samples:16 }); ao.blendIntensity = 1.0; comp.addPass(ao); T3.aoPass = ao; }catch(e){ console.error(e); } }
+    if(lv === "high"){ try{ const { BokehPass } = await import("three/addons/postprocessing/BokehPass.js"); const bk = new BokehPass(T3.scene, T3.cam, { focus:7, aperture:0.00045, maxblur:0.0028 }); comp.addPass(bk); T3.bokeh = bk; }catch(e){ console.error(e); } }
     comp.addPass(new UnrealBloomPass(new THREE.Vector2(w/2, h/2), 0.26, 0.5, 0.95));
     comp.addPass(new OutputPass());
     comp.addPass(new SMAAPass(w, h));
@@ -2491,6 +2492,7 @@ async function t3Quality(lv){
 // في لف حوالين والزوايا الجاهزة: السقف بيتشال، والحيطان اللي الكاميرا وراها بتتشال
 function t3HallVis(cam){
   const Hh = T3.hall; if(!Hh) return; const walk = T3.mode === "walk";
+  if(T3.scene.fog){ T3.scene.fog.near = walk ? 22 : 70; T3.scene.fog.far = walk ? 120 : 260; }   // الضباب للبعيد في المشي بس
   Hh.roof.forEach(o => { if(o) o.visible = walk || cam.position.y < Hh.box.H - 0.5; }); if(Hh.mirror) Hh.mirror.visible = T3.qLevel !== "low" && (walk || cam.position.y < 30);
   Hh.walls.forEach(w => { const out = (cam.position.x - w.x)*w.nx + (cam.position.z - w.z)*w.nz < 0; w.o.visible = !out; (w.extra || []).forEach(o => { if(o) o.visible = !out && !(T3.qLevel === "low" && Hh.plants && Hh.plants.includes(o)); }); });
 }
@@ -2929,8 +2931,8 @@ function t3Item(id, o){
   sp.position.set(base.position.x, hmax + 1.1, base.position.z);
   const holder = new THREE.Group(); holder.add(base, sp);
   // خط رفيع نازل من اللوحة للجزء ونقطة صغيرة عنده
-  { const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.95, 0)]), ln = new THREE.Line(lg, T3.M.lead || (T3.M.lead = new THREE.LineBasicMaterial({ color:0x6fb6ff, transparent:true, opacity:0.9 })));
-    const dt = new THREE.Mesh(T3.geo.ball, T3.M.leadDot || (T3.M.leadDot = new THREE.MeshBasicMaterial({ color:0x6fb6ff }))); dt.scale.setScalar(0.035);
+  { const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.95, 0)]), ln = new THREE.Line(lg, T3.M.lead || (T3.M.lead = new THREE.LineBasicMaterial({ color:0x8cc8ff, transparent:true, opacity:0.95, fog:false, toneMapped:false })));
+    const dt = new THREE.Mesh(T3.geo.ball, T3.M.leadDot || (T3.M.leadDot = new THREE.MeshBasicMaterial({ color:0x8cc8ff, fog:false, toneMapped:false }))); dt.scale.setScalar(0.035); ln.layers.set(1); dt.layers.set(1);
     ln.position.set(base.position.x, hmax + 0.05, base.position.z); dt.position.copy(ln.position); holder.add(ln, dt); sp.userData.lead = [ln, dt]; }
   return holder;
 }
@@ -2952,7 +2954,7 @@ function t3LabelFit(cam){
   const H = T3.renderer.domElement.clientHeight || 600, f = 2*Math.tan(cam.fov*Math.PI/360), v = new T3.THREE.Vector3(), boxes = [];
   const items = L.map(sp => { const d = sp.position.distanceTo(cam.position); return { sp, d }; }).sort((a, b) => a.d - b.d);
   items.forEach(({ sp, d }) => {
-    const s0 = sp.userData.s0, px0 = s0.y/(d*f)*H, k = Math.min(26, Math.max(14, px0))/px0;   // بين 14 و26 بكسل
+    const s0 = sp.userData.s0, px0 = s0.y/(d*f)*H, k = Math.min(40, Math.max(17, px0*1.25))/px0;   // بين 17 و40 بكسل، الأقرب أكبر
     sp.scale.set(s0.x*k, s0.y*k, 1);
     v.copy(sp.position).project(cam);
     if(v.z > 1 || d > 60){ sp.visible = false; (sp.userData.lead || []).forEach(o => o.visible = false); return; }
@@ -2978,13 +2980,13 @@ function t3Label(txt, round, icon){
     g.font = "bold 44px Segoe UI, Tahoma, Arial"; const ic = icon ? 62 : 0, w = Math.min(1000, g.measureText(txt).width + 48 + ic);
     c.width = w + 8; c.height = 84; g.font = "bold 44px Segoe UI, Tahoma, Arial";
     const rr = (x, y, ww, hh, r0) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, ww, hh, r0) : g.rect(x, y, ww, hh); };
-    g.shadowColor = "rgba(90,170,255,.55)"; g.shadowBlur = 8; rr(4, 4, w, 74, 20); g.fillStyle = "rgba(12,28,70,.94)"; g.fill(); g.shadowBlur = 0;
-    g.lineWidth = 3; g.strokeStyle = "rgba(120,190,255,.85)"; g.stroke();
+    g.shadowColor = "rgba(90,170,255,.6)"; g.shadowBlur = 8; rr(4, 4, w, 74, 20); g.fillStyle = "#0b2256"; g.fill(); g.shadowBlur = 0;
+    g.lineWidth = 3.5; g.strokeStyle = "#8cc8ff"; g.stroke();
     if(icon) t3Icon(g, icon, w - 30, 41, 17);
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(txt, 4 + (w - ic)/2, 43);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false })); sp.renderOrder = 10;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false, depthWrite:false, fog:false, toneMapped:false })); sp.renderOrder = 10; sp.layers.set(1);
   sp.scale.set(round ? 0.34 : c.width/c.height*0.24, round ? 0.34 : 0.24, 1); return sp;
 }
 
@@ -3943,6 +3945,9 @@ function t3Frame(now){
   { const F = T3.fps || (T3.fps = { n:0, t:now, low:0 }); F.n++; if(now - F.t > 3000){ const fps = F.n*1000/(now - F.t); T3.fpsNow = fps; F.n = 0; F.t = now;
       if(!window.T3NOLITE && fps < 20 && T3.qLevel !== "low" && ++F.low >= 2){ F.low = 0; t3Quality(T3.qLevel === "high" ? "mid" : "low"); } else if(fps >= 20) F.low = 0; } }
   if(T3.post) T3.post.render(); else T3.renderer.render(T3.scene, cam);
+  // الأسامي في الآخر خالص: فوق كل المؤثرات، واضحة وبكامل نورها
+  { const r = T3.renderer, sc = T3.scene, bg = sc.background, fg = sc.fog, ac = r.autoClear; sc.background = null; sc.fog = null; r.autoClear = false; cam.layers.set(1);
+    r.render(sc, cam); cam.layers.set(0); r.autoClear = ac; sc.background = bg; sc.fog = fg; }
 }
 </script>
 </body>
