@@ -390,6 +390,25 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .t3-leg span{display:flex;align-items:center;gap:6px}
 .t3-leg i{width:11px;height:11px;border-radius:50%;flex:none}
 @media (max-width:860px){.t3-rel{width:150px;bottom:114px;right:10px;font-size:11px}}
+/* الموبايل: الجويستيك تحت شمال، النط تحت يمين، والخريطة والبوصلة فوق بعيد عن الصباع */
+.t3-touch .t3-bar{top:8px;left:8px;right:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
+.t3-touch .t3-bar::-webkit-scrollbar{display:none}
+.t3-touch .t3-bar .chipbtn{padding:7px 11px;font-size:13px;white-space:nowrap;flex:none}
+.t3-touch #t3Comp{top:56px;left:8px;bottom:auto;width:46px;height:46px}
+.t3-touch #t3Comp b{font-size:10px;top:1px}
+.t3-touch #t3Comp i::after{border-left-width:6px;border-right-width:6px;border-bottom-width:15px}
+.t3-touch #t3Map{top:56px;right:8px;bottom:auto;width:124px;height:78px}
+.t3-touch .t3-rel{top:142px;right:8px;bottom:auto;width:124px;max-height:45%;font-size:11px;padding:6px 8px}
+.t3-touch .t3-rel-hd b{cursor:pointer}
+.t3-touch .t3-rel-hd b::after{content:' ▾'}
+.t3-touch .t3-rel.open .t3-rel-hd b::after{content:' ▴'}
+.t3-touch .t3-rel:not(.open) > :not(.t3-rel-hd),.t3-touch .t3-rel:not(.open) .t3-rel-hd label{display:none}
+.t3-touch #t3Joy{left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:112px;height:112px}
+.t3-touch #t3Joy i{left:31px;top:31px}
+.t3-touch #t3Jump{right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:74px;height:74px}
+/* مكان الزراير الجاية (شيل، وطي، العدة، الموتوسيكل): عمود فوق زرار النط */
+.t3-touch #t3Acts{position:absolute;right:20px;bottom:calc(104px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;z-index:3}
+@media (max-height:500px){.t3-touch #t3Joy{width:96px;height:96px}.t3-touch #t3Joy i{left:23px;top:23px}.t3-touch #t3Map{width:108px;height:60px}.t3-touch .t3-rel{top:56px;right:124px;width:108px;max-height:70%}.t3-touch #t3Jump{width:66px;height:66px}.t3-touch #t3Acts{flex-direction:row;right:96px;bottom:calc(22px + env(safe-area-inset-bottom,0px))}}
 .t3-msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;padding:14px 18px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);text-align:center;max-width:calc(100% - 40px)}
 .t3-card{position:absolute;z-index:4;right:12px;top:12px;width:min(320px,calc(100% - 24px));padding:14px;border-radius:16px;background:rgba(10,15,46,.96);border:1px solid var(--glass-line);box-shadow:0 20px 50px -20px #000}
 .t3-card .lp-dims{margin-top:10px}
@@ -3214,6 +3233,7 @@ function t3Controls(){
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left)/r.width*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1), T3.cam);
     const h = ray.intersectObject(T3.world, true).find(x => x.object.visible !== false && x.object.isMesh && x.object.material && x.object.material.visible !== false);
     if(h){ T3.T.cx = h.point.x; T3.T.cz = h.point.z; T3.T.ty = Math.max(0, h.point.y); } });
+  { const hb = document.querySelector("#t3Rel .t3-rel-hd b"); if(hb) hb.onclick = () => document.getElementById("t3Rel").classList.toggle("open"); }
   document.getElementById("t3Empty").onchange = e => { T3.showEmpty = e.target.checked; t3RelRefresh(); };
   document.getElementById("t3Size").oninput = e => { T3.relSize = +e.target.value; (T3.glows || []).forEach(o => o.g.scale.setScalar(T3.relSize)); };
   const setMode = m => { T3.mode = m; document.getElementById("pg-3d").classList.toggle("t3-top", m === "top"); document.getElementById("t3Walk").classList.toggle("on", m === "walk"); document.getElementById("t3Top").classList.toggle("on", m === "top"); if(m === "top"){ const y = T3.P.yaw; T3.T.cx = T3.P.x - Math.sin(y)*6; T3.T.cz = T3.P.z - Math.cos(y)*6; T3.T.dist = 12; T3.T.az = y; T3.T.el = 0.55; T3.T.ty = 0.7; } };
