@@ -1326,7 +1326,7 @@ function box(id){
 }
 function overlaps(a, b){
   // ماكينة المياه والشنبر فوق السير، والغرفة حوالين خط الاختبار: مش تداخل غلط
-  if(typeof t3LookOf === "function" && [a, b].some(i => ["room", "strap", "water"].includes(t3LookOf(i)))) return false;
+  if(typeof t3LookOf === "function" && [a, b].some(i => ["room", "strap", "water", "ramp"].includes(t3LookOf(i)))) return false;
   const A = corners(a), B = corners(b);
   for(const P of [A, B]) for(let i = 0; i < 2; i++){
     const ex = P[i+1].x - P[i].x, ey = P[i+1].y - P[i].y, L = Math.hypot(ex, ey) || 1, nx = -ey/L, ny = ex/L;
@@ -1396,7 +1396,7 @@ function renderLayout(){
   if(!LY.built) return;
   setTimeout(distDraw, 0);
   $("#lyEmpty").hidden = LAYOUT.size > 0;
-  const ids = [...LAYOUT.keys()];
+  const ids = [...LAYOUT.keys()].sort((a, b) => (t3LookOf(a) === "ramp") - (t3LookOf(b) === "ramp"));   // الرامب فوق الخط عشان يتختار
   const sel = LY.gb.selectAll("g.blk").data(ids, d => d);
   sel.exit().remove();
   const en = sel.enter().append("g").attr("class","blk");
@@ -2085,6 +2085,7 @@ const T3_PART_STYLE = { edb50a6f:"transfer" };   // سير التغليف 5: ا�
 // شكل الماكينات والحاجات اللي مش سيور، من اسمها (الغرفة والمحولات والشنبر أقسام من غير كود في الشيت)
 function t3LookOf(id){
   const n = ((lyPart(id) || {}).n || (LAYOUT.get(id) || {}).n || "").trim();
+  if(/رامب|جراي/.test(n)) return "ramp";
   if(/نقط[ةه] تغذي[ةه]|ترابيز[ةه].*(التوب كفر|QC|فحص)/.test(n)) return "feed";
   if(/غرفة|غرفه/.test(n)) return "room";
   if(/محول|وحدة كهرباء|وحده كهرباء/.test(n)) return "trafo";
@@ -2284,6 +2285,16 @@ function t3LookItem(base, look, L, Wd, hh, id){
     [-1, 1].forEach(i => { const o = new THREE.Mesh(T3.geo.beam, TR); o.scale.set(0.07, 0.04, Wd); o.position.set(i*(L/2 - 0.03), hh - 0.02, 0); base.add(o); });
     return hh;
   }
+  if(look === "ramp"){
+    // بكر 1 سم كل 2 سم بعرض الجزء، وجنبين رفاع. الارتفاع من ارتفاع البداية (طرف النقطة السماوي) للنهاية
+    const o = LAYOUT.get(id) || {}, z0 = (o.z || 0)/100, z1 = (o.z2 == null ? o.z || 0 : o.z2)/100, ang = Math.atan2(z1 - z0, L), cl = Math.hypot(L, z1 - z0);
+    const sm = T3.lookM.rampS || (T3.lookM.rampS = new THREE.MeshStandardMaterial({ color:0xc9ced2, roughness:.25, metalness:.85 }));
+    const n = Math.max(2, Math.round(L/0.02)), rl = new THREE.InstancedMesh(T3.geo.roller, sm, n), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), vv = new THREE.Vector3(), ss = new THREE.Vector3(0.005, Wd, 0.005);
+    for(let i = 0; i < n; i++){ const u = (i + 0.5)*L/n; rl.setMatrixAt(i, m4.compose(vv.set(-L/2 + u, z0 + (z1 - z0)*u/L - 0.005, 0), qq, ss)); }
+    rl.castShadow = true; base.add(rl);
+    [-1, 1].forEach(sg => { const r = new THREE.Mesh(T3.geo.beam, sm); r.scale.set(cl, 0.03, 0.012); r.position.set(0, (z0 + z1)/2 - 0.012, sg*(Wd/2 + 0.006)); r.rotation.z = ang; r.castShadow = true; base.add(r); });
+    return Math.max(z0, z1) + 0.02;
+  }
   if(look === "feed"){
     // ترابيزة التوب كفر (فحص QC): ترابيزة عادية سطحها رمادي على رجول رفيعة غامقة، وعليها طبقة فوم أبيض ناعم عشان التوب كفر ميتخدش
     const DK = T3.lookM.feedD || (T3.lookM.feedD = new THREE.MeshStandardMaterial({ color:0x2b2f33, roughness:.5, metalness:.5 }));
@@ -2415,7 +2426,7 @@ function t3Item(id, o){
   const base = new THREE.Group(), top = new THREE.Group(); base.add(top);
   const p = lyPart(id), style = t3StyleOf(id);
   const h0 = (o.z || 0) / 100, h1 = (o.z2 == null ? o.z || 0 : o.z2) / 100, hh = (o.h || 0) / 100;
-  const isConv = (h0 > 0 || h1 > 0) && t3LookOf(id) !== "sockets";   // خطوط الاختبار خطوط فيش، مش سيور
+  const isConv = (h0 > 0 || h1 > 0) && !["sockets", "ramp"].includes(t3LookOf(id));   // خطوط الاختبار خطوط فيش، مش سيور
   const mats = (list, geo, m) => { if(!list.length) return null; const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mt, i) => im.setMatrixAt(i, mt)); im.castShadow = im.receiveShadow = true; return im; };
   const q = new THREE.Quaternion(), qr = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), v = new THREE.Vector3(), sv = new THREE.Vector3();
   const box = (x, y, z, a, b, c) => new THREE.Matrix4().compose(v.set(x, y, z), q, sv.set(a, b, c));
@@ -2543,7 +2554,7 @@ function t3Item(id, o){
       const im = mats(boxes, G.beam, M.gear); if(im) top.add(im);
     }
     hmax = Math.max(h0, h1) + 0.15;
-  } else if(t3LookOf(id) && (hh > 0 || t3LookOf(id) === "sockets")){
+  } else if(t3LookOf(id) && (hh > 0 || ["sockets", "ramp"].includes(t3LookOf(id)))){
     hmax = t3LookItem(base, t3LookOf(id), L, Wd, hh || 2.1, id);
   } else if(hh > 0){
     const b = new THREE.Mesh(new THREE.BoxGeometry(L, hh, Wd), M.boxm); b.position.y = hh/2; b.castShadow = b.receiveShadow = true; base.add(b);
@@ -2554,13 +2565,6 @@ function t3Item(id, o){
     hmax = 0.3;
   }
   const hit = new THREE.Mesh(new THREE.BoxGeometry(L, hmax, Wd + 0.4), M.hit); hit.position.y = hmax/2; hit.userData.id = id; base.add(hit); T3.hits.push(hit);
-  if(T3.ramp && T3.ramp.id === id){ const R = T3.ramp, n = Math.round(R.len/0.02), x0 = R.end, sm = T3.lookM && T3.lookM.rampS || ((T3.lookM = T3.lookM || {}).rampS = new THREE.MeshStandardMaterial({ color:0xc9ced2, roughness:.25, metalness:.85 }));
-    const yAt = u => R.y0 + (R.y1 - R.y0)*(u/R.len), ang = Math.atan2(R.y0 - R.y1, R.len), cl = Math.hypot(R.len, R.y0 - R.y1);
-    const rl = new THREE.InstancedMesh(G.roller, sm, n), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), vv = new THREE.Vector3(), ss = new THREE.Vector3(0.005, 0.5, 0.005);
-    for(let i = 0; i < n; i++){ const u = (i + 0.5)*R.len/n; rl.setMatrixAt(i, m4.compose(vv.set(x0 + R.dir*u, yAt(u) - 0.005, 0), qq, ss)); }
-    rl.castShadow = true; base.add(rl);
-    [-1, 1].forEach(sg => { const r = new THREE.Mesh(G.beam, sm); r.scale.set(cl, 0.03, 0.012); r.position.set(x0 + R.dir*R.len/2, (R.y0 + R.y1)/2 - 0.012, sg*0.256); r.rotation.z = R.dir*ang; r.castShadow = true; base.add(r); });
-  }
   base.position.set((o.x + o.l/2)/100, 0, (o.y + o.w/2)/100);
   base.rotation.y = -(o.r || 0) * Math.PI/180;
   base.updateMatrixWorld(true);
@@ -2692,16 +2696,9 @@ function t3Seg(id){
   return { id, o, cx:(o.x + o.l/2)/100, cz:(o.y + o.w/2)/100, ux:Math.cos(r), uz:Math.sin(r), L,
     h0:(o.z || 0)/100, h1:(o.z2 == null ? o.z || 0 : o.z2)/100 };
 }
-// الجرايات المايلة في أول الخط الرئيسي: بكر رفيع 1 سم، 50 سم طول و50 سم عرض، من ارتفاع السير اللي قبله لارتفاع الخط
-function t3Ramp(){
-  const mid = [...LAYOUT.keys()].find(k => ((lyPart(k) || {}).n || "").trim() === "الخط الرئيسي"); if(!mid) return null;
-  const S = t3Seg(mid), fl = beltFlow(mid) || -1, te = fl > 0 ? -S.L/2 : S.L/2, E = t3Pt(S, te); let best = null;
-  LAYOUT.forEach((o, k) => { if(k === mid || !((o.z || 0) > 0 || (o.z2 || 0) > 0)) return; const Q = t3Seg(k);
-    [-Q.L/2, Q.L/2].forEach(t => { const p = t3Pt(Q, t), d = Math.hypot(p.x - E.x, p.z - E.z); if(d < 0.3 && (!best || d < best.d)) best = { d, y:p.y }; }); });
-  if(!best || Math.abs(best.y - E.y) < 0.02) return null;
-  return { id:mid, len:Math.min(0.5, S.L/2), y0:best.y, y1:E.y, end:te, dir:-Math.sign(te) };
-}
-// الحواجز الجانبية (الدلايل) على السير: من اختيار أيمن لو متسجل، وإلا الافتراضي: الخط الرئيسي وسيور التوب كفر من غير، والباقي بيها
+// الجرايات المايلة (رامب): جزء لوحده في الـ Layout، بكر رفيع 1 سم بين جنبين، ميلها من ارتفاع البداية للنهاية. الكابينة بتنزل عليها
+function t3Ramp(){ const k = [...LAYOUT.keys()].find(i => t3LookOf(i) === "ramp"); return k ? t3Seg(k) : null; }
+// الحواجز الجانبية (الدلايل) على السير: من اختيار أيمن لو متسجل، وإلا الافتراضي: مفيش على الخط الرئيسي وسيور التوب كفر
 function t3Guides(id){
   const o = LAYOUT.get(id) || {}; if(o.gd === "فيه") return true; if(o.gd === "مفيش") return false;
   return !/^الخط الرئيسي|التوب كفر/.test(((lyPart(id) || {}).n || "").trim());
@@ -2709,7 +2706,7 @@ function t3Guides(id){
 function t3Proj(S, x, z){ return Math.max(-S.L/2, Math.min(S.L/2, (x - S.cx)*S.ux + (z - S.cz)*S.uz)); }
 function t3Pt(S, t){ const f = (t + S.L/2)/S.L; return { x:S.cx + S.ux*t, z:S.cz + S.uz*t, y:S.h0 + (S.h1 - S.h0)*f }; }
 function t3Paths(){
-  const conv = new Set([...LAYOUT.keys()].filter(id => { const o = LAYOUT.get(id); return (o.z || 0) > 0 || (o.z2 || 0) > 0; }));
+  const conv = new Set([...LAYOUT.keys()].filter(id => { const o = LAYOUT.get(id); return ((o.z || 0) > 0 || (o.z2 || 0) > 0) && t3LookOf(id) !== "ramp"; }));
   const out = new Map(), und = new Map(), inc = new Map();
   const add = (m, a, b) => (m.get(a) || m.set(a, []).get(a)).push(b);
   RELS.forEach(r => {
@@ -2751,7 +2748,8 @@ function t3At(P, s){
   let y = g.a.y + (g.b.y - g.a.y)*f;
   if(g.link && T3F.under){ let best = null; T3F.under.forEach(S => { const t = (x - S.cx)*S.ux + (z - S.cz)*S.uz, n = -(x - S.cx)*S.uz + (z - S.cz)*S.ux; if(Math.abs(t) <= S.L/2 && Math.abs(n) <= S.o.w/200){ const h = S.h0 + (S.h1 - S.h0)*(t + S.L/2)/S.L; if(best == null || h > best) best = h; } }); if(best != null) y = best; }
   let pitch = g.len > 0 ? Math.atan2(g.b.y - g.a.y, g.len) : 0;
-  const R = T3.ramp; if(R && g.id === R.id && !g.link){ const u = f*g.len; if(u < R.len){ y = R.y0 + (g.a.y - R.y0)*(u/R.len); pitch = Math.atan2(g.a.y - R.y0, R.len); } }
+  const R = T3.ramp; if(R && g.len > 0){ const t = (x - R.cx)*R.ux + (z - R.cz)*R.uz, n = -(x - R.cx)*R.uz + (z - R.cz)*R.ux;
+    if(Math.abs(t) <= R.L/2 && Math.abs(n) <= R.o.w/200){ const sl = (R.h1 - R.h0)/R.L; y = R.h0 + sl*(t + R.L/2); pitch = Math.atan(sl*((g.b.x - g.a.x)*R.ux + (g.b.z - g.a.z)*R.uz)/g.len); } }
   return { x, z, y, yaw:Math.atan2(-(g.b.z - g.a.z), g.b.x - g.a.x), pitch, id:g.id };
 }
 function t3Models(){
@@ -2868,7 +2866,7 @@ function t3FlowBuild(){
   const paths = t3Paths().filter(p => p.segs.length);
   // اتجاه المنتج على كل سير (+1 مع محوره، -1 عكسه)
   T3F.dir = new Map(); paths.forEach(p => p.segs.forEach(g => { if(g.link) return; const S = t3Seg(g.id), m = (g.b.x - g.a.x)*S.ux + (g.b.z - g.a.z)*S.uz; if(Math.abs(m) > 1e-4 && !T3F.dir.has(g.id)) T3F.dir.set(g.id, Math.sign(m)); }));
-  T3F.under = [...LAYOUT.keys()].filter(id => { const o = LAYOUT.get(id); return (o.z || 0) > 0 || (o.z2 || 0) > 0; }).map(t3Seg);
+  T3F.under = [...LAYOUT.keys()].filter(id => { const o = LAYOUT.get(id); return ((o.z || 0) > 0 || (o.z2 || 0) > 0) && t3LookOf(id) !== "ramp"; }).map(t3Seg);
   if(!paths.length) return;
   const mk = t3Models();
   // مكان التجميع: أول سير مشترك بين مسار الحلة ومسار الكابينة
