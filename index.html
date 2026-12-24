@@ -2801,19 +2801,26 @@ function t3Models(){
           blk:S({ color:0x121417, roughness:.45 }), ico:S({ color:0xd9e2ea, emissive:0x9fb6cc, emissiveIntensity:.5 }), backM:S({ color:0x4a4f55, roughness:.4, metalness:.6 }),
           g:{ front:fr, side:B(0.012, Hh - 0.04, W), deck:B(W, 0.03, W), back:B(W - 0.02, Hh - 0.06, 0.01), bot:B(W - 0.02, 0.02, W - 0.02), foot:B(0.05, 0.04, 0.05), band:B(W, 0.05, 0.07),
             lid:B(W - 0.01, 0.02, W - 0.1), win:B(0.3, 0.004, 0.24), gl:B(0.035, 0.004, W - 0.14), strip:B(W, 0.05, 0.05), line:B(W, 0.006, 0.004), ico:B(0.012, 0.008, 0.003),
-            knob:new THREE.CylinderGeometry(0.016, 0.016, 0.012, 14) } }; })());
+            knob:new THREE.CylinderGeometry(0.016, 0.016, 0.012, 14),
+            hous:new RoundedBoxGeometry3(W, 0.1, W, 0.014), door:B(W - 0.05, 0.012, W - 0.17), dwin:B(0.3, 0.004, 0.22), dgl:B(0.03, 0.003, W - 0.22),
+            rib:B(W - 0.02, 0.035, 0.06), pan:B(W - 0.04, 0.014, 0.075), mark:B(0.012, 0.002, 0.008), knobT:new THREE.CylinderGeometry(0.018, 0.018, 0.014, 16) },
+          hous:S({ color:0x2b3036, roughness:.3, metalness:.55 }), dwin:S({ color:0x6c767f, roughness:.05, metalness:.3, transparent:true, opacity:.8 }) }; })());
       const G = R.g, m = new THREE.Group(), add = (g, mt, x, y, z, sh) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); if(sh) o.castShadow = true; m.add(o); return o; };
       const yb = 0.04 + (Hh - 0.04)/2;
+      T3F.topOn = T3F.topOn || ((m, y) => {
+        // التوب كفر زي صورة الغسالة: جسم غامق سمكه 10 سم وحروفه مدورة، باب إزاز أسود لامع فيه شباك أفتح، حرف مرفوع ورا، ولوحة كنترول سودا قدام بعلامات وزرار، وتحتها خط معدن رفيع
+        const R = T3F.wmR, G = R.g, a = (g, mt, x, yy, z) => { const o = new THREE.Mesh(g, mt); o.position.set(x, yy, z); o.castShadow = true; m.add(o); return o; };
+        a(G.hous, R.hous, 0, y + 0.05, 0);
+        a(G.door, R.glass, 0, y + 0.106, 0.035); a(G.dwin, R.dwin, 0.02, y + 0.113, 0.035); a(G.dgl, R.shine, -(W/2 - 0.06), y + 0.113, 0.035);
+        a(G.rib, R.blk, 0, y + 0.1175, W/2 - 0.04);
+        a(G.pan, R.blk, 0, y + 0.107, -W/2 + 0.05);
+        for(let i = 0; i < 9; i++) a(G.mark, R.ico, 0.2 - i*0.035 - (i > 5 ? 0.04 : 0), y + 0.115, -W/2 + 0.05);
+        a(G.knobT, R.shine, -0.12, y + 0.12, -W/2 + 0.05);
+        a(G.line, R.shine, 0, y + 0.082, -W/2 - 0.001);
+      });
       add(G.front, R.st, 0, yb, -W/2 + 0.006, 1); [-1, 1].forEach(sg => add(G.side, R.st, sg*(W/2 - 0.006), yb, 0, 1));
       add(G.bot, R.blk, 0, 0.05, 0);
-      if(opt.top !== false){ add(G.deck, R.st, 0, Hh + 0.015, 0, 1);
-      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => add(G.foot, R.blk, i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06)));
-      add(G.band, R.blk, 0, Hh + 0.055, W/2 - 0.035);
-      const lid = new THREE.Group(); lid.position.set(0, Hh + 0.045, 0.02); lid.rotation.x = -0.06; m.add(lid);
-      [[G.lid, R.glass, 0, 0, 0], [G.win, R.win, 0.02, 0.011, 0], [G.gl, R.shine, -(W/2 - 0.05), 0.011, 0]].forEach(([g, mt, x, y, z]) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); lid.add(o); });
-      add(G.strip, R.blk, 0, Hh + 0.04, -W/2 + 0.025); add(G.line, R.shine, 0, Hh + 0.01, -W/2 - 0.001);
-      for(let i = 0; i < 9; i++) add(G.ico, R.ico, 0.2 - i*0.04 - (i > 5 ? 0.04 : 0), Hh + 0.045, -W/2 - 0.001);
-      const kn = add(G.knob, R.shine, -0.07, Hh + 0.043, -W/2 - 0.003); kn.rotation.x = Math.PI/2; }
+      if(opt.top !== false){ [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => add(G.foot, R.blk, i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06))); T3F.topOn(m, Hh); }
       // الحلة جوه (باينة من الضهر المفتوح) وصاج الضهر
       const tub = opt.tub === false ? null : make.tub(); if(tub){ tub.position.set(0, 0.12, 0); tub.scale.setScalar(0.95); m.add(tub); }
       const back = add(G.back, R.backM, 0, yb, W/2 - 0.005, 1);
@@ -2821,12 +2828,8 @@ function t3Models(){
       m.userData.back(false);
       return m; },
     // التوب كفر لوحده (من غير الباب الإزاز): ماشي على السيرين الخضر للترابيزة. أصله تحت التوب كفر نفسه
-    cover: () => { if(!T3F.wmR) make.wm(); const R = T3F.wmR, G = R.g, W = 0.56, m = new THREE.Group(), add = (g, mt, x, y, z) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); o.castShadow = true; m.add(o); return o; };
-      // إطار حوالين فتحة كبيرة (مكان الباب الإزاز اللي الهدوم بتدخل منه)، مش لوح مقفول
-      const fr = T3F.cvG || (T3F.cvG = { s:new THREE.BoxGeometry(0.08, 0.03, W), e:new THREE.BoxGeometry(W - 0.16, 0.03, 0.09) });
-      [-1, 1].forEach(sg => { add(fr.s, R.st, sg*(W/2 - 0.04), 0.015, 0); add(fr.e, R.st, 0, 0.015, sg*(W/2 - 0.045)); }); add(G.band, R.blk, 0, 0.055, W/2 - 0.035); add(G.strip, R.blk, 0, 0.04, -W/2 + 0.025); add(G.line, R.shine, 0, 0.01, -W/2 - 0.001);
-      for(let i = 0; i < 9; i++) add(G.ico, R.ico, 0.2 - i*0.04 - (i > 5 ? 0.04 : 0), 0.045, -W/2 - 0.001);
-      const kn = add(G.knob, R.shine, -0.07, 0.043, -W/2 - 0.003); kn.rotation.x = Math.PI/2; return m; },
+    // التوب كفر لوحده: نفس أعلى الغسالة بالظبط (بالباب)، ماشي على السيرين الخضر للترابيزة وبعدين يتركب على الكابينة. أصله تحت التوب كفر نفسه
+    cover: () => { if(!T3F.wmR) make.wm(); const m = new THREE.Group(); T3F.topOn(m, 0); return m; },
     box: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.98, 0.62), [side, side, kraft, kraft, side, side]); b.position.y = 0.49; b.castShadow = true; m.add(b); return m; },
   };
   return T3F.models = make;
