@@ -3231,9 +3231,9 @@ async function t3WorkerGL(W){
     put(0.095, sy + 0.1, 2, -1, 0.12, 0.03, logo(256, 64, 50));
     put(0, sy + 0.02, -2, 1, 0.3, 0.075, logo(512, 128, 92));
     // قميص فاتح باين عند فتحة الياقة
-    { ray.set(new THREE.Vector3(0, sy + 0.2, 2), new THREE.Vector3(0, 0, -1)); const h = ray.intersectObjects(body, false)[0];
-      if(h && sp){ const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute([-0.07, 0.06, 0, 0.07, 0.06, 0, 0, -0.13, 0], 3)); tg.computeVertexNormals();
-        const sh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ color:0xe4ebf3, roughness:0.75, polygonOffset:true, polygonOffsetFactor:-2 })); sh.position.copy(h.point).add(new THREE.Vector3(0, -0.01, 0.006)); m.add(sh); sh.updateMatrixWorld(true); sp.attach(sh); } }
+    { const nk = m.getObjectByName("Neck"), ny = nk ? new THREE.Vector3().setFromMatrixPosition(nk.matrixWorld).y - 0.075 : sy + 0.3; ray.set(new THREE.Vector3(0, ny, 2), new THREE.Vector3(0, 0, -1)); const h = ray.intersectObjects(body, false)[0];
+      if(h && sp){ const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute([-0.045, 0.03, 0, 0, -0.07, 0, 0.045, 0.03, 0], 3)); tg.computeVertexNormals();
+        const sh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ color:0xc9d3df, roughness:0.75, polygonOffset:true, polygonOffsetFactor:-2 })); sh.position.copy(h.point).add(new THREE.Vector3(0, -0.01, 0.006)); m.add(sh); sh.updateMatrixWorld(true); sp.attach(sh); } }
     // شريط رمادي فاتح حوالين كل دراع فوق
     { const bm = new THREE.MeshStandardMaterial({ color:0xc9ced6, roughness:0.5 });
       ["LeftArm", "RightArm"].forEach(n => { const a = m.getObjectByName(n); if(!a) return; const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), bm);
@@ -4277,7 +4277,7 @@ async function t3CrewBake(){
     const pix = new Map(), col = (mat, u, v) => { const c = new THREE.Color(1, 1, 1); if(mat.color) c.copy(mat.color); const t = mat.map; if(t && t.image){ let P = pix.get(t);
         if(!P){ const im = t.image, cv = document.createElement("canvas"); cv.width = Math.min(256, im.width || 256); cv.height = Math.min(256, im.height || 256); const x = cv.getContext("2d", { willReadFrequently:true }); x.drawImage(im, 0, 0, cv.width, cv.height); P = { d:x.getImageData(0, 0, cv.width, cv.height).data, w:cv.width, h:cv.height }; pix.set(t, P); }
         u = ((u % 1) + 1) % 1; v = ((v % 1) + 1) % 1; const px = Math.min(P.w - 1, u*P.w | 0), py = Math.min(P.h - 1, (t.flipY ? 1 - v : v)*P.h | 0), k = (py*P.w + px)*4;
-        c.multiply(new THREE.Color().setRGB(P.d[k]/255, P.d[k + 1]/255, P.d[k + 2]/255, THREE.SRGBColorSpace)); } return c; };
+        c.multiply(new THREE.Color().setRGB(P.d[k]/255, P.d[k + 1]/255, P.d[k + 2]/255, THREE.SRGBColorSpace)); c.a = P.d[k + 3]/255; } else c.a = 1; return c; };
     const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
     const aimB = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
       const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); b.quaternion.copy(pq.multiply(q.multiply(wq))); b.updateMatrixWorld(true); };
@@ -4289,9 +4289,10 @@ async function t3CrewBake(){
         const S0 = new THREE.Vector3().setFromMatrixPosition(s0), E0 = new THREE.Vector3().setFromMatrixPosition(e0), H0 = new THREE.Vector3().setFromMatrixPosition(h0);
         aimB(B[sd + "Arm"], B[sd + "ForeArm"], E0.clone().sub(S0)); aimB(B[sd + "ForeArm"], B[sd + "Hand"], H0.clone().sub(E0)); });
       m.updateMatrixWorld(true); const pos = [], cl = [], idx = []; let base = 0; const v = new THREE.Vector3();
-      sk.forEach(o => { const G = o.geometry, pa = G.attributes.position, ua = G.attributes.uv, mats = Array.isArray(o.material) ? o.material : [o.material]; if(o.isSkinnedMesh) o.skeleton.update();
-        for(let i = 0; i < pa.count; i++){ v.fromBufferAttribute(pa, i); if(o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); const c = col(mats[0], ua ? ua.getX(i) : 0, ua ? ua.getY(i) : 0); cl.push(c.r, c.g, c.b); }
-        if(G.index) for(let i = 0; i < G.index.count; i++) idx.push(base + G.index.getX(i)); else for(let i = 0; i < pa.count; i++) idx.push(base + i); base += pa.count; });
+      sk.forEach(o => { const G = o.geometry, pa = G.attributes.position, ua = G.attributes.uv, mats = Array.isArray(o.material) ? o.material : [o.material], cut = mats[0].transparent || mats[0].alphaTest > 0, al = []; if(o.isSkinnedMesh) o.skeleton.update();
+        for(let i = 0; i < pa.count; i++){ v.fromBufferAttribute(pa, i); if(o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); const c = col(mats[0], ua ? ua.getX(i) : 0, ua ? ua.getY(i) : 0); cl.push(c.r, c.g, c.b); al.push(c.a); }
+        const ix = G.index ? [...Array(G.index.count)].map((_, i) => G.index.getX(i)) : [...Array(pa.count).keys()];
+        for(let i = 0; i + 2 < ix.length; i += 3){ const a = ix[i], b = ix[i + 1], c = ix[i + 2]; if(cut && (al[a] + al[b] + al[c])/3 < 0.55) continue; idx.push(base + a, base + b, base + c); } base += pa.count; });
       const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3)); geo.setIndex(idx); geo.computeVertexNormals();
       return { geo, hand:B.RightHand ? wp(B.RightHand) : new THREE.Vector3(0, 1, 0.3) }; };
     const mat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.6 }), kinds = [...new Set(K.spots.map(p => p.kind))], bk = { k:{}, hand:{} };
