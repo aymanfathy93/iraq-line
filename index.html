@@ -2005,7 +2005,7 @@ const T3_PART_STYLE = { edb50a6f:"transfer" };   // سير التغليف 5: ا�
 // شكل الماكينات والحاجات اللي مش سيور، من اسمها (الغرفة والمحولات والشنبر أقسام من غير كود في الشيت)
 function t3LookOf(id){
   const n = ((lyPart(id) || {}).n || (LAYOUT.get(id) || {}).n || "").trim();
-  if(/نقط[ةه] تغذي[ةه]/.test(n)) return "feed";
+  if(/نقط[ةه] تغذي[ةه]|ترابيز[ةه].*(التوب كفر|QC|فحص)/.test(n)) return "feed";
   if(/غرفة|غرفه/.test(n)) return "room";
   if(/محول|وحدة كهرباء|وحده كهرباء/.test(n)) return "trafo";
   if(/شنبر|شمبر/.test(n)) return "strap";
@@ -2159,6 +2159,12 @@ function t3ReturnPipe(W){
     const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 10), m); c.position.copy(p).add(q).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize()); W.add(c); }
   const k = new THREE.Mesh(new THREE.SphereGeometry(r*1.15, 10, 8), m); k.position.copy(pts[1]); W.add(k);
 }
+function RoundedBoxGeometry3(w, h, d, r){
+  const THREE = T3.THREE, sh = new THREE.Shape(), x = w/2 - r, z = d/2 - r;
+  sh.moveTo(-x, -d/2); sh.lineTo(x, -d/2); sh.quadraticCurveTo(w/2, -d/2, w/2, -z); sh.lineTo(w/2, z); sh.quadraticCurveTo(w/2, d/2, x, d/2);
+  sh.lineTo(-x, d/2); sh.quadraticCurveTo(-w/2, d/2, -w/2, z); sh.lineTo(-w/2, -z); sh.quadraticCurveTo(-w/2, -d/2, -x, -d/2);
+  const g = new THREE.ExtrudeGeometry(sh, { depth:h, bevelEnabled:false, curveSegments:3 }); g.rotateX(Math.PI/2); g.translate(0, h/2, 0); return g;
+}
 function t3LookItem(base, look, L, Wd, hh, id){
   const THREE = T3.THREE, M = T3.M, S = o => new THREE.MeshStandardMaterial(o);
   const LM = T3.lookM || (T3.lookM = { alu:S({ color:0xc8ced3, roughness:.35, metalness:.7 }), glass:S({ color:0xbfd8e6, roughness:.1, metalness:.1, transparent:true, opacity:.18, depthWrite:false, side:THREE.DoubleSide }),
@@ -2190,12 +2196,17 @@ function t3LookItem(base, look, L, Wd, hh, id){
     return hh;
   }
   if(look === "feed"){
-    // نقطة تغذية التوب كفر: ترابيزة عادية سطحها رمادي على رجول رفيعة غامقة، من غير حواجز
+    // ترابيزة التوب كفر (فحص QC): ترابيزة عادية سطحها رمادي على رجول رفيعة غامقة، وعليها طبقة فوم أبيض ناعم عشان التوب كفر ميتخدش
     const DK = T3.lookM.feedD || (T3.lookM.feedD = new THREE.MeshStandardMaterial({ color:0x2b2f33, roughness:.5, metalness:.5 }));
     const DG = T3.lookM.feedG || (T3.lookM.feedG = new THREE.MeshStandardMaterial({ color:0x6e7479, roughness:.6, metalness:.3 }));
-    add(L, 0.04, Wd, DG, 0, hh - 0.02, 0);
-    [-1, 1].forEach(i => [-1, 1].forEach(j => add(0.04, hh - 0.04, 0.04, DK, i*(L/2 - 0.04), (hh - 0.04)/2, j*(Wd/2 - 0.04))));
-    [-1, 1].forEach(i => add(0.03, 0.03, Wd - 0.08, DK, i*(L/2 - 0.04), 0.15, 0));
+    const FM = T3.lookM.feedF || (T3.lookM.feedF = new THREE.MeshStandardMaterial({ color:0xf4f4f0, roughness:.95 }));
+    const fT = 0.02, dT = 0.035, yD = hh - fT - dT/2;
+    add(L, dT, Wd, DG, 0, yD, 0);
+    const pad = new THREE.Mesh(new RoundedBoxGeometry3(L - 0.01, fT, Wd - 0.01, 0.008), FM); pad.position.y = hh - fT/2; pad.receiveShadow = true; base.add(pad);
+    const lx = L >= Wd, n = Math.max(1, Math.round((lx ? L : Wd)/1.0)), lh = yD - dT/2;
+    for(let i = 0; i <= n; i++){ const t = -0.5 + i/n;
+      [-1, 1].forEach(j => { const x = lx ? t*(L - 0.08) : j*(L/2 - 0.04), z = lx ? j*(Wd/2 - 0.04) : t*(Wd - 0.08); add(0.04, lh, 0.04, DK, x, lh/2, z); });
+      const x = lx ? t*(L - 0.08) : 0, z = lx ? 0 : t*(Wd - 0.08); add(lx ? 0.03 : L - 0.08, 0.03, lx ? Wd - 0.08 : 0.03, DK, x, 0.15, z); }
     return hh;
   }
   if(look === "trafo"){
@@ -2651,13 +2662,11 @@ function t3Models(){
       for(let i = 0; i < 10; i++){ const a = i*Math.PI/5, rb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.46, 0.012), pl); rb.position.set(Math.cos(a)*0.234, 0.27, Math.sin(a)*0.234); rb.rotation.y = -a; m.add(rb); }
       for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rd = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.42, 6), rodM); rd.position.set(Math.cos(a)*0.26, 0.3, Math.sin(a)*0.26); m.add(rd); }
       m.add(t, b, rim); return m; },
-    cab: () => { const m = new THREE.Group(); const w = 0.58, h = 0.8, th = 0.012, cream = S({ color:0xeee8d6, roughness:.4, metalness:.05, side:THREE.DoubleSide }), galv = S({ color:0xb9c0c6, roughness:.3, metalness:.8 });
-      [[0, h/2, w/2 - th/2, w, h, th], [0, h/2, -w/2 + th/2, w, h, th], [w/2 - th/2, h/2, 0, th, h, w], [-w/2 + th/2, h/2, 0, th, h, w], [0, 0.01, 0, w, 0.02, w]].forEach(([x, y, z, a, b, cc]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(a, b, cc), cream); p.position.set(x, y, z); p.castShadow = true; m.add(p); });
-      [-1, 1].forEach(a => [-1, 1].forEach(c => [0.05, h - 0.05].forEach(y => { const k = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), galv); k.position.set(a*(w/2 - 0.04), y, c*(w/2 - 0.04)); m.add(k); })));
-      return m; },
-    cabtub: () => { const m = make.cab(); const t = make.tub(); t.position.y = 0.12; t.scale.setScalar(0.95); m.add(t); return m; },
+    // الكابينة هي نفس جسم الغسالة (ستانلس غامق، ضهرها مفتوح) من غير الغطا: التوب كفر بيتركب على الخط الرئيسي
+    cab: () => make.wm({ top:false, tub:false }),
+    cabtub: () => make.wm({ top:false }),
     // غسالة تحميل علوي: جسم أبيض، غطا زجاج غامق، لوحة تحكم ورا بشاشة، وقاعدة رمادي
-      wm: () => {
+      wm: (opt = {}) => {
       // الغسالة زي صورة أيمن: ستانلس رمادي غامق مصقول، غطا إزاز غامق مايل لقدام، شريط كنترول أسود، وحرف أسود ورا.
       // القدام ناحية -z والضهر ناحية +z، فعلى الخط الرئيسي الضهر بيبص ناحية الغرفة والقدام ناحية ماكينة المياه.
       // الضهر مفتوح والحلة باينة لحد نص غرفة الاختبار، وبعدها بيتقفل بصاج الضهر
@@ -2678,18 +2687,19 @@ function t3Models(){
       const G = R.g, m = new THREE.Group(), add = (g, mt, x, y, z, sh) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); if(sh) o.castShadow = true; m.add(o); return o; };
       const yb = 0.04 + (Hh - 0.04)/2;
       add(G.front, R.st, 0, yb, -W/2 + 0.006, 1); [-1, 1].forEach(sg => add(G.side, R.st, sg*(W/2 - 0.006), yb, 0, 1));
-      add(G.bot, R.blk, 0, 0.05, 0); add(G.deck, R.st, 0, Hh + 0.015, 0, 1);
+      add(G.bot, R.blk, 0, 0.05, 0);
+      if(opt.top !== false){ add(G.deck, R.st, 0, Hh + 0.015, 0, 1);
       [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => add(G.foot, R.blk, i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06)));
       add(G.band, R.blk, 0, Hh + 0.055, W/2 - 0.035);
       const lid = new THREE.Group(); lid.position.set(0, Hh + 0.045, 0.02); lid.rotation.x = -0.06; m.add(lid);
       [[G.lid, R.glass, 0, 0, 0], [G.win, R.win, 0.02, 0.011, 0], [G.gl, R.shine, -(W/2 - 0.05), 0.011, 0]].forEach(([g, mt, x, y, z]) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); lid.add(o); });
       add(G.strip, R.blk, 0, Hh + 0.04, -W/2 + 0.025); add(G.line, R.shine, 0, Hh + 0.01, -W/2 - 0.001);
       for(let i = 0; i < 9; i++) add(G.ico, R.ico, 0.2 - i*0.04 - (i > 5 ? 0.04 : 0), Hh + 0.045, -W/2 - 0.001);
-      const kn = add(G.knob, R.shine, -0.07, Hh + 0.043, -W/2 - 0.003); kn.rotation.x = Math.PI/2;
+      const kn = add(G.knob, R.shine, -0.07, Hh + 0.043, -W/2 - 0.003); kn.rotation.x = Math.PI/2; }
       // الحلة جوه (باينة من الضهر المفتوح) وصاج الضهر
-      const tub = make.tub(); tub.position.set(0, 0.08, 0.02); tub.scale.setScalar(0.95); m.add(tub);
+      const tub = opt.tub === false ? null : make.tub(); if(tub){ tub.position.set(0, 0.12, 0); tub.scale.setScalar(0.95); m.add(tub); }
       const back = add(G.back, R.backM, 0, yb, W/2 - 0.005, 1);
-      m.userData.back = closed => { back.visible = closed; tub.visible = !closed; };
+      m.userData.back = closed => { back.visible = closed; if(tub) tub.visible = !closed; };
       m.userData.back(false);
       return m; },
     box: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.98, 0.62), [side, side, kraft, kraft, side, side]); b.position.y = 0.49; b.castShadow = true; m.add(b); return m; },
@@ -2724,6 +2734,12 @@ function t3FlowBuild(){
   // صاج الضهر بيتركب في نص غرفة الاختبار النهائي (من مكانها في الـ Layout)، ولو مفيش غرفة يبقى في آخر الخط الرئيسي
   { const rm = [...LAYOUT.keys()].find(k => t3LookOf(k) === "room"), mEnd = mi ? main.pos(mi) + LAYOUT.get(mi).l/100 : (isFinite(dPack) ? dPack : main.len);
     T3F.sBack = mEnd;
+    // التوب كفر والباب الإزاز بيتركبوا عند نص ترابيزة التوب كفر (من مكانها في الـ Layout)، ولو مفيش ترابيزة يبقى في أول الخط الرئيسي
+    T3F.sTop = dMain;
+    const tb = [...LAYOUT.keys()].find(k => t3LookOf(k) === "feed");
+    if(tb){ const o = LAYOUT.get(tb), cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100; let best = Infinity, sb = dMain;
+      for(let s = Math.max(0, dMain - 3); s <= mEnd; s += 0.05){ const a = t3At(main, s), dd = Math.hypot(a.x - cx, a.z - cz); if(dd < best){ best = dd; sb = s; } }
+      if(best <= Math.max(o.l, o.w)/100) T3F.sTop = sb; }
     if(rm){ const o = LAYOUT.get(rm), cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100; let best = Infinity;
       for(let s = dMain; s <= mEnd; s += 0.1){ const a = t3At(main, s), dd = Math.hypot(a.x - cx, a.z - cz); if(dd < best){ best = dd; T3F.sBack = s; } }
       if(best > Math.max(o.l, o.w)/100) T3F.sBack = mEnd; } }
@@ -2849,7 +2865,7 @@ function t3FlowStep(dt){
       if(HP ? (onBase && s >= HP.sB + C.pack.boxAfter) : s >= T3F.dPack + 0.5) m = it.box;
       else if(!T3F.merge) m = it.wm;
       else if(HT ? d < HT.ins : d < 0) m = it.cab;
-      else m = (hang || onBase || s >= T3F.dMain) ? it.wm : it.ct;
+      else m = (hang || onBase || s >= T3F.sTop) ? it.wm : it.ct;
       if(m === it.wm && m.userData.back) m.userData.back(hang || onBase || s >= T3F.sBack);
       if(hang) it._hang = m; else place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
     }
