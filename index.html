@@ -2276,7 +2276,6 @@ function t3Init(){
   sc.add(sun, sun.target);
   const tex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   T3.floorTex = tex(1024, 1024, (g, w, h) => { g.fillStyle = "#bcc2c8"; g.fillRect(0, 0, w, h);
-    for(let i = 0; i < 40; i++){ const gr = g.createRadialGradient(Math.random()*w, Math.random()*h, 0, Math.random()*w, Math.random()*h, 180 + Math.random()*220); const v = 190 + Math.random()*30|0; gr.addColorStop(0, `rgba(${v},${v+3},${v+6},.07)`); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
     for(let i = 0; i < 9000; i++){ const v = 160 + Math.random()*70|0; g.fillStyle = `rgba(${v},${v},${v+4},.18)`; g.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5); }
     g.strokeStyle = "rgba(95,104,112,.55)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1; g.strokeRect(4, 4, w - 8, h - 8); });
   T3.outTex = tex(256, 256, (g, w, h) => { g.fillStyle = "#aeb3ae"; g.fillRect(0, 0, w, h); for(let i = 0; i < 3000; i++){ const v = 190 + Math.random()*40|0; g.fillStyle = `rgba(${v},${v},${v},.3)`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); } });
@@ -2374,18 +2373,21 @@ function t3Hall(W){
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(L, H), m); pl.position.set(x, H/2, z); pl.rotation.y = ry; pl.receiveShadow = true; G.add(pl);
     T3.hall.walls.push({ o:pl, nx:Math.sin(ry), nz:Math.cos(ry), x, z }); });
   // لوحة العربي على الحيطتين الطوال وحيطة من الأطراف
-  const signT = cvT(2048, 560, (g, w, h) => { g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); g.fillStyle = "#1f4fb8"; g.textAlign = "center"; g.textBaseline = "alphabetic";
-    g.font = "800 300px 'Readex Pro', system-ui, sans-serif"; if("letterSpacing" in g) g.letterSpacing = "18px"; g.fillText("ELARABY", w/2, 330);
-    g.font = "500 96px 'Readex Pro', system-ui, sans-serif"; if("letterSpacing" in g) g.letterSpacing = "2px"; g.fillStyle = "#3b4d6b"; g.fillText("Innovation for a Better Life", w/2, 470); });
-  const signM = new THREE.MeshStandardMaterial({ map:signT, roughness:0.6 });
-  const sign = (x, z, ry, L) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(L, L*560/2048), signM); sg.position.set(x + Math.sin(ry)*0.06, 5.9, z + Math.cos(ry)*0.06); sg.rotation.y = ry; G.add(sg); return sg; };
-  T3.hall.signs = [sign(cx - fw*0.18, z1, Math.PI, Math.min(18, fw*0.3)), sign(cx + fw*0.18, z0, 0, Math.min(18, fw*0.3)), sign(x0, cz, Math.PI/2, Math.min(14, fd*0.7))];
-  if(document.fonts) document.fonts.load("800 300px 'Readex Pro'").then(() => { const c = signT.image, g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#1f4fb8"; g.textAlign = "center"; g.font = "800 300px 'Readex Pro'"; if("letterSpacing" in g) g.letterSpacing = "18px"; g.fillText("ELARABY", c.width/2, 330); g.font = "500 96px 'Readex Pro'"; if("letterSpacing" in g) g.letterSpacing = "2px"; g.fillStyle = "#3b4d6b"; g.fillText("Innovation for a Better Life", c.width/2, 470); signT.needsUpdate = true; }).catch(() => {});
+  const drawSign = (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.fillStyle = "#1f4fb8"; g.font = "700 300px 'Readex Pro', system-ui, 'Segoe UI', Arial, sans-serif"; if("letterSpacing" in g) g.letterSpacing = "18px"; g.fillText("ELARABY", w/2, 330);
+    g.fillStyle = "#3b4d6b"; g.font = "500 96px 'Readex Pro', system-ui, 'Segoe UI', Arial, sans-serif"; if("letterSpacing" in g) g.letterSpacing = "2px"; g.fillText("Innovation for a Better Life", w/2, 470); };
+  const signT = cvT(2048, 560, drawSign);
+  if(document.fonts) Promise.all([document.fonts.load("700 300px 'Readex Pro'"), document.fonts.load("500 96px 'Readex Pro'")]).then(() => { const c = signT.image; drawSign(c.getContext("2d"), c.width, c.height); signT.needsUpdate = true; }).catch(() => {});
+  const signM = new THREE.MeshStandardMaterial({ map:signT, roughness:0.6 }), spans = [[], [], [], []];
+  const sign = (x, z, ry, L, k) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(L, L*560/2048), signM); sg.position.set(x + Math.sin(ry)*0.06, 5.9, z + Math.cos(ry)*0.06); sg.rotation.y = ry; G.add(sg); spans[k].push([(k < 2 ? x : z) - L/2 - 0.4, (k < 2 ? x : z) + L/2 + 0.4]); return sg; };
+  T3.hall.signs = [sign(cx - fw*0.18, z1, Math.PI, Math.min(18, fw*0.3), 1), sign(cx + fw*0.18, z0, 0, Math.min(18, fw*0.3), 0), sign(x0, cz, Math.PI/2, Math.min(14, fd*0.7), 2)];
+  const inSign = (k, v) => spans[k].some(([p, q]) => v > p && v < q);
   // العواميد البيضا جنب الحيطان كل 6 متر
   const colM = new THREE.MeshStandardMaterial({ color:0xe9edf1, roughness:0.5, envMapIntensity:0.5 }), colG = new THREE.BoxGeometry(0.5, H, 0.5), cols = [];
   const cw = [[], [], [], []];
-  for(let x = x0 + 3; x < x1 - 1; x += 6){ cw[0].push([x, z0 + 0.25]); cw[1].push([x, z1 - 0.25]); }
-  for(let z = z0 + 6; z < z1 - 1; z += 6){ cw[2].push([x0 + 0.25, z]); cw[3].push([x1 - 0.25, z]); }
+  // العمود اللي قدام لوحة العربي بيتشال عشان مايقطعش الحروف
+  for(let x = x0 + 3; x < x1 - 1; x += 6){ if(!inSign(0, x)) cw[0].push([x, z0 + 0.25]); if(!inSign(1, x)) cw[1].push([x, z1 - 0.25]); }
+  for(let z = z0 + 6; z < z1 - 1; z += 6){ if(!inSign(2, z)) cw[2].push([x0 + 0.25, z]); if(!inSign(3, z)) cw[3].push([x1 - 0.25, z]); }
   cw.forEach((L, k) => { if(!L.length) return; const im = new THREE.InstancedMesh(colG, colM, L.length), m4 = new THREE.Matrix4(); L.forEach(([x, z], i) => { m4.makeTranslation(x, H/2, z); im.setMatrixAt(i, m4); }); im.receiveShadow = true; G.add(im); T3.hall.walls[k].cols = im; });
   // السقف: صاج رمادي فاتح، كمرات بالعرض، وصفوف كشافات طويلة
   const roofT = cvT(256, 256, (g, w, h) => { g.fillStyle = "#d9dee3"; g.fillRect(0, 0, w, h); for(let x = 0; x < w; x += 16){ g.fillStyle = "rgba(120,130,140,.25)"; g.fillRect(x, 0, 3, h); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(x + 6, 0, 2, h); } });
@@ -2401,14 +2403,16 @@ function t3Hall(W){
   rows.forEach(([x, z], i) => { m4.makeTranslation(x, H - 0.64, z); housing.setMatrixAt(i, m4); }); G.add(housing); T3.hall.roof.push(housing);
   // زرع في قصاري بيضا جنب الحيطان بين العواميد، بعيد عن أي جزء
   { const pots = [], lv = [], q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), eu = new THREE.Euler();
-    for(let x = x0 + 9; x < x1 - 3; x += 12) for(const z of [z0 + 0.9, z1 - 0.9]) pots.push([x, z]);
-    for(let z = z0 + 3; z < z1 - 2; z += 9) pots.push([x0 + 0.9, z], [x1 - 0.9, z]);
-    const ok = pots.filter(([x, z]) => !t3Hit(x, z, 0));
+    for(let x = x0 + 9; x < x1 - 3; x += 12){ pots.push([x, z0 + 0.9, 0], [x, z1 - 0.9, 1]); }
+    for(let z = z0 + 3; z < z1 - 2; z += 9) pots.push([x0 + 0.9, z, 2], [x1 - 0.9, z, 3]);
+    T3.hall.plants = [];
+    // كل حيطة وزرعها لوحدهم، عشان يختفوا معاها في لف حوالين
+    [0, 1, 2, 3].forEach(wk => { const ok = pots.filter(([x, z, k]) => k === wk && !t3Hit(x, z, 0)); if(!ok.length) return;
     const pot = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 16), new THREE.MeshStandardMaterial({ color:0xf3f3f0, roughness:0.4 }), ok.length);
     const leaf = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color:0x3f8f3a, roughness:0.7 }), ok.length*9);
     ok.forEach(([x, z], i) => { m4.makeTranslation(x, 0.25, z); pot.setMatrixAt(i, m4);
       for(let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + i, tilt = 0.5 + (k % 3)*0.25; eu.set(Math.cos(a)*tilt, 0, Math.sin(a)*tilt); q.setFromEuler(eu); pv.set(x + Math.sin(a)*0.18*tilt, 0.75 + (k % 3)*0.12, z + Math.cos(a)*0.18*tilt); sv.set(0.08, 0.42 + (k % 2)*0.1, 0.05); m4.compose(pv, q, sv); leaf.setMatrixAt(i*9 + k, m4); } });
-    pot.castShadow = leaf.castShadow = true; G.add(pot, leaf); T3.hall.plants = [pot, leaf]; }
+    pot.castShadow = leaf.castShadow = true; G.add(pot, leaf); T3.hall.plants.push(pot, leaf); T3.hall.walls[wk].plants = [pot, leaf]; }); }
   // ضل ناعم تحت كل جزء على الأرض
   { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,.45)"); gr.addColorStop(0.6, "rgba(0,0,0,.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const t = new THREE.CanvasTexture(c), mt = new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false, opacity:0.55 }); T3.M.blob = mt;
@@ -2421,7 +2425,7 @@ function t3Hall(W){
 function t3HallVis(cam){
   const Hh = T3.hall; if(!Hh) return; const walk = T3.mode === "walk";
   Hh.roof.forEach(o => o.visible = walk || cam.position.y < 8.5);
-  Hh.walls.forEach(w => { const out = (cam.position.x - w.x)*w.nx + (cam.position.z - w.z)*w.nz < 0; w.o.visible = !out; if(w.cols) w.cols.visible = !out; });
+  Hh.walls.forEach(w => { const out = (cam.position.x - w.x)*w.nx + (cam.position.z - w.z)*w.nz < 0; w.o.visible = !out; if(w.cols) w.cols.visible = !out; (w.plants || []).forEach(o => o.visible = !out && !T3.lite); });
   (Hh.signs || []).forEach((sg, i) => { const w = Hh.walls[[1, 0, 2][i]]; sg.visible = w.o.visible; });
 }
 // مقاسات تقريبية لحد ما تتقاس: الطول والعرض والارتفاع من صف الـ Layout
