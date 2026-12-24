@@ -2478,9 +2478,10 @@ function t3QStart(){ const s = localStorage.getItem("iraqline_q3d"); if(s) retur
 const T3Q_NAME = { high:"عالية", mid:"متوسطة", low:"خفيفة" };
 async function t3Quality(lv){
   const THREE = T3.THREE, r = T3.renderer, Hh = T3.hall; T3.qLevel = lv; const b = document.getElementById("t3Q"); if(b) b.textContent = "الجودة: " + T3Q_NAME[lv];
-  r.setPixelRatio(lv === "low" ? 1 : Math.min(devicePixelRatio || 1, lv === "high" ? 2 : 1.5));
-  r.shadowMap.enabled = lv !== "low"; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
-  T3.sun.castShadow = lv !== "low"; T3.sun.shadow.mapSize.set(lv === "high" ? 4096 : 2048, lv === "high" ? 4096 : 2048); if(T3.sun.shadow.map){ T3.sun.shadow.map.dispose(); T3.sun.shadow.map = null; }
+  // الخفيفة: ظلال خفيفة بتتحدث كل شوية وحدة أوضح شوية، والمتوسطة: أقل من العالية في الدقة والظلال وانعكاس الأرضية
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, { high:2, mid:1.25, low:1.15 }[lv] || 1));
+  r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+  T3.sun.castShadow = true; { const z = { high:4096, mid:1536, low:1024 }[lv] || 1024; T3.sun.shadow.mapSize.set(z, z); } if(T3.sun.shadow.map){ T3.sun.shadow.map.dispose(); T3.sun.shadow.map = null; }
   T3.scene.traverse(o => { if(o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   if(Hh && Hh.plants) Hh.plants.forEach(o => o && (o.visible = lv !== "low"));
   // انعكاس الأرضية الحقيقي (نص الدقة) في العالية والمتوسطة
@@ -2497,7 +2498,7 @@ async function t3Quality(lv){
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }` };
-      const k = lv === "high" ? 0.3 : 0.22, mr = new Reflector(new THREE.PlaneGeometry(bx.x1 - bx.x0, bx.z1 - bx.z0), { clipBias:0.003, textureWidth:Math.round(cv.width*k) || 512, textureHeight:Math.round(cv.height*k) || 512, color:0xffffff, shader:sh, multisample:0 });
+      const k = lv === "high" ? 0.3 : 0.16, mr = new Reflector(new THREE.PlaneGeometry(bx.x1 - bx.x0, bx.z1 - bx.z0), { clipBias:0.003, textureWidth:Math.round(cv.width*k) || 512, textureHeight:Math.round(cv.height*k) || 512, color:0xffffff, shader:sh, multisample:0 });
       mr.material.transparent = true; mr.material.depthWrite = false; mr.material.uniforms.texel.value.set(1/(cv.width*k || 512), 1/(cv.height*k || 512));
       mr.rotation.x = -Math.PI/2; mr.position.set(bx.cx, 0.004, bx.cz); mr.renderOrder = 1; Hh.G.add(mr); Hh.mirror = mr; Hh.mirK = k; }catch(e){ console.error(e); } }
   if(Hh && Hh.mirror){ Hh.mirror.visible = lv !== "low"; }
@@ -4545,7 +4546,7 @@ function t3Frame(now){
   if(!(T3.hall && T3.hall.fixedSun)){ T3.sun.position.set(fx + 10, 22, fz + 8); T3.sun.target.position.set(fx, 0, fz);
   { const sh = T3.mode === "walk" ? 22 : Math.min(70, Math.max(22, T3.T.dist*0.9)), c = T3.sun.shadow.camera; if(c.right !== sh){ c.left = c.bottom = -sh; c.right = c.top = sh; c.far = 120; c.updateProjectionMatrix(); } } }
   // الضل بيتحدث كل كام فريم (الأجزاء الثابتة مرة واحدة)
-  T3.fr = (T3.fr || 0) + 1; if(T3.renderer.shadowMap.enabled && T3.fr % (T3.qLevel === "high" ? 2 : 6) === 0) T3.renderer.shadowMap.needsUpdate = true;
+  T3.fr = (T3.fr || 0) + 1; if(T3.renderer.shadowMap.enabled && T3.fr % ({ high:2, mid:8, low:14 }[T3.qLevel] || 8) === 0) T3.renderer.shadowMap.needsUpdate = true;
   // السير بيمشي في اتجاه المنتج وبنفس سرعته
   T3.belts.forEach(b => { if(T3F.held && T3F.held.has(b.id)) return; const sg = T3F.dir ? T3F.dir.get(b.id) : null; b.t.offset.x -= (sg == null ? 1 : sg) * T3F.speed * dt / b.rep; });
   t3FlowStep(dt);
