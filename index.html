@@ -422,6 +422,16 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .chipbtn.danger,.btn.danger{color:#FF9C9C;border-color:rgba(255,120,120,.4)}
 .ly-panel h4{margin:14px 0 6px;font-size:13px;font-weight:500;color:var(--muted)}
 .lp-rels{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.blk .sn{cursor:pointer}
+.blk .sn rect{fill:#15171a;stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}
+.blk .sn circle{fill:#e0242b}
+.sf{display:grid;gap:8px;margin-top:8px}
+.sf label{display:grid;gap:4px;font-size:13px}
+.sf select,.sf input{width:100%}
+.sf .row{display:flex;gap:6px}
+.sf .row>*{flex:1}
+.sf .hint{font-size:12px;opacity:.8}
+.sf svg{width:100%;height:auto;direction:ltr;background:rgba(150,162,220,.06);border-radius:10px}
 .lp-rels button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(150,162,220,.05);cursor:pointer;text-align:start}
 .lp-rels button:hover{border-color:var(--gold)}
 .lp-rels small{color:var(--muted);font-size:12px}
@@ -1284,6 +1294,17 @@ function contact(a, b){
 }
 const relBetween = (a, b) => [...RELS.values()].find(r => (r.a===a && r.b===b) || (r.a===b && r.b===a));
 const relsOf = id => [...RELS.values()].filter(r => r.a===id || r.b===id);
+/* أماكن الحساسات: بتتحفظ كعلاقة بين الحساس والسير، فيها بارامتر بعده من بداية السير وناحيته */
+const SENS_D = "بعد الحساس من بداية السير (سم)", SENS_S = "ناحية الحساس";
+const sensVal = (r, n) => { const x = (r.params || []).find(p => (p.name || "").trim() === n); return x ? String(x.value || "").trim() : null; };
+const isSensRel = r => sensVal(r, SENS_D) != null;
+function sensOf(beltId){
+  return [...RELS.values()].filter(r => isSensRel(r) && (r.b === beltId || r.a === beltId)).map(r => {
+    const sid = r.b === beltId ? r.a : r.b, d = parseFloat(sensVal(r, SENS_D)) || 0, side = sensVal(r, SENS_S) === "شمال" ? -1 : 1;
+    return { r, sid, d, side };
+  }).filter(x => parts.has(x.sid));
+}
+const SENS_RE = /حساس|PHS|PH\d|فوتو|ليمت|LS\d|SQ\d/i;
 
 function buildLayout(){
   $("#lyUnit").value = LY_UNIT;
@@ -1316,6 +1337,7 @@ function renderLayout(){
   lb.append("text").attr("class","bn");
   lb.append("text").attr("class","bd");
   en.append("circle").attr("class","stt");
+  en.append("g").attr("class","sens");
   const rot = en.append("g").attr("class","rot");
   rot.append("line"); rot.append("circle");
   en.on("click", (e, id) => { e.stopPropagation(); lySelect(id); });
@@ -1333,6 +1355,20 @@ function renderLayout(){
     g.select("text.bn").attr("x", 0).attr("y", -fs*0.1).attr("font-size", fs).text(p.n);
     g.select("text.bd").attr("x", 0).attr("y", fs*1.05).attr("font-size", fs*0.72).text(`${fmtLen(o.l)} × ${fmtLen(o.w)}${o.r ? " · " + o.r + "°" : ""}`);
     placeHandle(this, id);
+    // الحساسات على السير في أماكنها
+    const sr = Math.max(Math.min(o.w, 80)*0.09, 3);
+    const sm = g.select("g.sens").selectAll("g.sn").data(sensOf(id), s => s.r.id);
+    sm.exit().remove();
+    const se = sm.enter().append("g").attr("class", "sn");
+    se.append("rect"); se.append("circle"); se.append("title");
+    se.on("click", (e, s) => { e.stopPropagation(); openPart(s.sid); }).on("mousedown touchstart pointerdown", e => e.stopPropagation());
+    se.merge(sm).each(function(s){
+      const x = -o.l/2 + Math.min(Math.max(s.d, 0), o.l), y = s.side*(o.w/2 + sr*1.3), q = d3.select(this);
+      q.attr("transform", `translate(${x},${y})`);
+      q.select("rect").attr("x", -sr).attr("y", -sr*0.8).attr("width", sr*2).attr("height", sr*1.6).attr("rx", sr*0.3);
+      q.select("circle").attr("cx", 0).attr("cy", -s.side*sr*0.35).attr("r", sr*0.42);
+      q.select("title").text((parts.get(s.sid) || {}).n || s.sid);
+    });
   });
   renderRels();
 }
@@ -1535,7 +1571,7 @@ function lySelect(id){ LY.sel = id; LY.mode = "sel"; lyMarkSel(); showSelPanel(i
 function showSelPanel(id){
   const o = LAYOUT.get(id), p = lyPart(id); if(!o || !p) return closeLyPanel();
   if(p.slot) return showSlotPanel(id);
-  const rels = relsOf(id), ed = USER.edit, u = UNITS[LY_UNIT].n;
+  const rels = relsOf(id).filter(r => !isSensRel(r)), ed = USER.edit, u = UNITS[LY_UNIT].n, isConv = (o.z || 0) > 0 || (o.z2 || 0) > 0, sens = isConv ? sensOf(id).sort((a, b) => a.d - b.d) : [];
   $("#lyPanel").innerHTML = `
     <div class="lp-hd"><span class="dot ${tyOf(p)[1]}"></span><div class="t"><b>${esc(p.n)}</b><span class="code">${p.id}</span></div><button class="icon-btn" data-lyclose aria-label="إغلاق">${X_ICON}</button></div>
     <div class="lp-sub">${esc(trailText(id))}</div>
@@ -1554,9 +1590,14 @@ function showSelPanel(id){
     </div>
     <h4>العلاقات (${rels.length})</h4>
     <ul class="lp-rels">${rels.map(r => { const other = parts.get(r.a === id ? r.b : r.a);
-      return `<li><button data-rel="${r.id}"><span class="nm">${esc(other ? other.n : "")}</span><small>${esc(DIRS[r.dir])}${r.params.length ? " · " + r.params.map(x => esc(x.name)).join("، ") : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش علاقات</li>`}</ul>`;
+      return `<li><button data-rel="${r.id}"><span class="nm">${esc(other ? other.n : "")}</span><small>${esc(DIRS[r.dir])}${r.params.length ? " · " + r.params.map(x => esc(x.name)).join("، ") : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش علاقات</li>`}</ul>
+    ${isConv ? `<h4>الحساسات (${sens.length})</h4>
+    <ul class="lp-rels">${sens.map(x => `<li><button data-sens="${x.r.id}"><span class="nm">${esc((parts.get(x.sid) || {}).n || x.sid)}</span><small>${Math.round(x.d*10)/10} سم من البداية · ${Math.round((o.l - x.d)*10)/10} سم من النهاية · ${x.side > 0 ? "يمين" : "شمال"}</small></button></li>`).join("") || `<li class="empty">مفيش حساسات متحطة</li>`}</ul>
+    ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpSensAdd">+ حساس</button></div>` : ""}<div id="lpSensForm"></div>` : ""}`;
   $("#lyPanel").hidden = false;
+  $("#lyPanel").querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => ed ? sensForm(id, RELS.get(b.dataset.sens)) : openPart(sensOf(id).find(x => x.r.id === b.dataset.sens).sid)));
   if(!ed) return;
+  const sa = $("#lpSensAdd"); if(sa) sa.addEventListener("click", () => sensForm(id, null));
   const upd = () => { const l = toCm($("#lpL").value), w = toCm($("#lpW").value); if(!(l > 0 && w > 0)) return; o.l = l; o.w = w; renderLayout(); lyQueue(id); };
   $("#lpL").addEventListener("change", upd); $("#lpW").addEventListener("change", upd);
   const updHZ = () => { const h = toCm($("#lpH").value), z = toCm($("#lpZ").value), v2 = $("#lpZ2").value.trim(), z2 = v2 === "" ? null : toCm(v2); if(h < 0 || z < 0 || z2 < 0) return; o.h = h; o.z = z; o.z2 = z2; lyQueue(id); };
@@ -1571,6 +1612,59 @@ function showSelPanel(id){
     LAYOUT.delete(id); lyQueueRemove(id);
     rels.forEach(r => { RELS.delete(r.id); post({action:"relDelete", id:r.id}).catch(err => lyToast("العلاقة ما اتمسحتش [" + err.message + "]")); });
     closeLyPanel(); renderLayout();
+  });
+}
+/* إضافة أو تعديل مكان حساس على سير */
+function sensForm(beltId, rel){
+  const o = LAYOUT.get(beltId), box = $("#lpSensForm"); if(!o || !box) return;
+  const cur = rel ? sensOf(beltId).find(x => x.r.id === rel.id) : null;
+  const under = descendants(beltId).map(k => parts.get(k)).filter(p => p && SENS_RE.test(p.n));
+  const others = [...parts.values()].filter(p => SENS_RE.test(p.n) && !under.includes(p));
+  const opt = p => `<option value="${p.id}" ${cur && cur.sid === p.id ? "selected" : ""}>${esc(p.n)} · ${p.id}</option>`;
+  const L = Math.round(o.l*10)/10;
+  box.innerHTML = `<div class="sf">
+    <label><span>الحساس</span><select id="sfId"><option value="">اختار الحساس</option>${under.length ? `<optgroup label="تحت السير ده">${under.map(opt).join("")}</optgroup>` : ""}<optgroup label="حساسات تانية">${others.map(opt).join("")}</optgroup></select></label>
+    <div class="row"><label><span>البعد (سم)</span><input type="number" inputmode="decimal" min="0" max="${L}" step="any" id="sfD" value="${cur ? Math.round(cur.d*10)/10 : ""}"></label>
+      <label><span>من</span><select id="sfFrom"><option value="s">البداية</option><option value="e">النهاية</option></select></label></div>
+    <label><span>ناحية السير (وانت باصص من البداية للنهاية)</span><select id="sfSide"><option value="يمين" ${!cur || cur.side > 0 ? "selected" : ""}>يمين</option><option value="شمال" ${cur && cur.side < 0 ? "selected" : ""}>شمال</option></select></label>
+    <svg id="sfPic" viewBox="0 0 320 110"></svg>
+    <div class="hint" id="sfHint"></div>
+    <div class="err" id="sfErr"></div>
+    <div class="lp-act"><button class="chipbtn" id="sfSave">حفظ</button>${rel ? `<button class="chipbtn danger" id="sfDel">شيل الحساس</button>` : ""}<button class="chipbtn" id="sfCancel">إلغاء</button></div>
+  </div>`;
+  const fromStart = () => { const v = parseFloat($("#sfD").value); if(!(v >= 0)) return null; return $("#sfFrom").value === "s" ? v : L - v; };
+  const draw = () => {
+    const d = fromStart(), side = $("#sfSide").value === "شمال" ? -1 : 1, x0 = 40, x1 = 280, yc = 55;
+    const mx = d == null ? null : x0 + (x1 - x0)*Math.min(Math.max(d/L, 0), 1), my = yc + side*30;
+    $("#sfPic").innerHTML = `<defs><marker id="sfAr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fa6b8"/></marker></defs>
+      <rect x="${x0}" y="${yc - 18}" width="${x1 - x0}" height="36" rx="4" fill="rgba(143,166,184,.35)" stroke="#8fa6b8"/>
+      <circle cx="${x0 + 10}" cy="${yc}" r="6" fill="#22d3ee"/>
+      <path d="M${x0 + 30} ${yc} H${x1 - 30}" stroke="#8fa6b8" stroke-width="2" marker-end="url(#sfAr)"/>
+      <text x="${x0}" y="${yc - 26}" font-size="13" fill="currentColor" text-anchor="start">البداية</text>
+      <text x="${x1}" y="${yc - 26}" font-size="13" fill="currentColor" text-anchor="end">النهاية</text>
+      ${mx == null ? "" : `<rect x="${mx - 7}" y="${my - 6}" width="14" height="12" rx="2" fill="#15171a" stroke="#fff"/><circle cx="${mx}" cy="${my - side*2}" r="3" fill="#e0242b"/>`}`;
+    $("#sfHint").textContent = d == null ? `طول السير ${L} سم. البداية هي الطرف اللي عليه النقطة السماوي.` : (d < 0 || d > L) ? `البعد لازم يكون بين 0 و ${L} سم` : `يعني ${Math.round(d*10)/10} سم من البداية و ${Math.round((L - d)*10)/10} سم من النهاية`;
+  };
+  ["sfD", "sfFrom", "sfSide"].forEach(k => { $("#" + k).addEventListener("input", draw); $("#" + k).addEventListener("change", draw); });
+  draw();
+  $("#sfCancel").addEventListener("click", () => box.innerHTML = "");
+  $("#sfSave").addEventListener("click", async () => {
+    const sid = $("#sfId").value, d = fromStart();
+    if(!sid){ $("#sfErr").textContent = "اختار الحساس"; return; }
+    if(d == null || d < 0 || d > L){ $("#sfErr").textContent = `اكتب بعد بين 0 و ${L} سم`; return; }
+    const keep = rel ? rel.params.filter(p => ![SENS_D, SENS_S].includes((p.name || "").trim())) : [];
+    const nr = { id:rel ? rel.id : "", a:sid, b:beltId, dir:"", notes:rel ? rel.notes : "", params:[{ name:SENS_D, value:String(Math.round(d*10)/10), desc:"" }, { name:SENS_S, value:$("#sfSide").value, desc:"" }, ...keep] };
+    $("#sfSave").disabled = true; $("#sfErr").textContent = "";
+    try{
+      if(rel && rel.a !== sid && rel.b !== sid){ await post({action:"relDelete", id:rel.id}); RELS.delete(rel.id); nr.id = ""; }
+      const res = await post({action:"relSave", rel:nr}); nr.id = res.id; RELS.set(nr.id, nr);
+      renderLayout(); showSelPanel(beltId); lyToast("اتحفظ مكان الحساس");
+    }catch(err){ $("#sfErr").textContent = "ما اتحفظش [" + err.message + "]"; $("#sfSave").disabled = false; }
+  });
+  const del = $("#sfDel"); if(del) del.addEventListener("click", async () => {
+    if(del.dataset.c !== "1"){ del.dataset.c = "1"; del.textContent = "تأكيد الشيل"; return; }
+    try{ await post({action:"relDelete", id:rel.id}); RELS.delete(rel.id); renderLayout(); showSelPanel(beltId); lyToast("اتشال الحساس"); }
+    catch(err){ $("#sfErr").textContent = "ما اتشالش [" + err.message + "]"; }
   });
 }
 /* قسم من الرسمة: مقاساته + تحديده بجزء */
@@ -1838,7 +1932,7 @@ function t3StyleOf(id){
   if(/سير|PVC|التوب كفر|القاعدة|القاعده/.test(names)) return "belt";
   return "box";
 }
-function t3Sig(){ return [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir).join("|"); }
+function t3Sig(){ return [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir + (isSensRel(r) ? sensVal(r, SENS_D) + sensVal(r, SENS_S) : "")).join("|"); }
 
 async function t3Show(on){
   T3.on = on;
@@ -1922,7 +2016,7 @@ function t3Build(){
   const THREE = T3.THREE, sc = T3.scene;
   if(T3.world){ sc.remove(T3.world); T3.world.traverse(o => { if(o.isMesh || o.isSprite){ if(o.geometry && !Object.values(T3.geo).includes(o.geometry)) o.geometry.dispose(); if(o.material && o.material.map && o.isSprite) o.material.map.dispose(); } }); }
   const W = T3.world = new THREE.Group(); sc.add(W);
-  T3.hits = []; T3.cols = []; T3.belts = []; T3.labels = [];
+  T3.hits = []; T3.cols = []; T3.belts = []; T3.labels = []; T3.sensHits = [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   LAYOUT.forEach((o, id) => {
     const g = t3Item(id, o); W.add(g);
@@ -2035,6 +2129,21 @@ function t3Item(id, o){
       // مجرى كابلات تحت الشاسيه
       if(Lf > 1) tray.push(box(0, rim - chH - 0.05, sideZ - 0.12, Lf*0.92, 0.035, 0.14));
     }
+    // الحساسات في أماكنها المحفوظة (جسم أسود وعدسة حمرا على كابولي أبيض، زي صور الخط)
+    sensOf(id).forEach(sn => {
+      const x = -L/2 + Math.min(Math.max(sn.d/100, 0.03), L - 0.03), sg = sn.side, zs = sg*(sideZ + 0.05);
+      const grp = new THREE.Group(); grp.position.set(x, 0, zs);
+      const pl1 = new THREE.Mesh(G.beam, M.snW); pl1.scale.set(0.085, 0.006, 0.08); pl1.position.set(0, -0.004, -sg*0.01);
+      const pl2 = new THREE.Mesh(G.beam, M.snW); pl2.scale.set(0.085, 0.07, 0.006); pl2.position.set(0, 0.03, sg*0.03);
+      const bd = new THREE.Mesh(G.beam, M.snB); bd.scale.set(0.07, 0.06, 0.05); bd.position.set(0, 0.035, -sg*0.005);
+      const ln = new THREE.Mesh(G.beam, M.snR); ln.scale.set(0.04, 0.04, 0.004); ln.position.set(0, 0.035, -sg*0.032);
+      const cb = new THREE.Mesh(G.roller, M.snW); cb.scale.set(0.009, 0.14, 0.009); cb.rotation.z = Math.PI/2; cb.position.set(0.09, 0, sg*0.01);
+      grp.add(pl1, pl2, bd, ln, cb);
+      if(sn.sid === "93319a8b"){ const yb = new THREE.Mesh(G.beam, M.yelBox); yb.scale.set(0.12, 0.1, 0.11); yb.position.set(0.015, 0.045, sg*0.012); grp.add(yb); }
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.16), M.hit); hit.position.set(0, 0.03, 0); hit.userData.sens = sn.sid; grp.add(hit); T3.sensHits.push(hit);
+      grp.traverse(m => { if(m.isMesh && m !== hit) m.castShadow = true; });
+      top.add(grp);
+    });
     // الرجول بقواعد، وكمرات ربط
     const nLeg = Math.max(2, Math.round(Lf/1.5) + 1), legX = [];
     for(let i = 0; i < nLeg; i++){
@@ -2171,6 +2280,8 @@ function t3Pick(e){
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left)/r.width*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1), T3.cam);
   const rh = T3.relHits && ray.intersectObjects(T3.relHits, false)[0];
   if(rh){ t3Card(null); openRel(rh.object.userData.rel); return; }
+  const sh = T3.sensHits && T3.sensHits.length && ray.intersectObjects(T3.sensHits, false)[0];
+  if(sh){ t3Card(null); openPart(sh.object.userData.sens); return; }
   const h = ray.intersectObjects(T3.hits, false)[0];
   if(!h){ t3Card(null); return; }
   t3Card(h.object.userData.id, h.object.parent);
