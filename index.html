@@ -531,7 +531,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
         <button class="btn" id="lyAdd" hidden>+ إضافة جزء</button>
         <select id="lyUnit" aria-label="وحدة القياس"><option value="mm">مم</option><option value="cm">سم</option><option value="m">متر</option></select>
         <button class="chipbtn" id="lyFit">عرض الكل</button>
-        <button class="chipbtn on" id="lyGroup" title="لما تسحب أو تلف جزء، الأجزاء المرتبطة بيه تتحرك معاه">تحريك المرتبطين</button>
+        <button class="chipbtn" id="lyGroup" title="أو اسحب وانت دايس Shift عشان المرتبطين يتحركوا معاه">تحريك المرتبطين</button>
         <button class="ly-save" id="lySave" type="button"></button>
       </div>
       <svg id="lySvg" aria-label="مخطط الخط"></svg>
@@ -1406,9 +1406,9 @@ function lySnap(id, x, y, skip){
   return best ? {x:Math.round(best.x*100)/100, y:Math.round(best.y*100)/100} : {x, y};
 }
 /* الأجزاء المتصلة بالعلاقات بتتحرك مع بعض */
-LY.group = localStorage.getItem("iraqline_lygroup") !== "0";
-function lyGroupOf(id){
-  if(!LY.group) return [id];
+LY.group = localStorage.getItem("iraqline_lygroup2") === "1";
+function lyGroupOf(id, shift){
+  if(!LY.group && !shift) return [id];
   const seen = new Set([id]), st = [id];
   while(st.length){ const c = st.pop(); RELS.forEach(r => { const o = r.a === c ? r.b : r.b === c ? r.a : null; if(o && LAYOUT.has(o) && !seen.has(o)){ seen.add(o); st.push(o); } }); }
   return [...seen];
@@ -1417,7 +1417,7 @@ function lyDrag(){
   let off, start, grp, g0;
   return d3.drag()
     .filter(e => USER.edit && !e.button && !e.target.closest(".rot"))
-    .on("start", function(e, id){ const o = LAYOUT.get(id); off = {x:e.x-o.x, y:e.y-o.y}; start = {x:o.x, y:o.y}; grp = lyGroupOf(id); g0 = new Map(grp.map(j => [j, {x:LAYOUT.get(j).x, y:LAYOUT.get(j).y}])); d3.select(this).raise().classed("drag", true); })
+    .on("start", function(e, id){ const o = LAYOUT.get(id); off = {x:e.x-o.x, y:e.y-o.y}; start = {x:o.x, y:o.y}; grp = lyGroupOf(id, !!(e.sourceEvent && e.sourceEvent.shiftKey)); g0 = new Map(grp.map(j => [j, {x:LAYOUT.get(j).x, y:LAYOUT.get(j).y}])); d3.select(this).raise().classed("drag", true); })
     .on("drag", function(e, id){
       const pt = lySnap(id, Math.round((e.x - off.x)*10)/10, Math.round((e.y - off.y)*10)/10, new Set(grp));
       const dx = pt.x - start.x, dy = pt.y - start.y;
@@ -1436,7 +1436,7 @@ function lyRotDrag(){
   let start, grp, g0, c0;
   return d3.drag()
     .container(() => LY.gb.node())
-    .on("start", function(e){ const id = d3.select(this.parentNode).datum(); start = LAYOUT.get(id).r; c0 = centerOf(id); grp = lyGroupOf(id); g0 = new Map(grp.map(j => { const q = LAYOUT.get(j), c = centerOf(j); return [j, {cx:c.x, cy:c.y, r:q.r || 0}]; })); })
+    .on("start", function(e){ const id = d3.select(this.parentNode).datum(); start = LAYOUT.get(id).r; c0 = centerOf(id); grp = lyGroupOf(id, !!(e.sourceEvent && e.sourceEvent.shiftKey)); g0 = new Map(grp.map(j => { const q = LAYOUT.get(j), c = centerOf(j); return [j, {cx:c.x, cy:c.y, r:q.r || 0}]; })); })
     .on("drag", function(e){
       const id = d3.select(this.parentNode).datum(), o = LAYOUT.get(id);
       let a = normAng(Math.atan2(e.y - c0.y, e.x - c0.x) * 180 / Math.PI + 90);
@@ -1513,7 +1513,7 @@ function lyFit(dur = 400){
 }
 $("#lyFit").addEventListener("click", () => lyFit());
 $("#lyGroup").classList.toggle("on", LY.group);
-$("#lyGroup").addEventListener("click", () => { LY.group = !LY.group; localStorage.setItem("iraqline_lygroup", LY.group ? "1" : "0"); $("#lyGroup").classList.toggle("on", LY.group); lyToast(LY.group ? "الأجزاء المرتبطة هتتحرك مع بعض" : "كل جزء هيتحرك لوحده"); });
+$("#lyGroup").addEventListener("click", () => { LY.group = !LY.group; localStorage.setItem("iraqline_lygroup2", LY.group ? "1" : "0"); $("#lyGroup").classList.toggle("on", LY.group); lyToast(LY.group ? "الأجزاء المرتبطة هتتحرك مع بعض" : "كل جزء هيتحرك لوحده"); });
 $("#lyUnit").addEventListener("change", e => {
   LY_UNIT = e.target.value; try{ localStorage.setItem("iraqline_unit", LY_UNIT); }catch(err){}
   renderLayout(); if(LY.mode === "sel" && LY.sel) showSelPanel(LY.sel); else if(LY.mode === "add") showAddPanel();
