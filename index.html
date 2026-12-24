@@ -2468,8 +2468,7 @@ function t3Item(id, o){
     }
     if(!tub3){
       // دلايل مواسير ستانلس تخينة على الجنبين، متنية لبره عند الأطراف، على كوابيل بمسامير (زي صور الخط)
-      // الخط الرئيسي من غير مواسير جنب (أيمن قال يتشالوا، ومش ظاهرين في صورته)
-      if(!/^الخط الرئيسي/.test(((p || {}).n || "").trim())) [-1, 1].forEach(sg => {
+      if(t3Guides(id)) [-1, 1].forEach(sg => {
         const zg = sg*(sideZ - 0.02), yg = 0.07, bend = Math.min(0.25, Lf*0.12), ang = 0.35, bl = bend/Math.cos(ang);
         // الطرف اللي لازق في سير تاني الدليل يكمل مستقيم، والتنية بس عند أول وآخر الخط
         const tA = t3EndTouch(id, -1), tB = t3EndTouch(id, 1), x0 = tA ? -Lf/2 : -(Lf/2 - bend), x1 = tB ? Lf/2 : Lf/2 - bend;
@@ -2693,6 +2692,11 @@ function t3Ramp(){
     [-Q.L/2, Q.L/2].forEach(t => { const p = t3Pt(Q, t), d = Math.hypot(p.x - E.x, p.z - E.z); if(d < 0.3 && (!best || d < best.d)) best = { d, y:p.y }; }); });
   if(!best || Math.abs(best.y - E.y) < 0.02) return null;
   return { id:mid, len:Math.min(0.5, S.L/2), y0:best.y, y1:E.y, end:te, dir:-Math.sign(te) };
+}
+// الحواجز الجانبية (الدلايل) على السير: من اختيار أيمن لو متسجل، وإلا الافتراضي: الخط الرئيسي وسيور التوب كفر من غير، والباقي بيها
+function t3Guides(id){
+  const o = LAYOUT.get(id) || {}; if(o.gd === "فيه") return true; if(o.gd === "مفيش") return false;
+  return !/^الخط الرئيسي|التوب كفر/.test(((lyPart(id) || {}).n || "").trim());
 }
 function t3Proj(S, x, z){ return Math.max(-S.L/2, Math.min(S.L/2, (x - S.cx)*S.ux + (z - S.cz)*S.uz)); }
 function t3Pt(S, t){ const f = (t + S.L/2)/S.L; return { x:S.cx + S.ux*t, z:S.cz + S.uz*t, y:S.h0 + (S.h1 - S.h0)*f }; }
