@@ -3363,19 +3363,46 @@ async function t3WorkerGL(W){
     t3BikeLoad();
   }catch(e){ console.error(e); }
 }
-// الموتوسيكل: واقف جنبه، يركبه بـ"اركب" أو Enter، ويلف بيه الخط
+// السكوتر الكهربا: واقف جنبه، يركبه بـ"اركب" أو Enter، ويقف على الدواسة وإيديه الاتنين على الجادون، وبنفس سرعة الموتوسيكل القديم
 async function t3BikeLoad(){
-  try{ const THREE = T3.THREE, g = await T3.gltfL.loadAsync("models/bike.glb?v=1"), m = g.scene;
-    m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
-    const grp = new THREE.Group(), lg = new THREE.Group(); grp.add(lg); lg.add(m); grp.visible = false; T3.scene.add(grp);
-    const nd = n => { const o = m.getObjectByName(n); return o ? { o, q0:o.quaternion.clone() } : null; };
-    T3.BK = { grp, lg, m, rw:nd("Vehicle_2_Rear_wheel"), fw:nd("Vehicle_3_Front_wheel"), hb:nd("Vehicle_4_Handlebars"), x:0, z:0, yaw:0, v:0, st:0, ln:0, spin:0, on:false, placed:false };
+  try{ const THREE = T3.THREE, S = (c, r, m) => new THREE.MeshStandardMaterial({ color:c, roughness:r ?? .5, metalness:m ?? .2 });
+    const blk = S(0x1d2126, .55, .3), gry = S(0x6f7780, .35, .7), rub = S(0x16181b, .85, 0), blu = S(0x1f5fd0, .4, .2), grip = S(0x222428, .9, 0);
+    const grp = new THREE.Group(), lg = new THREE.Group(); grp.add(lg); grp.visible = false; T3.scene.add(grp);
+    const M = (g, m, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; return o; };
+    const R = 0.108, wheel = () => { const w = new THREE.Group(); w.add(M(new THREE.CylinderGeometry(R, R, 0.055, 24), rub, 0, 0, 0, 0, 0, Math.PI/2), M(new THREE.CylinderGeometry(0.07, 0.07, 0.062, 16), gry, 0, 0, 0, 0, 0, Math.PI/2));
+      for(let k = 0; k < 5; k++) w.add(M(new THREE.BoxGeometry(0.066, 0.012, 0.12), gry, 0, 0, 0, k*Math.PI/5, 0, 0)); return w; };
+    // الدواسة والبطارية تحتها والرفرف ورا
+    lg.add(M(new THREE.BoxGeometry(0.15, 0.04, 0.6), blk, 0, 0.11, -0.01), M(new THREE.BoxGeometry(0.13, 0.004, 0.56), rub, 0, 0.132, -0.01), M(new THREE.BoxGeometry(0.152, 0.012, 0.58), blu, 0, 0.095, -0.01));
+    lg.add(M(new THREE.BoxGeometry(0.08, 0.03, 0.22), gry, 0, 0.115, -0.42, -0.25), M(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 8), blk, 0.045, 0.11, -0.42, 0, 0, Math.PI/2));
+    const rw = wheel(); rw.position.set(0, R, -0.43); lg.add(rw);
+    // العمود والجادون: بيلفوا مع العجلة اللي قدام
+    const hb = new THREE.Group(); hb.position.set(0, 0, 0.42); lg.add(hb);
+    hb.add(M(new THREE.CylinderGeometry(0.019, 0.022, 1.0, 12), gry, 0, 0.62, 0.0, -0.1), M(new THREE.BoxGeometry(0.06, 0.1, 0.06), blk, 0, 0.16, 0.02), M(new THREE.CylinderGeometry(0.014, 0.014, 0.46, 10), blk, 0, 1.1, -0.05, 0, 0, Math.PI/2));
+    [-1, 1].forEach(sg => hb.add(M(new THREE.CylinderGeometry(0.018, 0.018, 0.11, 10), grip, sg*0.2, 1.1, -0.05, 0, 0, Math.PI/2)));
+    hb.add(M(new THREE.BoxGeometry(0.08, 0.02, 0.05), blk, 0, 1.12, -0.04), M(new THREE.BoxGeometry(0.06, 0.003, 0.035), S(0x9fd3ff, .2, 0), 0, 1.131, -0.04));
+    const fw = wheel(); fw.position.set(0, R, 0.44); lg.add(fw);
+    hb.add(M(new THREE.BoxGeometry(0.075, 0.03, 0.18), gry, 0, 0.23, 0.01));
+    T3.BK = { grp, lg, rw:{ o:rw, q0:rw.quaternion.clone() }, fw:{ o:fw, q0:fw.quaternion.clone() }, hb:{ o:hb, q0:hb.quaternion.clone() }, x:0, z:0, yaw:0, v:0, st:0, ln:0, spin:0, on:false, placed:false, deck:0.133, grip:[[0.2, 1.1, 0.37], [-0.2, 1.1, 0.37]] };
   }catch(e){ console.error(e); }
+}
+// الراجل على السكوتر: رجليه على الدواسة والإيدين على الجادون (بتتوجه كل فريم)
+function t3ScootArms(W){
+  const K = T3.BK, G = W.gl, THREE = T3.THREE; if(!K || !G) return; K.grp.updateMatrixWorld(true); G.m.updateMatrixWorld(true);
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+  const aim = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
+    const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); b.quaternion.copy(pq.multiply(q.multiply(wq))); b.updateMatrixWorld(true); };
+  const fw = new THREE.Vector3(Math.sin(K.yaw), 0, Math.cos(K.yaw));
+  [["Left", 0], ["Right", 1]].forEach(([sd, k]) => { const A = G.m.getObjectByName(sd + "Arm"), F = G.m.getObjectByName(sd + "ForeArm"), H = G.m.getObjectByName(sd + "Hand"); if(!A || !F || !H) return;
+    const g = K.grip[k], T = K.hb.o.localToWorld(new THREE.Vector3(g[0], g[1], g[2] - 0.42)), Sp = wp(A), a = wp(F).distanceTo(Sp), b = wp(H).distanceTo(wp(F));
+    const D = T.clone().sub(Sp), d = Math.min(a + b - 0.01, Math.max(0.1, D.length())); D.setLength(d);
+    const x = (a*a - b*b + d*d)/(2*d), h = Math.sqrt(Math.max(0, a*a - x*x)), out = new THREE.Vector3().crossVectors(D, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(k ? 1 : -1);
+    const pole = out.multiplyScalar(0.6).add(new THREE.Vector3(0, -1, 0)).add(fw.clone().multiplyScalar(-0.3)); pole.addScaledVector(D.clone().normalize(), -pole.dot(D.clone().normalize())).normalize();
+    const E = Sp.clone().addScaledVector(D.clone().normalize(), x).addScaledVector(pole, h); aim(A, F, E.clone().sub(Sp)); aim(F, H, Sp.clone().add(D).sub(E)); });
 }
 // الموتوسيكل جسم صلب: بيتشيك قدام ووسط وورا على السيور والماكينات والعمدان والمنتجات والحيطان
 function t3BikeHit(x, z, yaw){
   const fx = Math.sin(yaw), fz = Math.cos(yaw), B = T3.bounds;
-  for(const d of [1.0, 0.5, 0, -0.45, -0.88]){ const px = x + fx*d, pz = z + fz*d, r = 0.3;
+  for(const d of [0.55, 0.2, -0.2, -0.52]){ const px = x + fx*d, pz = z + fz*d, r = 0.26;
     for(const b of T3.cols) if(px > b.min.x - r && px < b.max.x + r && pz > b.min.z - r && pz < b.max.z + r && b.max.y > 0.12) return true;
     for(const b of T3F.bodies || []) if(b.y < 1.2 && Math.hypot(px - b.x, pz - b.z) < (b.r || 0.5) + 0.25) return true;
     if(B && (px < B.x0 + 0.3 || px > B.x1 - 0.3 || pz < B.z0 + 0.3 || pz > B.z1 - 0.3)) return true; }
@@ -3401,35 +3428,39 @@ function t3Games(){ return !!(typeof USER !== "undefined" && USER && USER.admin)
 function t3BikeToggle(){
   if(!t3Games() && !(T3.BK && T3.BK.on)) return;
   const K = T3.BK, W = T3.WK; if(!K || !W || !W.gl || T3.mode !== "walk") return;
-  const G = W.gl;
+  const G = W.gl, THREE = T3.THREE;
   if(!K.on){ if(!t3BikeNear(W)) return;
-    K.on = true; K.v = 0; K.st = 0; K.ln = 0; K.phase = "board"; K.pt = 0.85; K.wantOff = false;
-    G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0); K.lg.add(G.m); t3GLPlay(G, "Board motorcycle", 0.15, true, 2);
+    K.on = true; K.v = 0; K.st = 0; K.ln = 0; K.phase = "board"; K.pt = 0.6; K.wantOff = false; K.grp.updateMatrixWorld(true);
+    const lp = K.grp.worldToLocal(new THREE.Vector3(W.x, 0, W.z)); K.from = [lp.x, lp.z]; G.m.position.set(lp.x, 0, lp.z); G.m.rotation.set(0, 0.45, 0); K.lg.add(G.m); t3GLPlay(G, "Walk", 0.15, false, 0.8);
     W.x = K.x; W.z = K.z; W.y = 0; W.vy = 0; W.air = false; T3.fov0 = T3.fov0 || T3.cam.fov;
   } else if(K.phase !== "alight") K.wantOff = true;   // يفرمل الأول، وبعدين ينزل
 }
 // خلص النزول: يقف على رجليه مكان ما رجله نزلت، ولو المكان مش فاضي يتحط على أقرب أرض فاضية جنبه
 function t3BikeOff(){
   const K = T3.BK, W = T3.WK, G = W.gl, THREE = T3.THREE, hp = G.m.getObjectByName("Hips");
-  const p = hp ? new THREE.Vector3().setFromMatrixPosition(hp.matrixWorld) : new THREE.Vector3(K.x, 0, K.z); let spot = null;
+  const p = G.m.getWorldPosition(new THREE.Vector3()); let spot = null;
   if(!t3Hit(p.x, p.z, 0, 1) && t3Ground(p.x, p.z, 0) < 0.05) spot = [p.x, p.z];
   const rx = -Math.cos(K.yaw), rz = Math.sin(K.yaw), fx = Math.sin(K.yaw), fz = Math.cos(K.yaw);
   for(let r = 0.95; r < 8 && !spot; r += 0.3) for(const [a, b] of [[-1, 0], [1, 0], [0, -1.4], [0, 1.4], [-1, -1], [1, -1], [-1, 1], [1, 1]]){ const x = K.x + (rx*a + fx*b)*r, z = K.z + (rz*a + fz*b)*r; if(!t3Hit(x, z, 0, 1) && t3Ground(x, z, 0) < 0.05){ spot = [x, z]; break; } }
   if(!spot) spot = [K.x, K.z];
   K.on = false; K.phase = null; K.wantOff = false; K.v = 0; K.st = 0; K.ln = 0; t3BikePose();
   W.root.add(G.m); G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0);
-  W.x = spot[0]; W.z = spot[1]; W.y = 0; W.vy = 0; W.air = false; W.yaw = K.yaw; W.v = 0; W.land = 0; W.crouch = 0;
+  W.x = spot[0]; W.z = spot[1]; W.y = t3Ground(spot[0], spot[1], 0.3); W.vy = 0; W.air = false; W.yaw = K.yaw; W.v = 0; W.land = 0; W.crouch = 0;
   // كل كليبات الموتوسيكل تقف خالص، ويبدأ من وقفة سليمة
   for(const k in G.A){ const o = G.A[k]; if(k !== "Idle"){ o.stop(); o.setEffectiveWeight(0); } }
   G.cur = null; t3GLPlay(G, "Idle", 0.2); G.mx.update(0);
   if(T3.fov0){ T3.cam.fov = T3.fov0; T3.cam.updateProjectionMatrix(); }
 }
 function t3BikeStep(dt, th, st){
-  const K = T3.BK, W = T3.WK, P = T3.P, cam = T3.cam, THREE = T3.THREE, VMAX = 11, L = 1.64;
+  const K = T3.BK, W = T3.WK, P = T3.P, cam = T3.cam, THREE = T3.THREE, VMAX = 11, L = 0.87;
   th = Math.max(-1, Math.min(1, th)); st = Math.max(-1, Math.min(1, st));
-  if(K.phase === "board"){ K.pt -= dt; th = 0; st = 0; if(K.pt <= 0){ K.phase = null; t3GLPlay(W.gl, "Ride motorcycle", 0.2); } }
-  if(K.wantOff){ th = Math.abs(K.v) > 0.3 ? -Math.sign(K.v) : 0; st = 0; if(Math.abs(K.v) <= 0.3 && !K.phase){ K.v = 0; K.phase = "alight"; K.pt = 0.85; t3GLPlay(W.gl, "Alight from motorcycle", 0.15, true, 2); } }
-  if(K.phase === "alight"){ th = 0; st = 0; K.pt -= dt; if(K.pt <= 0){ W.gl.mx.update(dt); t3BikeOff(); return; } }
+  // الطلوع: خطوة على الدواسة، والنزول: خطوة لجنب
+  const G = W.gl, Fm = (f, ax, az, bx, by, bz) => { const e = f*f*(3 - 2*f); G.m.position.set(ax + (bx - ax)*e, by*Math.min(1, f*1.6), az + (bz - az)*e); };
+  if(K.phase === "board"){ K.pt -= dt; th = 0; st = 0; Fm(1 - Math.max(0, K.pt)/0.6, K.from[0], K.from[1], 0, K.deck, 0.06); if(K.pt <= 0){ K.phase = null; t3GLPlay(G, "Idle", 0.2); } }
+  if(K.wantOff){ th = Math.abs(K.v) > 0.3 ? -Math.sign(K.v) : 0; st = 0; if(Math.abs(K.v) <= 0.3 && !K.phase){ K.v = 0; K.phase = "alight"; K.pt = 0.6; t3GLPlay(G, "Walk", 0.15, false, 0.8);
+    K.to = [0.42, -0.1]; for(const sx of [0.42, -0.42]){ const p = K.grp.localToWorld(new THREE.Vector3(sx, 0, -0.1)); if(!t3Hit(p.x, p.z, 0, 1)){ K.to = [sx, -0.1]; break; } } } }
+  if(K.phase === "alight"){ th = 0; st = 0; K.pt -= dt; const f = 1 - Math.max(0, K.pt)/0.6, e = f*f*(3 - 2*f); G.m.position.set(K.to[0]*e, K.deck*(1 - Math.min(1, f*1.6)), 0.06 + (K.to[1] - 0.06)*e);
+    if(K.pt <= 0){ G.mx.update(dt); t3BikeOff(); return; } }
   // دواسة: انطلاقة سريعة، فرامل لو شادد لورا وهو ماشي، ورجوع بطيء
   if(th > 0.05) K.v += th*(K.v < 4 ? 7 : 4)*dt;
   else if(th < -0.05) K.v += (K.v > 0.3 ? -11 : -2.5)*(-th)*dt;
@@ -3441,11 +3472,11 @@ function t3BikeStep(dt, th, st){
   if(!t3BikeHit(nx, nz, nyaw)){ K.x = nx; K.z = nz; K.yaw = nyaw; }
   else if(!t3BikeHit(K.x, K.z, nyaw) && Math.abs(K.v) < 0.5){ K.yaw = nyaw; }
   else { if(Math.abs(K.v) > 2.5) T3.bump = 0.25; K.v = -K.v*0.15; if(Math.abs(K.v) < 0.3) K.v = 0; }
-  const lnT = Math.max(-0.5, Math.min(0.5, K.st*Math.min(1, Math.abs(K.v)/5)*1.3*Math.sign(K.v || 1))); K.ln += (lnT - K.ln)*Math.min(1, dt*5);
+  const lnT = Math.max(-0.28, Math.min(0.28, K.st*Math.min(1, Math.abs(K.v)/5)*1.1*Math.sign(K.v || 1))); K.ln += (lnT - K.ln)*Math.min(1, dt*5);
   K.spin += K.v*dt/0.33; t3BikePose();
   W.x = K.x; W.z = K.z; W.yaw = K.yaw; W.v = 0; P.x = K.x; P.z = K.z; T3.jumpReq = false;
-  W.root.visible = true; W.gl.mx.update(dt);
-  // الكاميرا ورا الموتوسيكل، وبتبعد وتوسع مع السرعة
+  W.root.visible = true; W.gl.mx.update(dt); if(!K.phase) t3ScootArms(W);
+  // الكاميرا ورا السكوتر، وبتبعد وتوسع مع السرعة
   let dy = K.yaw + Math.PI - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy*Math.min(1, dt*2.5);
   const sp = Math.abs(K.v), tgt = new THREE.Vector3(K.x, 1.45, K.z), back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch) + 0.28, Math.cos(P.yaw)*Math.cos(P.pitch)).normalize();
   const dist = 3.4 + sp*0.13, cp = tgt.clone().addScaledVector(back, dist);
