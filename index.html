@@ -3608,7 +3608,11 @@ function t3Models(){
         a(G.pan, R.panM, 0, y + 0.107, -W/2 + 0.05);
         for(let i = 0; i < 9; i++) tp.board.push(a(G.mark, R.ico, 0.2 - i*0.035 - (i > 5 ? 0.04 : 0), y + 0.115, -W/2 + 0.05));
         tp.board.push(a(G.knobT, R.shine, -0.12, y + 0.12, -W/2 + 0.05));
-        tp.decor.push(a(G.line, R.shine, 0, y + 0.082, -W/2 - 0.001)); tp.door.forEach(o => o.userData.y0 = o.position.y);
+        tp.decor.push(a(G.line, R.shine, 0, y + 0.082, -W/2 - 0.001));
+        // الباب على مفصلات ورا: بيتفتح لفوق
+        { const pv = new THREE.Group(), zh = 0.035 + (W - 0.17)/2; pv.position.set(0, y + 0.106, zh); m.add(pv); tp.door.forEach(o => { m.remove(o); o.position.y -= y + 0.106; o.position.z -= zh; pv.add(o); });
+          m.userData.lid = a => { pv.rotation.x = a; }; }
+        tp.door.forEach(o => o.userData.y0 = o.position.y);
       });
       add(G.front, R.st, 0, yb, -W/2 + 0.006, 1); [-1, 1].forEach(sg => add(G.side, R.st, sg*(W/2 - 0.006), yb, 0, 1));
       // قاعدة الغسالة بالرجول: بتتركب على الكابينة وهي مقلوبة على شاقة الدوران
@@ -4183,6 +4187,8 @@ function t3FlowStep(dt){
         if(bkU >= 0 && bkU < 0.95 && T3F.hB){ const HB = T3F.hB, Q = t3At(mp, HB.sQ), sm = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); }, a = sm(bkU/0.5), b = sm((bkU - 0.5)/0.45);
           const off = 0.9*(1 - a), yTop = Q.y + 1.5, yIn = Q.y + 0.01 + T3_TUB.clear*0.95 + 0.25;
           it.bk.position.set(Q.x + HB.nx*off, yTop + (yIn - yTop)*b, Q.z + HB.nz*off); it.bk.rotation.set(0, Q.yaw, 0); it.bk.visible = true; } }
+      if(m === it.wm && m.userData.lid){ const a7 = T3F.stMain.get(7), a55 = T3F.stMain.get(55), sm = x => { x = Math.max(0, Math.min(1, x)); return x*x*(3 - 2*x); };
+        m.userData.lid(hang || onBase || a7 == null || a55 == null ? 0 : 1.2*sm((s - a7)/0.4)*(1 - sm((s - a55)/0.4))); }
       if(m === it.wm || m === it.ct) t3StPose(m, s); else if(m === it.cab) t3StPose(m, Q.sr, false, T3F.stCab); else if(m === it.box) t3StPose(m, s, false, "bx");
       if(hang) it._hang = m; else { place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
         if(spin) m.rotation.y += spin;
