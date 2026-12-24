@@ -3631,6 +3631,84 @@ function t3CoverAt(u){
   const f = Math.max(0, Math.min(1, (u - C.cum[i - 1])/((C.cum[i] - C.cum[i - 1]) || 1)));
   return P[i - 1].clone().lerp(P[i], f);
 }
+/* ---- خطوات التصنيع على المنتج: كل محطة بتسيب حاجة باينة على الغسالة، ومكانها من خانة "المكان" في الشيت ---- */
+const T3ST_C = { blue:0x2a62d8, purple:0x7b3fc4, yellow:0xf1c40f, pink:0xf08cb4, white:0xf2f2f2, green:0x2e9d4a, grey:0x8c949b, sky:0x7fc8f0, orange:0xf28c28, black:0x1b1d20, silver:0xc9ced4, foil:0xdfe4e8, hose:0x9aa3aa, clear:0xd6eef7, nav:0x16243f, foam:0xf4f4ee, tape:0xfafafa, cream:0xe9e2cf, yg:0x9bc53d };
+// يجمع قطع صغيرة كتير في جسم واحد بألوانها (رسمة واحدة لكل محطة)
+function t3StMerge(list){
+  const THREE = T3.THREE, pos = [], nor = [], col = [], c = new THREE.Color();
+  list.forEach(([g, color, mtx]) => { const q = (g.index ? g.toNonIndexed() : g.clone()); q.applyMatrix4(mtx); if(!q.attributes.normal) q.computeVertexNormals(); c.set(color);
+    const p = q.attributes.position, n = q.attributes.normal; for(let i = 0; i < p.count; i++){ pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
+}
+function t3StParts(){
+  if(T3F.stParts) return T3F.stParts;
+  const THREE = T3.THREE, M4 = (x, y, z, rx, ry, rz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(1, 1, 1));
+  const W = 0.56, Hh = 0.86, zb = W/2 - 0.035, ty = 0.2 + T3_TUB.clear*0.95 - 0.08, C = T3ST_C;
+  const box = (w, h, d, x, y, z, col, rx, ry, rz) => [new THREE.BoxGeometry(w, h, d), col, M4(x, y, z, rx, ry, rz)];
+  const cyl = (r, h, x, y, z, col, rx, rz, seg) => [new THREE.CylinderGeometry(r, r, h, seg || 12), col, M4(x, y, z, rx, 0, rz)];
+  const tor = (R, r, x, y, z, col, rx, ry) => [new THREE.TorusGeometry(R, r, 8, 28), col, M4(x, y, z, rx || 0, ry || 0, 0)];
+  const tube = (pts, r, col) => [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 24, r, 6), col, new THREE.Matrix4()];
+  // سلك نازل من ضفيرة التوب كفر جوه الضهر المفتوح
+  const wire = (x0, x1, y1, col, dz) => tube([[x0, Hh - 0.04, zb], [x0 + (x1 - x0)*0.4, Hh - 0.18, zb - 0.02 - (dz || 0)], [x1, y1, zb - (dz || 0)]], 0.0055, col);
+  const clip = (x, y) => cyl(0.012, 0.03, x, y, zb, C.white);
+  const screw = (x, y, z, rx) => cyl(0.009, 0.006, x, y, z, C.silver, rx == null ? Math.PI/2 : rx);
+  const P = {};
+  // الخط الرئيسي (المحطة: [[قطع], اتجاه الدخول, شفاف؟])
+  P[3] = [[cyl(0.022, 0.014, 0, ty + 0.085, 0, C.silver, 0, 0, 6)], [0, 0.25, 0]];   // صامولة مسدسة على المحور
+  P[4] = [[cyl(0.13, 0.022, 0, ty + 0.09, 0, C.white, 0, 0, 24), ...[0, 1, 2, 3, 4, 5].map(i => box(0.11, 0.03, 0.016, Math.cos(i*Math.PI/3)*0.06, ty + 0.11, Math.sin(i*Math.PI/3)*0.06, C.white, 0, -i*Math.PI/3 - 0.4, 0)), screw(0, ty + 0.105, 0, 0)], [0, 0.3, 0]];
+  P[5] = [[tor(0.215, 0.018, 0, ty + 0.06 + 0.4, 0, C.cream, Math.PI/2)], [0, 0.25, 0]];   // حلقة الحلة بتتقفل على 4 نقط
+  P[7] = [[box(0.05, 0.03, 0.04, -0.2, Hh + 0.115, W/2 - 0.08, C.black), box(0.05, 0.03, 0.04, 0.2, Hh + 0.115, W/2 - 0.08, C.black), cyl(0.008, 0.07, -0.13, Hh + 0.12, W/2 - 0.08, C.grey, 0, Math.PI/2), cyl(0.008, 0.07, 0.13, Hh + 0.12, W/2 - 0.08, C.grey, 0, Math.PI/2)], [0, 0.2, 0]];
+  P[8] = [[-0.22, -0.18, 0.18, 0.22].map(x => screw(x, Hh + 0.135, W/2 - 0.08, 0)), [0, 0.15, 0]];
+  P[9] = [[box(W - 0.06, 0.07, 0.012, 0, Hh + 0.06, W/2 + 0.004, C.nav), screw(-0.2, Hh + 0.06, W/2 + 0.012), screw(0.2, Hh + 0.06, W/2 + 0.012)], [0, 0, 0.25]];
+  P[29] = [[tor(0.06, 0.011, -0.14, 0.16, zb - 0.04, C.hose, 0, 0), tor(0.06, 0.011, -0.14, 0.18, zb - 0.04, C.hose, 0, 0), clip(-0.2, 0.3), clip(-0.08, 0.3), clip(0.05, 0.3)], [0, 0, 0.3]];
+  P[30] = [[tube([[0.22, Hh - 0.06, zb], [0.24, 0.7, W/2 + 0.02], [0.23, 0.5, W/2 + 0.05]], 0.006, C.white), box(0.05, 0.035, 0.07, 0.23, 0.48, W/2 + 0.05, C.black), box(0.05, 0.035, 0.002, 0.1, 0.72, W/2 + 0.003, C.yg), wire(0.0, 0.02, 0.5, C.green, 0.01)], [0, 0, 0.3]];
+  P[31] = [[wire(-0.06, -0.1, 0.46, C.blue), wire(-0.04, -0.1, 0.46, C.purple, 0.01), clip(-0.1, 0.46)], [0, 0, 0.3]];
+  P[32] = [[wire(0.06, 0.1, 0.46, C.yellow), wire(0.08, 0.1, 0.46, C.pink, 0.01), clip(0.1, 0.46)], [0, 0, 0.3]];
+  P[33] = [[wire(0.14, 0.16, 0.42, C.white), wire(0.15, 0.16, 0.42, C.blue, 0.012), clip(0.16, 0.42), clip(0.02, 0.5)], [0, 0, 0.3]];
+  P[34] = [[wire(-0.15, -0.18, 0.4, C.grey), clip(-0.18, 0.4)], [0, 0, 0.3]];
+  P[35] = [[wire(-0.22, -0.24, 0.44, C.sky), wire(-0.2, -0.24, 0.44, C.orange, 0.012), clip(-0.24, 0.44)], [0, 0, 0.3]];
+  P[36] = [[box(0.26, 0.09, 0.05, 0, 0.66, zb - 0.01, C.white)], [0, 0, 0.3], 1];   // الأسلاك اتلمت في كيس
+  P[37] = [[box(0.24, 0.07, 0.054, 0, 0.66, zb - 0.01, C.foil), box(0.03, 0.12, 0.06, -0.06, 0.66, zb - 0.01, C.black), box(0.03, 0.12, 0.06, 0.06, 0.66, zb - 0.01, C.black)], [0, 0, 0.3]];
+  P[38] = [[screw(-W/2 + 0.04, 0.12, zb + 0.02), screw(W/2 - 0.04, 0.12, zb + 0.02), tor(0.014, 0.004, -W/2 + 0.04, 0.12, zb + 0.022, C.silver), tor(0.014, 0.004, W/2 - 0.04, 0.12, zb + 0.022, C.silver)], [0, 0, 0.2]];
+  P[39] = [[cyl(0.012, 0.012, -W/2 + 0.04, 0.12, zb + 0.03, C.silver, Math.PI/2, 0, 6), cyl(0.012, 0.012, W/2 - 0.04, 0.12, zb + 0.03, C.silver, Math.PI/2, 0, 6), tor(0.022, 0.007, -0.14, 0.22, zb - 0.04, C.yellow, Math.PI/2), tor(0.012, 0.005, 0.12, 0.3, zb - 0.03, C.white, Math.PI/2)], [0, 0, 0.25]];
+  P[40] = [[tor(0.016, 0.007, 0.23, Hh - 0.08, W/2 + 0.002, C.black)], [0, 0, 0.2]];
+  P[41] = [[tube([[-0.14, 0.12, zb - 0.02], [-0.16, 0.08, zb + 0.02], [-0.2, 0.06, W/2 + 0.04]], 0.016, C.white), tor(0.02, 0.006, -0.17, 0.08, zb + 0.01, C.silver, 0.6), box(0.03, 0.02, 0.02, 0.0, 0.55, zb, C.black)], [0, 0, 0.25]];
+  P[42] = [[tube([[0.12, 0.3, zb - 0.03], [0.14, 0.55, zb - 0.02], [0.1, Hh - 0.05, zb - 0.02]], 0.005, C.clear), tube([[-0.14, 0.2, zb - 0.04], [-0.05, 0.12, zb - 0.06], [0.05, 0.15, zb - 0.1]], 0.013, C.hose)], [0, 0, 0.3]];
+  P[43] = [[box(0.04, 0.025, 0.02, 0.0, 0.6, zb, C.white), tube([[-0.2, 0.06, W/2 + 0.04], [-0.22, 0.3, W/2 + 0.07], [-0.18, 0.62, W/2 + 0.06], [-0.12, 0.72, W/2 + 0.03]], 0.015, C.hose)], [0, 0, 0.3]];
+  P[45] = [[box(0.12, 0.012, 0.07, -0.16, Hh + 0.106, W/2 - 0.12, C.white), cyl(0.03, 0.012, 0.16, Hh + 0.106, W/2 - 0.12, C.grey)], [0, 0.2, 0]];
+  P[46] = [[box(0.09, 0.003, 0.06, 0.1, Hh + 0.12, -0.04, C.yellow), box(0.05, 0.003, 0.03, -0.12, Hh + 0.12, 0.08, C.yellow)], [0, 0.12, 0]];
+  P[51] = [[...[[-0.15, -0.1], [0.05, 0.05], [0.18, -0.12], [-0.05, 0.15], [0.12, 0.1]].map(([x, z]) => [new THREE.SphereGeometry(0.012, 8, 6), C.clear, M4(x, Hh + 0.12, z)])], [0, 0, 0], 0, "wet"];   // نقط مية من الاختبار، بتتمسح عند 51
+  P[52] = [[box(0.07, 0.04, 0.002, -0.12, 0.62, W/2 + 0.003, C.white), tor(0.07, 0.012, 0.0, Hh + 0.13, -0.08, C.hose, Math.PI/2)], [0, 0.15, 0]];
+  P[53] = [[box(0.1, 0.06, 0.002, 0.08, 0.66, W/2 + 0.003, C.white), ...[0, 1, 2, 3, 4, 5, 6].map(i => box(0.004, 0.03, 0.002, 0.05 + i*0.01, 0.65, W/2 + 0.004, C.black)), box(0.06, 0.04, 0.002, -0.05, 0.55, W/2 + 0.003, C.yellow), cyl(0.022, 0.02, -0.18, 0.1, W/2 + 0.01, C.white, Math.PI/2)], [0, 0, 0.2]];
+  P[54] = [[box(W - 0.12, 0.04, 0.08, 0, Hh + 0.13, -W/2 + 0.12, C.foam), box(0.05, 0.003, 0.03, -0.2, Hh + 0.125, -W/2 + 0.16, C.tape), box(0.05, 0.003, 0.03, 0.2, Hh + 0.125, -W/2 + 0.16, C.tape)], [0, 0.2, 0]];
+  P[55] = [[box(W + 0.04, 0.012, W + 0.04, 0, Hh + 0.165, 0, C.clear), box(0.3, 0.05, 0.25, 0.04, Hh + 0.19, 0.05, C.foam)], [0, 0.25, 0], 1];
+  P[56] = [[box(W + 0.06, 0.012, W + 0.06, 0, Hh + 0.22, 0, C.clear), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => box(0.05, 0.004, 0.05, i*0.26, Hh + 0.23, j*0.26, C.tape))], [0, 0.25, 0], 1];
+  const out = {};
+  for(const n in P){ const [list, off, tr, kind] = P[n]; out[n] = { geo:t3StMerge(list), off, tr:!!tr, kind:kind || null }; }
+  T3F.stMat = T3F.stMat || { op:new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.55, metalness:.1 }), tr:new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.2, transparent:true, opacity:.55, depthWrite:false }) };
+  return T3F.stParts = out;
+}
+// يحط قطع المحطات على جسم الغسالة (مستخبية لحد ما تعدي على محطتها)
+function t3StAttach(m){
+  if(!m || m.userData.st) return; const THREE = T3.THREE, P = t3StParts(), L = [];
+  for(const n in P){ const p = P[n], o = new THREE.Mesh(p.geo, p.tr ? T3F.stMat.tr : T3F.stMat.op); o.visible = false; o.castShadow = !p.tr; m.add(o); L.push({ n:+n, o, off:p.off, kind:p.kind }); }
+  m.userData.st = L;
+}
+// المحطات على مسار الغسالة: رقم المحطة -> المسافة على المسار (من مكان خطواتها على السير)
+function t3StMap(P, a, b){
+  const map = new Map(); if(!P) return map;
+  P.ids.forEach(line => { const L = STEPS.get(line) || [], d0 = P.pos(line); if(d0 == null || d0 < (a ?? -1e9) - 1e-6 || d0 >= (b ?? 1e9) - 1e-6) return;
+    L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""); if(!mm) return; const n = +mm[1], a = stepAt(x), s = d0 + a.frac*a.S.L; if(!map.has(n) || s < map.get(n)) map.set(n, s); }); });
+  return map;
+}
+function t3StPose(m, s, far){
+  const L = m && m.userData.st; if(!L) return; const map = T3F.stMain, v = Math.max(0.05, (T3F.speed || 0.2)*0.4);
+  for(const p of L){ const s0 = map && map.get(p.n);
+    if(s0 == null || far){ p.o.visible = false; continue; }
+    if(p.kind === "wet"){ const s1 = map.get(46); p.o.visible = s1 != null && s >= s1 && s < s0; p.o.position.set(0, 0, 0); continue; }
+    if(s < s0){ p.o.visible = false; continue; }
+    const u = Math.min(1, (s - s0)/v), k = 1 - u*u*(3 - 2*u); p.o.visible = true; p.o.position.set(p.off[0]*k, p.off[1]*k, p.off[2]*k); }
+}
 function t3FlowBuild(){
   const THREE = T3.THREE;
   if(T3F.group){ T3.scene.remove(T3F.group); }
@@ -3652,10 +3730,13 @@ function t3FlowBuild(){
   for(let k = 0; k < P / T3F.gap; k++){
     const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tubR() : null, cv:mk.cover() };
     [it.cab, it.ct, it.wm, it.box, it.tub, it.cv].forEach(m => { if(m){ m.visible = false; T3F.group.add(m); } });
+    t3StAttach(it.ct); t3StAttach(it.wm);
     it.d = (k*T3F.gap) - Dmax; T3F.items.push(it);
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
   Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId, mergeId });
+  // ترقيم محطات الكابينة لوحده (قبل مكان التجميع)، والخط الرئيسي والتغليف من مكان التجميع لآخر الخط
+  T3F.stMain = t3StMap(main, mergeId ? dC : 0); T3F.stCab = mergeId ? t3StMap(main, -1e9, dC) : new Map();
   // الحاجز اللي الحلة بتتقلب عليه: ماسورة صلب واطية على عمودين قصيرين، على الحد بين خط الحلة 1 والخط اللي بعده (من مكانهم الحي)
   T3F.flip = undefined;
   // خطوات أيمن على خط الحلة 1 بنفس شكل اللي متحط افتراضي: مكانه هو اللي بيمشي
@@ -3933,6 +4014,7 @@ function t3FlowStep(dt){
         if(bkU >= 0 && bkU < 0.95 && T3F.hB){ const HB = T3F.hB, Q = t3At(mp, HB.sQ), sm = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); }, a = sm(bkU/0.5), b = sm((bkU - 0.5)/0.45);
           const off = 0.9*(1 - a), yTop = Q.y + 1.5, yIn = Q.y + 0.01 + T3_TUB.clear*0.95 + 0.25;
           it.bk.position.set(Q.x + HB.nx*off, yTop + (yIn - yTop)*b, Q.z + HB.nz*off); it.bk.rotation.set(0, Q.yaw, 0); it.bk.visible = true; } }
+      if(m === it.wm || m === it.ct) t3StPose(m, s);
       if(hang) it._hang = m; else { place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
         if(spin) m.rotation.y += spin;
         { const TT = T3F.turn; if(TT && Math.abs(s - TT.c) < TT.r){ const w = Math.min(1, (TT.r - Math.abs(s - TT.c))/0.15); m.position.y += Math.max(0, TT.top + 0.01 - m.position.y)*w*w*(3 - 2*w); } }
