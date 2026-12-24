@@ -3241,6 +3241,19 @@ function t3DmgPose(it, m, s){
     if(t3Hit(x, z, 0)){ x = a.x - n.x*1.3; z = a.z - n.z*1.3; }
     it.fz = { kind:"floor", m, x, z, y:t3Ground(x, z, 0.3), yaw:a.yaw, h:T3SZ.H, d0:it.d, rej:20 }; }
 }
+function t3PackStep(W, dt){
+  const K = W.pack, mp = T3F.mainP, C = T3HOIST.pack; K.t += dt; W.vy = 0; W.air = false; W.v = 0;
+  const b0 = t3At(mp, K.s), by = b0.y + 0.01 + C.baseH;
+  if(K.t < 1.0){ W.x = K.x0; W.z = K.z0; W.y = K.y0 + 0.7*K.t; return; }
+  if(K.t < 2.2){ const f = (K.t - 1.0)/1.2, e = f*f*(3 - 2*f); W.x = K.x0 + (b0.x - K.x0)*e; W.z = K.z0 + (b0.z - K.z0)*e; W.y = (K.y0 + 0.7)*(1 - e) + (by + 0.5*(1 - e))*e + Math.sin(Math.PI*e)*0.4; return; }
+  if(!K.box){ K.box = t3Sz(t3Models().box()); T3F.group.add(K.box); t3Say("اتغلفت! ماشي مع الخط", 2.6); }
+  // الكرتونة بتمشي مع سير التغليف، وتقف ورا المنتج اللي قدامها
+  const ahead = T3F.items.some(it => { if(it.fz) return false; const Q = t3ItemS(it.d); return !Q.hang && Q.s > K.s && Q.s < K.s + 0.8; });
+  if(!ahead) K.s += (T3F.speed || 0)*dt;
+  const a = t3At(mp, K.s); K.box.position.set(a.x, a.y + 0.01 + C.baseH, a.z); K.box.rotation.y = a.yaw; K.box.visible = true; W.x = a.x; W.z = a.z; W.y = a.y + C.baseH;
+  if(K.s > mp.len - 0.4){ T3F.group.remove(K.box); const n = { x:-Math.sin(a.yaw), z:Math.cos(a.yaw) }; let x = a.x + n.x*1.2, z = a.z + n.z*1.2; if(t3Hit(x, z, 0)){ x = a.x - n.x*1.2; z = a.z - n.z*1.2; }
+    W.x = x; W.z = z; W.y = t3Ground(x, z, 0.3); W.pack = null; t3Say("خرجت من الكرتونة"); }
+}
 function t3FzPose(it){
   const F = it.fz, m = F.m, W = T3.WK; m.visible = true; m.rotation.x = m.rotation.z = 0;
   if(F.rej != null){ F.rej -= 1/60; if(m.userData.dmgGlow){ m.userData.dmgGlow.visible = true; } if(F.rej <= 0){ it.dmg = null; if(m.userData.dmgGlow) m.userData.dmgGlow.visible = false; const dm = Math.min(...T3F.items.filter(o => !o.fz).map(o => o.d)); it.d = Math.min(-T3F.Dmax, dm - T3F.gap); it.fz = null; return; } }
@@ -3248,7 +3261,7 @@ function t3FzPose(it){
   else { m.position.set(F.x, F.y + 0.01, F.z); m.rotation.y = F.yaw; }
 }
 // لما يسيب وضع امشي: اللي في إيده واللي على الأرض يرجعوا الخط
-function t3PlayReset(){ const W = T3.WK; if(W) W.carry = null; t3CrouchSet(false); document.getElementById("pg-3d").classList.remove("t3-walking"); if(T3F.items && T3F.items.some(it => it.fz)){ T3F.items.forEach(it => { if(it.fz){ it.d = it.fz.d0 ?? it.d; it.fz = null; } }); } }
+function t3PlayReset(){ const W = T3.WK; if(W){ W.carry = null; W.down = null; W.tool = null; if(W.pack){ if(W.pack.box) T3F.group.remove(W.pack.box); W.pack = null; W.y = t3Ground(W.x, W.z, 0.3); } } t3CrouchSet(false); document.getElementById("pg-3d").classList.remove("t3-walking"); if(T3F.items && T3F.items.some(it => it.fz)){ T3F.items.forEach(it => { if(it.fz){ it.d = it.fz.d0 ?? it.d; it.fz = null; } }); } }
 function t3WalkStep(dt, f, s, run){
   const W = t3Worker(), P = T3.P, cam = T3.cam, THREE = T3.THREE;
   if(!W.init){ W.x = P.x; W.z = P.z; W.y = t3Ground(P.x, P.z, 0); W.yaw = P.yaw + Math.PI; W.init = true; }
@@ -3260,10 +3273,14 @@ function t3WalkStep(dt, f, s, run){
   W.crouchK = (W.crouchK || 0) + ((T3.crouchOn ? 1 : 0) - (W.crouchK || 0))*Math.min(1, dt*10); T3.wH = 1.72 - 0.6*W.crouchK;
   if(T3.actReq === "carry" && !W.down) t3Carry(W); else if((T3.actReq === "drv" || T3.actReq === "saw") && !W.down && !W.carry) t3Tool(W, T3.actReq); T3.actReq = null; t3ToolStep(W, dt); t3SayStep(W, dt);
   // الونش لو نزل عليه: يقع على ضهره ويقوم (من غير أي إصابة)
-  if(!W.down && T3F.bodies) for(const b of T3F.bodies){ if(b.k !== "h" && b.k !== "g") continue; const dd = Math.hypot(W.x - b.x, W.z - b.z);
-    if(dd < (b.r || 0.3) + 0.4 && b.y < W.y + (T3.wH || 1.72) + 0.2 && b.y + (b.h || 0.5) > W.y + 0.3){ const ax = dd > 1e-3 ? (W.x - b.x)/dd : 1, az = dd > 1e-3 ? (W.z - b.z)/dd : 0;
+  if(!W.down && !W.pack && T3F.bodies) for(const b of T3F.bodies){ if(b.k !== "h" && b.k !== "g") continue; const dd = Math.hypot(W.x - b.x, W.z - b.z);
+    if(dd < (b.r || 0.3) + 0.4 && b.y < W.y + (T3.wH || 1.72) + 0.2 && b.y + (b.h || 0.5) > W.y + 0.3){
+      // ونش التغليف بيشيله ويحطه على قاعدة ويتغلف ويمشي مع الخط لآخره
+      if(b.pk && T3F.hP){ if(W.carry){ const it = W.carry; t3Carry(W); if(W.carry === it){ it.d = it.fz.d0; it.fz = null; W.carry = null; } } if(T3.crouchOn) t3CrouchSet(false);
+        W.pack = { t:0, x0:W.x, y0:W.y, z0:W.z, s:T3F.hP.sB + 0.3 }; t3Say("ونش التغليف شالك!"); break; } const ax = dd > 1e-3 ? (W.x - b.x)/dd : 1, az = dd > 1e-3 ? (W.z - b.z)/dd : 0;
       W.down = { t:3.6, vx:ax*1.6, vz:az*1.6 }; W.yaw = Math.atan2(-ax, -az); if(W.carry){ const it = W.carry; t3Carry(W); if(W.carry === it){ it.d = it.fz.d0; it.fz = null; W.carry = null; } } t3Say("آه! الونش"); break; } }
   if(W.down){ const D = W.down; D.t -= dt; const k = Math.max(0, 1 - (3.6 - D.t)/0.5); const nx = W.x + D.vx*k*dt, nz = W.z + D.vz*k*dt; if(!t3Hit(nx, nz, W.y, 1)){ W.x = nx; W.z = nz; } if(D.t <= 0) W.down = null; f = 0; s = 0; T3.jumpReq = false; }
+  if(W.pack) t3PackStep(W, dt); else {
   const mag = Math.min(1, Math.hypot(f, s)), sp = (T3.crouchOn ? 0.8 : (run && !W.carry ? 4.0 : 1.7)*(W.carry ? 0.75 : 1))*mag;
   const dx = (-Math.sin(P.yaw)*f + Math.cos(P.yaw)*s), dz = (-Math.cos(P.yaw)*f - Math.sin(P.yaw)*s), dl = Math.hypot(dx, dz) || 1;
   const want = sp, vx = dx/dl*want, vz = dz/dl*want;
@@ -3284,11 +3301,11 @@ function t3WalkStep(dt, f, s, run){
   if(W.y <= g1){ if(W.air && W.vy < -1) W.land = 0.22; W.y = g1; W.vy = 0; W.air = false; }
   else if(W.y > g1 + 0.02) W.air = true;
   W.land = Math.max(0, W.land - dt); W.crouch = Math.max(0, W.crouch - dt*2.5);
-  t3Unstick(W);
+  t3Unstick(W); }
   P.x = W.x; P.z = W.z;
   t3WorkerPose(W, dt);
   // الكاميرا: ورا الكتف وأعلى شوية، وبتقرب لو في حاجة بينها وبينه
-  const eye = !!T3.eye; W.root.visible = !eye;
+  const eye = !!T3.eye; W.root.visible = !eye && !(W.pack && W.pack.box);
   if(eye){ cam.position.set(W.x, W.y + 1.65, W.z); cam.rotation.set(P.pitch, P.yaw, 0, "YXZ"); return; }
   const tgt = new THREE.Vector3(W.x, W.y + 1.5, W.z), back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch) + 0.25, Math.cos(P.yaw)*Math.cos(P.pitch)).normalize();
   let dist = 2.8; for(let d = 0.4; d <= 2.8; d += 0.1){ const q = tgt.clone().addScaledVector(back, d); if(q.y < 0.15 || T3.cols.some(b => b.containsPoint(q))){ dist = Math.max(0.35, d - 0.15); break; } }
@@ -3434,6 +3451,7 @@ function t3GLPlay(G, n, fade, once, ts){
 function t3WorkerGLPose(W, dt){
   const G = W.gl, v = W.v; let n = "Idle", ts = 1;
   if(W.down){ const t = 3.6 - W.down.t; t3GLPlay(G, t < 1.7 ? "Knockdown" : "Get up (from back)", 0.15, true); G.mx.update(dt); return; }
+  if(W.pack){ t3GLPlay(G, G.A["Fall"] ? "Fall" : "Jump (in air)", 0.2, true); G.mx.update(dt); return; }
   if(W.tool && W.tool.t > 0 && G.A["Use / press"]){ t3GLPlay(G, "Use / press", 0.15, false, 1.4); G.mx.update(dt); return; }
   if(W.air) n = "Jump (in air)";
   else if(W.carry){ n = v > 0.15 ? "Carry walk" : "Carry idle"; if(v > 0.15) ts = Math.min(1.4, Math.max(0.6, v/1.2)); }
@@ -4501,9 +4519,9 @@ function t3FlowStep(dt){
     T3F.hang(r.R, h, h.y + 0.08);
     r.spr.position.set(h.x, h.y, h.z);
     const zr = c.armOut - (c.armOut - c.armIn)*h.g; r.arms.forEach(a => a.position.set(0, 0, a.userData.sg*zr));
-    if(actP && actP.it._hang) (T3F.bodies = T3F.bodies || []).push({ k:"h", x:h.x, y:h.y - c.spread, z:h.z, h:T3SZ.H, r:0.5*T3SZ.sx });
+    if(actP && actP.it._hang) (T3F.bodies = T3F.bodies || []).push({ k:"h", pk:1, x:h.x, y:h.y - c.spread, z:h.z, h:T3SZ.H, r:0.5*T3SZ.sx });
     // الإيد بتاعة الونش نفسها
-    (T3F.bodies = T3F.bodies || []).push({ k:"g", x:h.x, y:h.y - c.spread, z:h.z, h:c.spread + 0.1, r:0.3 });
+    (T3F.bodies = T3F.bodies || []).push({ k:"g", pk:1, x:h.x, y:h.y - c.spread, z:h.z, h:c.spread + 0.1, r:0.3 });
     if(actP && actP.it._hang){ const m = actP.it._hang; m.position.set(h.x, h.y - c.spread, h.z); m.rotation.y = HP.yaw; m.rotation.z = 0; m.visible = true; }
   }
   T3F.items.forEach(it => { it._hang = null; });
