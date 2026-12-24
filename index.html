@@ -2824,13 +2824,14 @@ function t3Blocked(px, pz){
   const B = T3.bounds; return B && (px < B.x0 || px > B.x1 || pz < B.z0 || pz > B.z1);
 }
 /* ---- العامل في وضع امشي: جاكت أزرق، جينز، جزمة سيفتي، ومكتوب على ضهره ELARABY. مفاصل حقيقية (وسط، ضهر، صدر، رقبة، راس، كتف، كوع، رسغ، ورك، ركبة، كاحل) ---- */
+const W_FACE = {};
 function t3Worker(){
   if(T3.WK) return T3.WK;
   const THREE = T3.THREE;
   // جسم واحد متصل على هيكل عضمي: الجلد بيتني عند الكوع والركبة والوسط، والراس والإيدين والجزمة ماشيين مع عضمتهم
   const B = {}, bone = (n, p, x, y, z) => { const o = new THREE.Bone(); o.name = n; o.position.set(x, y, z); if(p) B[p].add(o); B[n] = o; return o; };
   bone("hips", null, 0, 0.94, 0); bone("spine", "hips", 0, 0.08, 0); bone("chest", "spine", 0, 0.2, 0); bone("neck", "chest", 0, 0.24, 0); bone("head", "neck", 0, 0.06, 0);
-  [["L", 1], ["R", -1]].forEach(([k, sg]) => { bone("sh"+k, "spine", sg*0.19, 0.4, 0); bone("el"+k, "sh"+k, 0, -0.29, 0); bone("wr"+k, "el"+k, 0, -0.25, 0);
+  [["L", 1], ["R", -1]].forEach(([k, sg]) => { bone("sh"+k, "spine", sg*0.18, 0.39, 0); bone("el"+k, "sh"+k, 0, -0.29, 0); bone("wr"+k, "el"+k, 0, -0.25, 0);
     bone("hp"+k, "hips", sg*0.09, -0.03, 0); bone("kn"+k, "hp"+k, 0, -0.43, 0); bone("an"+k, "kn"+k, 0, -0.4, 0); });
   const names = Object.keys(B), BI = {}; names.forEach((n, i) => BI[n] = i);
   const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -2860,8 +2861,8 @@ function t3Worker(){
   tube([R(1.48, 0.088, 0.08, 0.078, C.jk2, { chest:0.85, neck:0.15 }), R(1.53, 0.068, 0.066, 0.066, C.jk2, { chest:0.5, neck:0.5 }), R(1.535, 0.06, 0.058, 0.058, C.jk2, { chest:0.5, neck:0.5 })], 22, false, false);
   tube([R(1.44, 0.056, 0.052, 0.054, C.sk, { chest:1 }), R(1.5, 0.054, 0.05, 0.054, C.sk, { neck:1 }), R(1.57, 0.05, 0.046, 0.05, C.sk, { head:1 })], 16, false, true);
   // الدراعات: الكتف جوه الجسم، شريط عاكس، كوع بيتني، أسورة غامقة
-  [["L", 1], ["R", -1]].forEach(([k, sg]) => { const x = sg*0.19, sh = "sh"+k, el = "el"+k, wr = "wr"+k;
-    tube([R(1.438, 0.02, 0.03, 0.03, C.jk, { chest:0.6, [sh]:0.4 }, x - sg*0.03), R(1.428, 0.04, 0.046, 0.045, C.jk, { chest:0.45, [sh]:0.55 }, x - sg*0.018), R(1.41, 0.053, 0.055, 0.054, C.jk, { chest:0.3, [sh]:0.7 }, x - sg*0.006), R(1.385, 0.058, 0.057, 0.056, C.jk, { [sh]:1 }, x),
+  [["L", 1], ["R", -1]].forEach(([k, sg]) => { const x = sg*0.18, sh = "sh"+k, el = "el"+k, wr = "wr"+k;
+    tube([R(1.42, 0.02, 0.03, 0.03, C.jk, { chest:0.6, [sh]:0.4 }, x - sg*0.03), R(1.41, 0.04, 0.046, 0.045, C.jk, { chest:0.45, [sh]:0.55 }, x - sg*0.018), R(1.395, 0.053, 0.055, 0.054, C.jk, { chest:0.3, [sh]:0.7 }, x - sg*0.006), R(1.375, 0.058, 0.057, 0.056, C.jk, { [sh]:1 }, x),
       R(1.355, 0.055, 0.055, 0.054, C.jk, { [sh]:1 }, x), R(1.355, 0.056, 0.056, 0.055, C.ref, { [sh]:1 }, x), R(1.33, 0.055, 0.055, 0.054, C.ref, { [sh]:1 }, x), R(1.33, 0.054, 0.054, 0.053, C.jk, { [sh]:1 }, x),
       R(1.27, 0.051, 0.052, 0.05, C.jk, { [sh]:1 }, x), R(1.165, 0.047, 0.047, 0.047, C.jk, { [sh]:0.8, [el]:0.2 }, x), R(1.13, 0.046, 0.047, 0.047, C.jk, { [sh]:0.5, [el]:0.5 }, x),
       R(1.095, 0.046, 0.047, 0.046, C.jk, { [sh]:0.2, [el]:0.8 }, x), R(1.0, 0.044, 0.045, 0.043, C.jk, { [el]:1 }, x), R(0.915, 0.038, 0.039, 0.038, C.jk, { [el]:1 }, x),
@@ -2905,10 +2906,10 @@ function t3Worker(){
       if(v.y < h){ const r = Math.sqrt(1 - h*h); v.set(Math.sin(a)*r, h, Math.cos(a)*r); } pa.setXYZ(i, v.x*0.108, v.y*0.108, v.z*0.108); }
     hg.computeVertexNormals(); mesh(hg, M.hr, "head", 0, 0.105, -0.004, [0.95, 1.16, 1.04]); }
   [-1, 1].forEach(sg => { mesh(new THREE.SphereGeometry(0.012, 10, 8), M.ey, "head", sg*0.034, 0.112, 0.093, [1.2, 0.8, 0.6]);
-    mesh(new THREE.BoxGeometry(0.03, 0.006, 0.01), M.hr, "head", sg*0.035, 0.136, 0.095);
+    mesh(new THREE.BoxGeometry(0.03, 0.006, 0.01), M.hr, "head", sg*0.035, 0.141, 0.094).rotation.z = sg*0.05;
     mesh(new THREE.SphereGeometry(0.02, 10, 8), M.sk, "head", sg*0.097, 0.098, -0.005, [0.45, 1.15, 0.8]); });
   mesh(new THREE.SphereGeometry(0.016, 10, 8), M.sk, "head", 0, 0.088, 0.1, [0.85, 1.5, 1.05]);
-  mesh(new THREE.BoxGeometry(0.036, 0.005, 0.006), M.lp, "head", 0, 0.056, 0.094);
+  { const ar = Math.PI*0.62, sm = mesh(new THREE.TorusGeometry(0.019, 0.0028, 6, 14, ar), M.lp, "head", 0, 0.071, 0.093); sm.rotation.z = -Math.PI/2 - ar/2; W_FACE.smile = sm; }
   // الإيدين: كف وصباع كبير، والجزمة
   [["L", 1], ["R", -1]].forEach(([k, sg]) => {
     const hn = mesh(new THREE.CapsuleGeometry(0.03, 0.075, 4, 12), M.sk, "wr"+k, -sg*0.004, -0.07, 0.004, [0.52, 1, 1.22]); hn.rotation.z = sg*0.12;
@@ -2929,7 +2930,7 @@ function t3Ground(x, z, y){
   return g;
 }
 function t3Hit(x, z, y, mv){
-  if(mv && T3F.bodies) for(const b of T3F.bodies) if(Math.hypot(x - b.x, z - b.z) < 0.48 && b.y + 0.95 > y + 0.22 && b.y < y + 1.7) return true;
+  if(mv && T3F.bodies) for(const b of T3F.bodies) if(Math.hypot(x - b.x, z - b.z) < 0.56 && b.y + 0.95 > y + 0.22 && b.y < y + 1.7) return true;
   const r = 0.25; for(const b of T3.cols) if(!b.conv && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > y + 0.22 && b.min.y < y + 1.7) return true;
   for(const sf of T3.surf || []){ const h = t3SurfH(sf, x, z, r); if(h != null && h > y + 0.22) return true; }
   const B = T3.bounds; return !!(B && (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1));
