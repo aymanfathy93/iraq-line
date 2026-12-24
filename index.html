@@ -2190,17 +2190,13 @@ function t3LookItem(base, look, L, Wd, hh, id){
     return hh;
   }
   if(look === "feed"){
-    // نقطة تغذية التوب كفر: ترابيزة سطحها رمادي على رجول رفيعة غامقة، ودرابزين أصفر على الجنبين القصيرين (من الفيديو)
-    const YL = T3.lookM.feedY || (T3.lookM.feedY = new THREE.MeshStandardMaterial({ color:0xf2c21a, roughness:.45, metalness:.2 }));
+    // نقطة تغذية التوب كفر: ترابيزة عادية سطحها رمادي على رجول رفيعة غامقة، من غير حواجز
     const DK = T3.lookM.feedD || (T3.lookM.feedD = new THREE.MeshStandardMaterial({ color:0x2b2f33, roughness:.5, metalness:.5 }));
     const DG = T3.lookM.feedG || (T3.lookM.feedG = new THREE.MeshStandardMaterial({ color:0x6e7479, roughness:.6, metalness:.3 }));
     add(L, 0.04, Wd, DG, 0, hh - 0.02, 0);
     [-1, 1].forEach(i => [-1, 1].forEach(j => add(0.04, hh - 0.04, 0.04, DK, i*(L/2 - 0.04), (hh - 0.04)/2, j*(Wd/2 - 0.04))));
     [-1, 1].forEach(i => add(0.03, 0.03, Wd - 0.08, DK, i*(L/2 - 0.04), 0.15, 0));
-    const rh = 0.95, xr = L/2 - 0.03;
-    [-1, 1].forEach(i => { [-1, 1].forEach(j => rod(rh, 0.02, YL, i*xr, hh + rh/2, j*(Wd/2 - 0.04)));
-      rod(Wd - 0.08, 0.02, YL, i*xr, hh + rh, 0, "z"); rod(Wd - 0.08, 0.018, YL, i*xr, hh + rh*0.5, 0, "z"); });
-    return hh + rh;
+    return hh;
   }
   if(look === "trafo"){
     add(L, hh, Wd, LM.blk, 0, hh/2, 0); add(L*0.5, 0.18, 0.01, LM.wht, 0, hh*0.72, Wd/2 + 0.006); add(L + 0.04, 0.04, Wd + 0.04, M.leg, 0, hh + 0.02, 0);
