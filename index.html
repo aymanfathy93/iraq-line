@@ -418,6 +418,14 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .lp-dims input:focus,.lp-q:focus{outline:none;border-color:var(--gold)}
 .lp-dims input:disabled{opacity:.7}
 .lp-act{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.ly-dim line{stroke:#F6B94C;vector-effect:non-scaling-stroke;stroke-width:1.6}
+.ly-dim line.ext{stroke-dasharray:4 3;stroke-width:1;opacity:.8}
+.ly-dim text{fill:#FFD98A;font-weight:700;paint-order:stroke;stroke:#060a1e;stroke-width:3px;stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle}
+.ly-dim .blk2{fill:none;stroke:#F6B94C;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.lp-dist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
+.lp-dist label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#9aa3c7)}
+.lp-dist input{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1px solid var(--glass-line);background:rgba(6,10,34,.7);font-size:15px;color:inherit}
+.lp-dist small{grid-column:1/-1;color:#FFD98A}
 .lp-act .chipbtn{padding:8px 12px;font-size:13px}
 .chipbtn.danger,.btn.danger{color:#FF9C9C;border-color:rgba(255,120,120,.4)}
 .ly-panel h4{margin:14px 0 6px;font-size:13px;font-weight:500;color:var(--muted)}
@@ -1205,6 +1213,7 @@ $("#modal").addEventListener("click", e => {
 $("#lightbox").addEventListener("click", () => $("#lightbox").hidden = true);
 document.addEventListener("keydown", e => {
   if(e.key!=="Escape") return;
+  if(typeof LY !== "undefined" && LY.meas){ const a = LY.meas.a; distEnd(); if(LAYOUT.has(a)) lySelect(a); return; }
   if(!$("#vbox").hidden) closeVideo();
   else if(!$("#lightbox").hidden) $("#lightbox").hidden=true;
   else if(!$("#scanner").hidden) closeScanner();
@@ -1375,6 +1384,7 @@ function buildLayout(){
     LY.root.append("rect").attr("class","gridrect").attr("x",-100000).attr("y",-100000).attr("width",200000).attr("height",200000).attr("fill","url(#lyGrid)");
     LY.gb = LY.root.append("g");
     LY.gr = LY.root.append("g");
+    LY.gd = LY.root.append("g").attr("class", "ly-dim");
     LY.zoom = d3.zoom().scaleExtent([0.005, 10]).on("zoom", e => { LY.root.attr("transform", e.transform); LY.k = e.transform.k; onLyZoom(); });
     svg.call(LY.zoom).on("dblclick.zoom", null);
     svg.on("click", e => { if(e.target.closest(".blk,.rmk")) return; $("#lysugg").hidden = true; if(LY.mode === "sel") closeLyPanel(); });
@@ -1384,6 +1394,7 @@ function buildLayout(){
 
 function renderLayout(){
   if(!LY.built) return;
+  setTimeout(distDraw, 0);
   $("#lyEmpty").hidden = LAYOUT.size > 0;
   const ids = [...LAYOUT.keys()];
   const sel = LY.gb.selectAll("g.blk").data(ids, d => d);
@@ -1397,7 +1408,7 @@ function renderLayout(){
   en.append("g").attr("class","sens");
   const rot = en.append("g").attr("class","rot");
   rot.append("line"); rot.append("circle");
-  en.on("click", (e, id) => { e.stopPropagation(); lySelect(id); });
+  en.on("click", (e, id) => { e.stopPropagation(); if(LY.measT && Date.now() - LY.measT < 500) return; if(LY.meas && !LY.meas.b && id !== LY.meas.a){ distPick(id); return; } lySelect(id); });
   if(USER.edit){ en.call(lyDrag()); rot.call(lyRotDrag()); }
   en.merge(sel).each(function(id){
     const o = LAYOUT.get(id), c0 = centerOf(id), p = lyPart(id), c = p.slot ? "#F6B94C" : TYPE_COLOR[tyOf(p)[1]], g = d3.select(this);
@@ -1467,6 +1478,7 @@ function renderRels(){
 }
 function onLyZoom(){
   if(!LY.built) return;
+  distDraw();
   const k = LY.k;
   d3.select("#lySvg").classed("z-min", k < 0.5).classed("z-maj", k < 0.05);
   d3.select("#lyGrid .g-min").attr("stroke-width", 1/k);
@@ -1520,7 +1532,7 @@ function lyDrag(){
     .on("end", function(e, id){
       d3.select(this).classed("drag", false);
       const o = LAYOUT.get(id);
-      if(o.x === start.x && o.y === start.y){ lySelect(id); return; }
+      if(o.x === start.x && o.y === start.y){ if(LY.meas && !LY.meas.b && id !== LY.meas.a){ LY.measT = Date.now(); distPick(id); return; } lySelect(id); return; }
       grp.forEach(j => lyQueue(j)); lySelect(id); lyAutoRelate(id);
       if(grp.length > 1) lyToast(`اتحرك معاه ${grp.length - 1} جزء مرتبط`);
     });
@@ -1547,6 +1559,70 @@ function lyRotDrag(){
       if(o.r === start) return;
       grp.forEach(j => lyQueue(j)); showSelPanel(id); lyAutoRelate(id);
     });
+}
+
+/* ---- المسافة بين جزئين: من حرف لحرف، بالطول (x) وبالعرض (y) ---- */
+function distStart(a){ LY.meas = { a, b:null }; distPanel(); distDraw(); }
+function distEnd(){ if(!LY.meas) return; LY.meas = null; if(LY.gd) LY.gd.selectAll("*").remove(); }
+function distPick(b){ LY.meas.b = b; distPanel(); distDraw(); }
+// المسافة على محور: موجبة لو في فراغ، 0 لو لازقين، وسالبة = متداخلين بالقيمة دي
+function distAxis(A0, A1, B0, B1){ if(B0 >= A1) return { g:B0 - A1, side:1 }; if(A0 >= B1) return { g:A0 - B1, side:-1 }; return { g:-(Math.min(A1, B1) - Math.max(A0, B0)), side:(A0 + A1) <= (B0 + B1) ? 1 : -1 }; }
+function distVals(){
+  const { a, b } = LY.meas, A = box(a), B = box(b);
+  return { A, B, h:distAxis(A.x, A.x2, B.x, B.x2), v:distAxis(A.y, A.y2, B.y, B.y2) };
+}
+// على محور واحد قيمة سالبة يعني قصاد بعض بالقيمة دي، وعلى المحورين يعني الجزئين داخلين في بعض
+const distTxt = (g, both) => g >= 0 ? fmtLen(Math.round(g*10)/10) : (both ? "متداخلين " : "قصاد بعض ") + fmtLen(Math.round(-g*10)/10);
+function distPanel(){
+  const m = LY.meas, pa = lyPart(m.a), ed = USER.edit, u = UNITS[LY_UNIT].n;
+  if(!m.b){
+    $("#lyPanel").innerHTML = `<div class="lp-hd"><div class="t"><b>مسافة من ${esc(pa ? pa.n : m.a)}</b></div><button class="icon-btn" data-dcancel aria-label="إلغاء">${X_ICON}</button></div>
+      <div class="lp-sub">اضغط على الجزء التاني</div><div class="lp-act"><button class="chipbtn" data-dcancel>إلغاء</button></div>`;
+  } else {
+    const pb = lyPart(m.b), d = distVals(), val = g => g >= 0 ? fromCm(Math.round(g*10)/10) : "";
+    $("#lyPanel").innerHTML = `<div class="lp-hd"><div class="t"><b>${esc(pa ? pa.n : m.a)}</b><span class="code">من ${esc(pb ? pb.n : m.b)}</span></div><button class="icon-btn" data-dcancel aria-label="إلغاء">${X_ICON}</button></div>
+      <div class="lp-dist">
+        <label><span>المسافة بالطول (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="dsH" value="${val(d.h.g)}" placeholder="${d.h.g < 0 ? distTxt(d.h.g, d.v.g < 0) : ""}" ${ed ? "" : "disabled"}></label>
+        <label><span>المسافة بالعرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="dsV" value="${val(d.v.g)}" placeholder="${d.v.g < 0 ? distTxt(d.v.g, d.h.g < 0) : ""}" ${ed ? "" : "disabled"}></label>
+        ${ed ? `<small>اكتب الرقم واضغط Enter: ${esc(pa ? pa.n : m.a)} هو اللي هيتحرك</small>` : ""}
+      </div>
+      <div class="lp-act"><button class="chipbtn" data-dagain>جزء تاني</button><button class="chipbtn" data-dcancel>خلاص</button></div>`;
+    if(ed) [["dsH", "h"], ["dsV", "v"]].forEach(([k, ax]) => { const inp = $("#" + k);
+      const go = () => { const v = toCm(inp.value); if(!(v >= 0) || inp.value.trim() === "") return; distSet(ax, v); };
+      inp.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); go(); } });
+      inp.addEventListener("change", go); });
+  }
+  $("#lyPanel").hidden = false;
+  $("#lyPanel").querySelectorAll("[data-dcancel]").forEach(b => b.addEventListener("click", () => { const a = LY.meas && LY.meas.a; distEnd(); if(a && LAYOUT.has(a)) lySelect(a); else closeLyPanel(); }));
+  $("#lyPanel").querySelectorAll("[data-dagain]").forEach(b => b.addEventListener("click", () => { LY.meas.b = null; distPanel(); distDraw(); }));
+}
+// يحرك الجزء الأول بس، ويفضل في نفس الناحية من التاني، لحد ما المسافة تبقى الرقم ده بالظبط
+function distSet(ax, g){
+  if(!USER.edit || !LY.meas || !LY.meas.b) return;
+  const { a } = LY.meas, d = distVals(), o = LAYOUT.get(a), r = d[ax];
+  if(ax === "h"){ const want = r.side > 0 ? d.B.x - g - (d.A.x2 - d.A.x) : d.B.x2 + g; o.x = Math.round((o.x + want - d.A.x)*100)/100; }
+  else { const want = r.side > 0 ? d.B.y - g - (d.A.y2 - d.A.y) : d.B.y2 + g; o.y = Math.round((o.y + want - d.A.y)*100)/100; }
+  renderLayout(); lyQueue(a); lyMarkSel(); distPanel(); distDraw();
+}
+function distDraw(){
+  if(!LY.gd) return; LY.gd.selectAll("*").remove();
+  const m = LY.meas; if(!m) return;
+  const k = LY.k || 1, fs = 13/k, A = box(m.a);
+  LY.gd.append("rect").attr("class", "blk2").attr("x", A.x).attr("y", A.y).attr("width", A.x2 - A.x).attr("height", A.y2 - A.y);
+  if(!m.b) return;
+  const d = distVals(), B = d.B, G = LY.gd;
+  G.append("rect").attr("class", "blk2").attr("x", B.x).attr("y", B.y).attr("width", B.x2 - B.x).attr("height", B.y2 - B.y);
+  const line = (x1, y1, x2, y2, c) => G.append("line").attr("class", c || null).attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2);
+  const lab = (x, y, t) => G.append("text").attr("x", x).attr("y", y).attr("font-size", fs).text(t);
+  // بالطول: خط أفقي بين الحرفين، في النص المشترك بينهم بالعرض أو بين السنترات
+  if(d.h.g >= 0){ const r = d.h, ov = Math.max(A.y, B.y) <= Math.min(A.y2, B.y2), y = ov ? (Math.max(A.y, B.y) + Math.min(A.y2, B.y2))/2 : ((A.y + A.y2)/2 + (B.y + B.y2)/2)/2;
+    const x1 = r.g >= 0 ? (r.side > 0 ? A.x2 : B.x2) : Math.max(A.x, B.x), x2 = r.g >= 0 ? (r.side > 0 ? B.x : A.x) : Math.min(A.x2, B.x2);
+    line(x1, y, x2, y); [x1, x2].forEach(x => line(x, y - 6/k, x, y + 6/k));
+    lab((x1 + x2)/2, y - fs*0.9, "بالطول: " + distTxt(r.g, d.v.g < 0)); }
+  if(d.v.g >= 0){ const r = d.v, ov = Math.max(A.x, B.x) <= Math.min(A.x2, B.x2), x = ov ? (Math.max(A.x, B.x) + Math.min(A.x2, B.x2))/2 : ((A.x + A.x2)/2 + (B.x + B.x2)/2)/2;
+    const y1 = r.g >= 0 ? (r.side > 0 ? A.y2 : B.y2) : Math.max(A.y, B.y), y2 = r.g >= 0 ? (r.side > 0 ? B.y : A.y) : Math.min(A.y2, B.y2);
+    line(x, y1, x, y2); [y1, y2].forEach(y => line(x - 6/k, y, x + 6/k, y));
+    lab(x + fs*0.4, (y1 + y2)/2, "بالعرض: " + distTxt(r.g, d.h.g < 0)).attr("text-anchor", "start"); }
 }
 
 /* ---- الحفظ ---- */
@@ -1622,9 +1698,9 @@ $("#lyAdd").addEventListener("click", showAddPanel);
 
 /* ---- اللوحة الجانبية ---- */
 const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-function closeLyPanel(){ LY.mode = null; LY.sel = null; $("#lyPanel").hidden = true; lyMarkSel(); }
+function closeLyPanel(){ LY.mode = null; LY.sel = null; $("#lyPanel").hidden = true; lyMarkSel(); distEnd(); }
 function lyMarkSel(){ if(!LY.built) return; LY.gb.selectAll("g.blk").classed("sel", d => d === LY.sel).each(function(d){ if(LAYOUT.has(d)) placeHandle(this, d); }); }
-function lySelect(id){ LY.sel = id; LY.mode = "sel"; lyMarkSel(); showSelPanel(id); }
+function lySelect(id){ distEnd(); LY.sel = id; LY.mode = "sel"; lyMarkSel(); showSelPanel(id); }
 function showSelPanel(id){
   const o = LAYOUT.get(id), p = lyPart(id); if(!o || !p) return closeLyPanel();
   if(p.slot) return showSlotPanel(id);
@@ -1643,6 +1719,7 @@ function showSelPanel(id){
     </div>
     <div class="lp-act">
       <button class="chipbtn" data-open="${id}">تفاصيل الجزء</button>
+      <button class="chipbtn" data-dist="${id}">مسافة</button>
       ${ed?`<button class="chipbtn danger" id="lpDel">شيل من المخطط</button>`:""}
     </div>
     <h4>العلاقات (${rels.length})</h4>
@@ -1653,6 +1730,7 @@ function showSelPanel(id){
       return `<li><button data-sens="${x.r.id}"><span class="nm">${esc((parts.get(x.sid) || {}).n || x.sid)}</span><small>${Math.round(x.d*10)/10} سم من ${nS} · ${Math.round((o.l - x.d)*10)/10} سم من ${nE} · ${sd > 0 ? "يمين" : "شمال"}${fl ? " مع اتجاه المنتج" : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش حساسات متحطة</li>`}</ul>
     ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpSensAdd">+ حساس</button></div>` : ""}<div id="lpSensForm"></div>` : ""}`;
   $("#lyPanel").hidden = false;
+  $("#lyPanel").querySelectorAll("[data-dist]").forEach(b => b.addEventListener("click", () => distStart(id)));
   $("#lyPanel").querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => ed ? sensForm(id, RELS.get(b.dataset.sens)) : openPart(sensOf(id).find(x => x.r.id === b.dataset.sens).sid)));
   if(!ed) return;
   const sa = $("#lpSensAdd"); if(sa) sa.addEventListener("click", () => sensForm(id, null));
@@ -1758,10 +1836,12 @@ function showSlotPanel(id){
       <label><span>ارتفاع البداية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpZ" value="${o.z ? fromCm(o.z) : ""}" ${ed?"":"disabled"}></label>
       <label><span>ارتفاع النهاية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpZ2" placeholder="زي البداية" value="${o.z2 == null ? "" : fromCm(o.z2)}" ${ed?"":"disabled"}></label>
     </div>
+    <div class="lp-act"><button class="chipbtn" data-dist="${id}">مسافة</button></div>
     ${ed ? `<h4>ده أنهي جزء؟</h4>
     <input class="lp-q" id="lsq" placeholder="اسم الجزء أو الكود" autocomplete="off">
     <ul class="rows lp-list" id="lsList"></ul>` : ""}`;
   $("#lyPanel").hidden = false;
+  $("#lyPanel").querySelectorAll("[data-dist]").forEach(b => b.addEventListener("click", () => distStart(id)));
   if(!ed) return;
   const upd = () => { const l = toCm($("#lpL").value), w = toCm($("#lpW").value), h = toCm($("#lpH").value), z = toCm($("#lpZ").value), v2 = $("#lpZ2").value.trim(), z2 = v2 === "" ? null : toCm(v2);
     if(!(l > 0 && w > 0) || h < 0 || z < 0 || z2 < 0) return; Object.assign(o, {l, w, h, z, z2, r:normAng($("#lpA").value)}); renderLayout(); lyQueue(id); };
