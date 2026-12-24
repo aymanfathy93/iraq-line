@@ -3187,7 +3187,7 @@ async function t3WorkerGL(W){
   try{
     const THREE = T3.THREE, [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
-    const g = await L.loadAsync("models/worker.glb?v=2"), m = g.scene; T3.gltfL = L;
+    const g = await L.loadAsync("models/worker.glb?v=3"), m = g.scene; T3.gltfL = L;
     m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
     m.updateMatrixWorld(true);
     // اللوجو: ELARABY صغير على الصدر شمال وكبير على الضهر، لازق في عضمة الصدر
@@ -3197,8 +3197,15 @@ async function t3WorkerGL(W){
     const put = (x, y, z, dz, w, h, mat) => { ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0, dz)); const hit = ray.intersectObjects(body, false)[0]; if(!hit || !sp) return;
       const d = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); d.position.copy(hit.point).add(new THREE.Vector3(0, 0, -dz*0.006)); if(dz > 0) d.rotation.y = Math.PI; m.add(d); d.updateMatrixWorld(true); sp.attach(d); };
     const sy = sp ? new THREE.Vector3().setFromMatrixPosition(sp.matrixWorld).y : 1.3;
-    put(0.09, sy + 0.1, 2, -1, 0.1, 0.025, logo(256, 64, 46));
+    put(0.095, sy + 0.1, 2, -1, 0.12, 0.03, logo(256, 64, 50));
     put(0, sy + 0.02, -2, 1, 0.3, 0.075, logo(512, 128, 92));
+    // شريط رمادي فاتح حوالين كل دراع فوق
+    { const bm = new THREE.MeshStandardMaterial({ color:0xc9ced6, roughness:0.5 });
+      ["LeftArm", "RightArm"].forEach(n => { const a = m.getObjectByName(n); if(!a) return; const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), bm);
+        const p0 = new THREE.Vector3().setFromMatrixPosition(a.matrixWorld), ch = a.children.find(o => o.isBone), p1 = ch ? new THREE.Vector3().setFromMatrixPosition(ch.matrixWorld) : p0.clone().add(new THREE.Vector3(0, -0.28, 0));
+        const dir = p1.clone().sub(p0), len = dir.length(); dir.normalize(); const at = p0.clone().addScaledVector(dir, len*0.34);
+        const rad = 0.066;
+        c.scale.set(rad + 0.004, 0.035, rad + 0.004); c.position.copy(at); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); m.add(c); c.updateMatrixWorld(true); a.attach(c); }); }
     W.root.children.forEach(c => c.visible = false);
     W.root.add(m);
     const mx = new THREE.AnimationMixer(m), A = {}; g.animations.forEach(c => A[c.name] = mx.clipAction(c));
@@ -3241,26 +3248,39 @@ function t3BikePark(W){
 function t3BikeNear(W){ const K = T3.BK; return !!(K && K.placed && W && W.gl && !W.air && Math.hypot(W.x - K.x, W.z - K.z) < 2.0); }
 function t3BikeToggle(){
   const K = T3.BK, W = T3.WK; if(!K || !W || !W.gl || T3.mode !== "walk") return;
-  const G = W.gl, play = n => { const a = G.A[n], old = G.A[G.cur]; if(!a) return; a.reset().play(); if(old && old !== a) a.crossFadeFrom(old, 0.25, false); G.cur = n; a.timeScale = 1; };
+  const G = W.gl;
   if(!K.on){ if(!t3BikeNear(W)) return;
-    K.on = true; K.v = 0; K.st = 0; K.ln = 0; G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0); K.lg.add(G.m); play("Ride motorcycle");
+    K.on = true; K.v = 0; K.st = 0; K.ln = 0; K.phase = "board"; K.pt = 0.85; K.wantOff = false;
+    G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0); K.lg.add(G.m); t3GLPlay(G, "Board motorcycle", 0.15, true, 2);
     W.x = K.x; W.z = K.z; W.y = 0; W.vy = 0; W.air = false; T3.fov0 = T3.fov0 || T3.cam.fov;
-  } else {
-    // ينزل على أرض فاضية جنب الموتوسيكل
-    const rx = -Math.cos(K.yaw), rz = Math.sin(K.yaw), fx = Math.sin(K.yaw), fz = Math.cos(K.yaw); let spot = null;
-    for(let r = 0.95; r < 6 && !spot; r += 0.3) for(const [a, b] of [[-1, 0], [1, 0], [0, -1.4], [0, 1.4], [-1, -1], [1, -1], [-1, 1], [1, 1]]){ const x = K.x + (rx*a + fx*b)*r, z = K.z + (rz*a + fz*b)*r; if(!t3Hit(x, z, 0, 1) && t3Ground(x, z, 0) < 0.05){ spot = [x, z]; break; } }
-    if(!spot) return;
-    K.on = false; K.v = 0; K.st = 0; K.ln = 0; t3BikePose(); W.root.add(G.m); G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0);
-    W.x = spot[0]; W.z = spot[1]; W.y = 0; W.vy = 0; W.yaw = K.yaw; W.v = 0; G.cur = null; play("Idle");
-    if(T3.fov0){ T3.cam.fov = T3.fov0; T3.cam.updateProjectionMatrix(); }
-  }
+  } else if(K.phase !== "alight") K.wantOff = true;   // يفرمل الأول، وبعدين ينزل
+}
+// خلص النزول: يقف على رجليه مكان ما رجله نزلت، ولو المكان مش فاضي يتحط على أقرب أرض فاضية جنبه
+function t3BikeOff(){
+  const K = T3.BK, W = T3.WK, G = W.gl, THREE = T3.THREE, hp = G.m.getObjectByName("Hips");
+  const p = hp ? new THREE.Vector3().setFromMatrixPosition(hp.matrixWorld) : new THREE.Vector3(K.x, 0, K.z); let spot = null;
+  if(!t3Hit(p.x, p.z, 0, 1) && t3Ground(p.x, p.z, 0) < 0.05) spot = [p.x, p.z];
+  const rx = -Math.cos(K.yaw), rz = Math.sin(K.yaw), fx = Math.sin(K.yaw), fz = Math.cos(K.yaw);
+  for(let r = 0.95; r < 8 && !spot; r += 0.3) for(const [a, b] of [[-1, 0], [1, 0], [0, -1.4], [0, 1.4], [-1, -1], [1, -1], [-1, 1], [1, 1]]){ const x = K.x + (rx*a + fx*b)*r, z = K.z + (rz*a + fz*b)*r; if(!t3Hit(x, z, 0, 1) && t3Ground(x, z, 0) < 0.05){ spot = [x, z]; break; } }
+  if(!spot) spot = [K.x, K.z];
+  K.on = false; K.phase = null; K.wantOff = false; K.v = 0; K.st = 0; K.ln = 0; t3BikePose();
+  W.root.add(G.m); G.m.position.set(0, 0, 0); G.m.rotation.set(0, 0, 0);
+  W.x = spot[0]; W.z = spot[1]; W.y = 0; W.vy = 0; W.air = false; W.yaw = K.yaw; W.v = 0; W.land = 0; W.crouch = 0;
+  // كل كليبات الموتوسيكل تقف خالص، ويبدأ من وقفة سليمة
+  for(const k in G.A){ const o = G.A[k]; if(k !== "Idle"){ o.stop(); o.setEffectiveWeight(0); } }
+  G.cur = null; t3GLPlay(G, "Idle", 0.2); G.mx.update(0);
+  if(T3.fov0){ T3.cam.fov = T3.fov0; T3.cam.updateProjectionMatrix(); }
 }
 function t3BikeStep(dt, th, st){
   const K = T3.BK, W = T3.WK, P = T3.P, cam = T3.cam, THREE = T3.THREE, VMAX = 11, L = 1.64;
   th = Math.max(-1, Math.min(1, th)); st = Math.max(-1, Math.min(1, st));
+  if(K.phase === "board"){ K.pt -= dt; th = 0; st = 0; if(K.pt <= 0){ K.phase = null; t3GLPlay(W.gl, "Ride motorcycle", 0.2); } }
+  if(K.wantOff){ th = Math.abs(K.v) > 0.3 ? -Math.sign(K.v) : 0; st = 0; if(Math.abs(K.v) <= 0.3 && !K.phase){ K.v = 0; K.phase = "alight"; K.pt = 0.85; t3GLPlay(W.gl, "Alight from motorcycle", 0.15, true, 2); } }
+  if(K.phase === "alight"){ th = 0; st = 0; K.pt -= dt; if(K.pt <= 0){ W.gl.mx.update(dt); t3BikeOff(); return; } }
   // دواسة: انطلاقة سريعة، فرامل لو شادد لورا وهو ماشي، ورجوع بطيء
   if(th > 0.05) K.v += th*(K.v < 4 ? 7 : 4)*dt;
   else if(th < -0.05) K.v += (K.v > 0.3 ? -11 : -2.5)*(-th)*dt;
+  if(K.wantOff && Math.abs(K.v) < 0.35) K.v = 0;
   else K.v -= Math.sign(K.v)*Math.min(Math.abs(K.v), 1.8*dt);
   K.v = Math.max(-2.2, Math.min(VMAX, K.v));
   const sMax = 0.55 - 0.3*Math.min(1, Math.abs(K.v)/VMAX); K.st += (st*sMax - K.st)*Math.min(1, dt*8);
@@ -3286,14 +3306,18 @@ function t3BikeUI(){
   if(b.hidden === show) b.hidden = !show; if(b.textContent !== t) b.textContent = t;
 }
 
+function t3GLPlay(G, n, fade, once, ts){
+  const a = G.A[n]; if(!a) return null; const THREE = T3.THREE;
+  if(G.cur !== n){ for(const k in G.A){ const o = G.A[k]; if(o !== a && o.isRunning()) o.fadeOut(fade); }
+    a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; a.setEffectiveWeight(1); a.fadeIn(fade).play(); G.cur = n; }
+  a.timeScale = ts || 1; return a;
+}
 function t3WorkerGLPose(W, dt){
   const G = W.gl, v = W.v; let n = "Idle", ts = 1;
   if(W.air) n = "Jump (in air)";
   else if(v > 2.4){ n = "Run"; ts = Math.min(1.6, Math.max(0.8, v/3.6)); }
   else if(v > 0.15){ n = "Walk"; ts = Math.min(1.6, Math.max(0.55, v/1.4)); }
-  const a = G.A[n] || G.A.Idle; if(!a) return;
-  if(G.cur !== n){ const old = G.A[G.cur]; a.reset().setEffectiveWeight(1).play(); if(old) a.crossFadeFrom(old, W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false); G.cur = n; }
-  a.timeScale = ts; G.mx.update(dt);
+  t3GLPlay(G, G.A[n] ? n : "Idle", W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false, ts); G.mx.update(dt);
 }
 function t3WorkerPose(W, dt){
   W.t += dt; W.root.position.set(W.x, W.y, W.z); W.root.rotation.y = W.yaw;
