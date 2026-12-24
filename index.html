@@ -2253,7 +2253,7 @@ function t3Init(){
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
   const sc = T3.scene = new THREE.Scene();
-  r.toneMappingExposure = 0.86;
+  r.toneMappingExposure = 0.78;
   { const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
     gr.addColorStop(0, "#cfe0ef"); gr.addColorStop(0.55, "#eef3f7"); gr.addColorStop(1, "#f4f5f2"); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
     const bg = new THREE.CanvasTexture(c); bg.colorSpace = THREE.SRGBColorSpace; sc.background = bg; }
@@ -2365,11 +2365,11 @@ function t3Hall(W){
   // الأرضية: بلاطات كبيرة 2.5 متر، كل بلاطة درجة أفتح أو أغمق شوية، وفواصل رفيعة غامقة
   { if(T3.floorMesh) T3.floorMesh.visible = false;
     const ft = cvT(1024, 1024, (g, w, h) => { const n = 4, s0 = w/n;
-      for(let i = 0; i < n; i++) for(let j = 0; j < n; j++){ const v = 172 + (Math.random()*12 - 6)|0; g.fillStyle = `rgb(${v},${v + 8},${v + 22})`; g.fillRect(i*s0, j*s0, s0, s0); }
+      for(let i = 0; i < n; i++) for(let j = 0; j < n; j++){ const v = 160 + (Math.random()*12 - 6)|0; g.fillStyle = `rgb(${v},${v + 8},${v + 22})`; g.fillRect(i*s0, j*s0, s0, s0); }
       for(let k = 0; k < 6000; k++){ const v = 175 + Math.random()*60|0; g.fillStyle = `rgba(${v},${v},${v + 4},.10)`; g.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5); }
       g.fillStyle = "rgba(92,100,110,.85)"; for(let i = 0; i <= n; i++){ g.fillRect(i*s0 - 1.5, 0, 3, h); g.fillRect(0, i*s0 - 1.5, w, 3); } }, true);
     ft.repeat.set(fw/10, fd/10);
-    const fm = new THREE.MeshStandardMaterial({ map:ft, color:0xffffff, roughness:0.38, metalness:0, envMapIntensity:0.7 });
+    const fm = new THREE.MeshStandardMaterial({ map:ft, color:0xffffff, roughness:0.55, metalness:0, envMapIntensity:0.55 });
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), fm); fl.rotation.x = -Math.PI/2; fl.position.set(cx, 0.002, cz); fl.receiveShadow = true; G.add(fl); T3.hall.floor = fl; }
   // الحيطة: بواكي 6 متر، تحت شريط أزرق، فوقه ألواح، وصف شبابيك عالي بإزاز لبني وإطارات زرقا
   const wallT = cvT(512, 1024, (g, w, h) => { const m = h/H, y = v => h - v*m;
@@ -2414,7 +2414,7 @@ function t3Hall(W){
   // كشافات طويلة بصفوف كتير بطول الصالة
   { const lamps = [], hous = [], nr = Math.max(3, Math.round(fd/3.2));
     for(let r = 0; r < nr; r++){ const z = z0 + fd*(r + 0.5)/nr; for(let x = x0 + 3; x < x1 - 2; x += 4.5){ lamps.push(at(x, H - th - 0.32, z, 3.0, 0.05, 0.22)); hous.push(at(x, H - th - 0.27, z, 3.1, 0.08, 0.3)); } }
-    const lampM = new THREE.MeshBasicMaterial({ color:new THREE.Color(1, 1, 1).multiplyScalar(3.2), toneMapped:true });
+    const lampM = new THREE.MeshBasicMaterial({ color:new THREE.Color(0.96, 0.98, 1).multiplyScalar(1.9), toneMapped:true });
     T3.hall.lamps = inst(bx, lampM, lamps); T3.hall.roof.push(T3.hall.lamps, inst(bx, steel, hous)); T3.hall.lampMat = lampM; }
   // زرع في قصاري بيضا جنب الحيطان
   { const pots = [];
@@ -2441,7 +2441,7 @@ function t3Hall(W){
     const em = new THREE.MeshBasicMaterial({ color:new THREE.Color(1, 1, 1).multiplyScalar(9), side:THREE.DoubleSide }), wm = new THREE.MeshBasicMaterial({ color:new THREE.Color(0.62, 0.8, 1).multiplyScalar(2.6), side:THREE.DoubleSide });
     const nr = Math.max(3, Math.round(fd/3.2)); for(let k = 0; k < nr; k++){ const z = z0 + fd*(k + 0.5)/nr; for(let x = x0 + 3; x < x1 - 2; x += 4.5){ const l = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.3), em); l.rotation.x = Math.PI/2; l.position.set(x, H - 2.2, z); off.add(l); } }
     [[z0 + 0.05, 0], [z1 - 0.05, Math.PI]].forEach(([z, ry]) => { const w2 = new THREE.Mesh(new THREE.PlaneGeometry(fw, 5), wm); w2.position.set(cx, 7.1, z); w2.rotation.y = ry; off.add(w2); });
-    T3.scene.environment = pm.fromScene(env, 0.02, 0.1, 400).texture; T3.scene.environmentIntensity = 0.85; pm.dispose(); }catch(e){ console.error(e); }
+    T3.scene.environment = pm.fromScene(env, 0.02, 0.1, 400).texture; T3.scene.environmentIntensity = 0.75; pm.dispose(); }catch(e){ console.error(e); }
   // ضل الشمس ثابت على الصالة كلها، وبيتحدث كل كام فريم بس
   { const sun = T3.sun, sh = sun.shadow.camera, L2 = Math.max(fw, fd)/2 + 2; sun.position.set(cx + 18, 40, cz + 14); sun.target.position.set(cx, 0, cz); sun.target.updateMatrixWorld();
     Object.assign(sh, { left:-fw/2 - 3, right:fw/2 + 3, top:fd/2 + 8, bottom:-fd/2 - 8, near:1, far:120 }); sh.updateProjectionMatrix(); T3.hall.fixedSun = true; T3.hall.L2 = L2; }
@@ -2462,18 +2462,19 @@ async function t3Quality(lv){
   if(Hh && Hh.plants) Hh.plants.forEach(o => o && (o.visible = lv !== "low"));
   // انعكاس الأرضية الحقيقي (نص الدقة) في العالية والمتوسطة
   if(Hh && lv !== "low" && !Hh.mirror){ try{ const { Reflector } = await import("three/addons/objects/Reflector.js"); const bx = Hh.box, cv = r.domElement;
-      const sh = { uniforms:{ color:{ value:null }, tDiffuse:{ value:null }, textureMatrix:{ value:null }, opacity:{ value:0.72 }, texel:{ value:new THREE.Vector2(1/1024, 1/1024) } },
+      const sh = { uniforms:{ color:{ value:null }, tDiffuse:{ value:null }, textureMatrix:{ value:null }, opacity:{ value:0.5 }, texel:{ value:new THREE.Vector2(1/1024, 1/1024) } },
         vertexShader:`uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix*vec4(position, 1.0); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
         fragmentShader:`uniform sampler2D tDiffuse; uniform float opacity; uniform vec2 texel; varying vec4 vUv; varying vec3 vW;
           void main(){ vec2 uv = vUv.xy/vUv.w; vec3 c = vec3(0.0); float t = 0.0;
-            for(int i = -2; i <= 2; i++) for(int j = -2; j <= 2; j++){ float w = 1.0 - 0.15*float(abs(i) + abs(j)); c += texture2D(tDiffuse, uv + vec2(float(i), float(j))*texel*1.6).rgb*w; t += w; }
+            for(int i = -3; i <= 3; i++) for(int j = -3; j <= 3; j++){ float w = exp(-0.18*float(i*i + j*j)); c += texture2D(tDiffuse, uv + vec2(float(i)*0.8, float(j)*2.6)*texel*1.5).rgb*w; t += w; }
             c /= t; vec3 v = normalize(cameraPosition - vW); float fr = pow(1.0 - clamp(v.y, 0.0, 1.0), 2.5);
             float d = length(cameraPosition.xz - vW.xz), fade = clamp(1.0 - d/70.0, 0.25, 1.0);
-            gl_FragColor = vec4(c, opacity*(0.55 + 0.4*fr)*fade);
+            float lum = dot(c, vec3(0.3, 0.59, 0.11)), hi = smoothstep(0.38, 0.9, lum);   // الكشافات بس اللي تبان لطشة نور ناعمة
+            gl_FragColor = vec4(c*(1.0 + 1.3*hi), opacity*(0.2 + 0.45*fr + 1.0*hi)*fade);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }` };
-      const k = lv === "high" ? 0.5 : 0.33, mr = new Reflector(new THREE.PlaneGeometry(bx.x1 - bx.x0, bx.z1 - bx.z0), { clipBias:0.003, textureWidth:Math.round(cv.width*k) || 512, textureHeight:Math.round(cv.height*k) || 512, color:0xffffff, shader:sh, multisample:0 });
+      const k = lv === "high" ? 0.3 : 0.22, mr = new Reflector(new THREE.PlaneGeometry(bx.x1 - bx.x0, bx.z1 - bx.z0), { clipBias:0.003, textureWidth:Math.round(cv.width*k) || 512, textureHeight:Math.round(cv.height*k) || 512, color:0xffffff, shader:sh, multisample:0 });
       mr.material.transparent = true; mr.material.depthWrite = false; mr.material.uniforms.texel.value.set(1/(cv.width*k || 512), 1/(cv.height*k || 512));
       mr.rotation.x = -Math.PI/2; mr.position.set(bx.cx, 0.004, bx.cz); mr.renderOrder = 1; Hh.G.add(mr); Hh.mirror = mr; Hh.mirK = k; }catch(e){ console.error(e); } }
   if(Hh && Hh.mirror){ Hh.mirror.visible = lv !== "low"; }
@@ -2484,7 +2485,7 @@ async function t3Quality(lv){
     comp.addPass(new RenderPass(T3.scene, T3.cam));
     if(lv === "high"){ try{ const { GTAOPass } = await import("three/addons/postprocessing/GTAOPass.js"); const ao = new GTAOPass(T3.scene, T3.cam, w, h); ao.updateGtaoMaterial({ radius:0.5, distanceExponent:1, thickness:1, scale:1, samples:16 }); ao.updatePdMaterial({ lumaPhi:10, depthPhi:2, normalPhi:3, radius:8, rings:2, samples:16 }); ao.blendIntensity = 1.0; comp.addPass(ao); T3.aoPass = ao; }catch(e){ console.error(e); } }
     if(lv === "high"){ try{ const { BokehPass } = await import("three/addons/postprocessing/BokehPass.js"); const bk = new BokehPass(T3.scene, T3.cam, { focus:7, aperture:0.00045, maxblur:0.0028 }); comp.addPass(bk); T3.bokeh = bk; }catch(e){ console.error(e); } }
-    comp.addPass(new UnrealBloomPass(new THREE.Vector2(w/2, h/2), 0.26, 0.5, 0.95));
+    comp.addPass(new UnrealBloomPass(new THREE.Vector2(w/2, h/2), 0.12, 0.6, 0.97));
     comp.addPass(new OutputPass());
     comp.addPass(new SMAAPass(w, h));
     T3.post = comp; t3Resize(); }catch(e){ console.error(e); T3.post = null; }
