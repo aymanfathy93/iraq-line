@@ -1905,7 +1905,7 @@ function t3Init(){
     floor:S({map:T3.floorTex, roughness:.8, metalness:.05}), outer:S({map:T3.outTex, roughness:.95}),
     aisle:new THREE.MeshBasicMaterial({color:0xf2c230}), edge:new THREE.LineBasicMaterial({color:0x5b6b7a, transparent:true, opacity:.55}) };
   { const M = T3.M; M.frame.envMapIntensity = M.roller.envMapIntensity = M.gear.envMapIntensity = 1.2; M.roller.metalness = .55; M.roller.roughness = .28; M.boxm.color.set(0xdde4ea); }
-  T3.geo = { beam:new THREE.BoxGeometry(1,1,1), roller:new THREE.CylinderGeometry(1,1,1,14) };
+  T3.geo = { beam:new THREE.BoxGeometry(1,1,1), roller:new THREE.CylinderGeometry(1,1,1,14), ball:new THREE.SphereGeometry(1, 12, 8) };
   T3.sel = new THREE.Box3Helper(new THREE.Box3(), 0x1f6fd1); T3.sel.visible = false; sc.add(T3.sel);
   // نقطة السنتر اللي بنلف حواليها (زي أوتوكاد)
   { const pv = T3.pivot = new THREE.Group(), ax = (c, x, y, z) => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(x, y, z)]); return new THREE.Line(g, new THREE.LineBasicMaterial({ color:c, depthTest:false, transparent:true })); };
@@ -1922,7 +1922,7 @@ function t3Build(){
   const THREE = T3.THREE, sc = T3.scene;
   if(T3.world){ sc.remove(T3.world); T3.world.traverse(o => { if(o.isMesh || o.isSprite){ if(o.geometry && !Object.values(T3.geo).includes(o.geometry)) o.geometry.dispose(); if(o.material && o.material.map && o.isSprite) o.material.map.dispose(); } }); }
   const W = T3.world = new THREE.Group(); sc.add(W);
-  T3.hits = []; T3.cols = []; T3.belts = [];
+  T3.hits = []; T3.cols = []; T3.belts = []; T3.labels = [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   LAYOUT.forEach((o, id) => {
     const g = t3Item(id, o); W.add(g);
@@ -1971,7 +1971,7 @@ function t3Item(id, o){
     const tub3 = style === "tub3", belt = style === "belt";
     const gapE = belt ? 0.04 : 0.008, Lf = Math.max(L - gapE*2, 0.2);   // فراغ بين السيور
     const chH = tub3 ? 0.2 : 0.13, sideZ = Wd/2 - 0.008, rim = tub3 ? 0.004 : belt ? 0.012 : 0.022;
-    const fl = [], feet = [], pipes = [], rollers = [], slats = [], chains = [], legs = [], yel = [], grey = [], tray = [], ends = [], dark = [], marks = [], snW = [], snB = [], snR = [];
+    const fl = [], feet = [], pipes = [], joints = [], rollers = [], slats = [], chains = [], legs = [], yel = [], grey = [], tray = [], ends = [], dark = [], marks = [], snW = [], snB = [], snR = [];
     const rotX = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), rotZ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI/2));
     const cyl = (x, y, z, r, len, qq) => new THREE.Matrix4().compose(v.set(x, y, z), qq || rotX, sv.set(r, len, r));
     // جوانب الشاسيه (قناة C زرقا بخروم مسامير)
@@ -2017,20 +2017,19 @@ function t3Item(id, o){
       // دلايل مواسير ستانلس تخينة على الجنبين، متنية لبره عند الأطراف، على كوابيل بمسامير (زي صور الخط)
       [-1, 1].forEach(sg => {
         const zg = sg*(sideZ - 0.02), yg = 0.07, bend = Math.min(0.25, Lf*0.12), ang = 0.35, bl = bend/Math.cos(ang);
-        pipes.push(cyl(0, yg, zg, 0.013, Lf - 2*bend, rotZ));
-        [-1, 1].forEach(ex => { const qb = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ex*sg*ang, Math.PI/2)); pipes.push(cyl(ex*(Lf/2 - bend/2), yg, zg + sg*Math.tan(ang)*bend/2, 0.013, bl, qb)); });
+        pipes.push(cyl(0, yg, zg, 0.013, Lf - 2*bend + 0.004, rotZ));
+        const dz = Math.tan(ang)*bend, Y = new THREE.Vector3(0, 1, 0);
+        [-1, 1].forEach(ex => {
+          const dir = new THREE.Vector3(ex*bend, 0, sg*dz).normalize(), qb = new THREE.Quaternion().setFromUnitVectors(Y, dir);
+          pipes.push(cyl(ex*(Lf/2 - bend/2), yg, zg + sg*dz/2, 0.013, bl + 0.004, qb));
+          joints.push(new THREE.Matrix4().compose(v.set(ex*(Lf/2 - bend), yg, zg), q, sv.set(0.0135, 0.0135, 0.0135))); // وصلة الكوع
+        });
         for(let lx = bend + 0.15; lx < Lf - bend; lx += Math.max(0.6, Lf/Math.ceil(Lf/1.2))) {
           pipes.push(cyl(lx - Lf/2, 0.015, sg*(sideZ + 0.03), 0.009, 0.11, new THREE.Quaternion()));
           pipes.push(cyl(lx - Lf/2, yg, (zg + sg*(sideZ + 0.03))/2, 0.008, Math.abs(sideZ + 0.03 - Math.abs(zg)), rotX));
           grey.push(box(lx - Lf/2, -0.03, sg*(sideZ + 0.03), 0.04, 0.04, 0.03));
         }
       });
-      // حساسات فوتوسيل زي صور الخط: جسم أسود وعدسة حمرا على كابولي صاج أبيض وخرطوم كابل أبيض
-      if(Lf > 1.2) [-1, 1].forEach(sx => { const x = sx*(Lf/2 - 0.35), zs = -(sideZ + 0.05);
-        snW.push(box(x, -0.004, zs + 0.01, 0.085, 0.006, 0.08)); snW.push(box(x, 0.03, zs - 0.03, 0.085, 0.07, 0.006));
-        snB.push(box(x, 0.035, zs + 0.005, 0.07, 0.06, 0.05)); snR.push(box(x, 0.035, zs + 0.032, 0.04, 0.04, 0.004));
-        snW.push(cyl(x - sx*0.09, 0.0, zs - 0.01, 0.009, 0.14, rotZ));
-        if(id === "561aac29"){ const yb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.11), M.yelBox); yb.position.set(x + 0.015, 0.045, zs - 0.012); yb.castShadow = true; top.add(yb); } });
       // مجرى كابلات تحت الشاسيه
       if(Lf > 1) tray.push(box(0, rim - chH - 0.05, sideZ - 0.12, Lf*0.92, 0.035, 0.14));
     }
@@ -2050,24 +2049,13 @@ function t3Item(id, o){
     if(legX.length > 1 && legX.every(x => x[1] > 0.3)) [-1, 1].forEach(sg => legs.push(box(0, 0.16, sg*(sideZ - 0.03), Lf - 0.16, 0.05, 0.05)));
     // 5S: خط أصفر عريض على الأرض حوالين السير كله من بره
     { const m = 0.22, w = 0.07, X = L/2 + m, Z = Wd/2 + m; marks.push(box(0, 0.002, Z, 2*X + w, 0.002, w)); marks.push(box(0, 0.002, -Z, 2*X + w, 0.002, w)); marks.push(box(X, 0.002, 0, w, 0.002, 2*Z)); marks.push(box(-X, 0.002, 0, w, 0.002, 2*Z)); }
-    // جنب السيور الصغيرة (الحلة مع الكابينة): أرضية صاج مقلم ودرابزين أصفر في أسود (زي صور الحساسات PHS14-17)
-    if(/سير الحل[هة] مع الكابين/.test((p && p.n) || "")){
-      const pw = 0.7, pz = -(Wd/2 + 0.32 + pw/2), ph = 0.1;
-      const ckM = new THREE.MeshStandardMaterial({ map:(() => { const t = T3.checkTex.clone(); t.needsUpdate = true; t.repeat.set(L/0.5, pw/0.5); return t; })(), roughness:.45, metalness:.6 });
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(L, ph, pw), ckM); plate.position.set(0, ph/2, pz); plate.receiveShadow = plate.castShadow = true; base.add(plate);
-      const hzM = new THREE.MeshStandardMaterial({ map:(() => { const t = T3.hazTex.clone(); t.needsUpdate = true; t.repeat.set(L/0.3, 1); return t; })(), roughness:.5 });
-      const railZ = pz - pw/2 + 0.04, railY = ph + 0.95;
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.05), hzM); rail.position.set(0, railY, railZ); rail.castShadow = true; base.add(rail);
-      const mid = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.05), hzM); mid.position.set(0, ph + 0.5, railZ); base.add(mid);
-      for(let lx = 0.03; lx <= L - 0.02; lx += Math.max(0.5, (L - 0.06)/Math.max(1, Math.round((L - 0.06)/1.2)))) { const po = new THREE.Mesh(T3.geo.beam, M.guide); po.scale.set(0.05, 0.95, 0.05); po.position.set(lx - L/2, ph + 0.95/2, railZ); po.castShadow = true; base.add(po); }
-    }
     // موتور وجيربوكس تحت الشاسيه
     const mlx = L - (L - Lf)/2 - Math.min(0.6, Lf*0.3), my = Math.max(hAt(mlx) - chH - 0.12, 0.12);
     const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), M.gear); gb.position.set(mlx - L/2, my, -0.05); gb.castShadow = true;
     const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 20), M.motor); mot.rotation.z = Math.PI/2; mot.position.set(mlx - L/2 - 0.21, my, -0.05); mot.castShadow = true;
     const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.gear); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - 0.36, my, -0.05);
     base.add(gb, mot, fan);
-    [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
+    [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [joints, G.ball, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
       .forEach(([l, g, m, par]) => { const im = mats(l, g, m); if(im){ if(m === M.aisle) im.castShadow = false; par.add(im); } });
     hmax = Math.max(h0, h1) + 0.15;
   } else if(hh > 0){
@@ -2083,10 +2071,25 @@ function t3Item(id, o){
   base.rotation.y = -(o.r || 0) * Math.PI/180;
   base.updateMatrixWorld(true);
   if(isConv || hh > 0) T3.cols.push(new THREE.Box3().setFromObject(hit).expandByScalar(0.05));
-  const sp = t3Label(p && p.slot ? String(+id.slice(2)) : (p ? p.n : id), !!(p && p.slot));
+  const sp = t3Label(p && p.slot ? String(+id.slice(2)) : (p ? p.n : id), !!(p && p.slot)); sp.userData.s0 = sp.scale.clone(); T3.labels.push(sp);
   sp.position.set(base.position.x, hmax + 1.1, base.position.z);
   const holder = new THREE.Group(); holder.add(base, sp);
   return holder;
+}
+/* الأسامي: حجم ثابت تقريبا على الشاشة، واللي يدخل في اسم أقرب منه يستخبى */
+function t3LabelFit(cam){
+  const L = T3.labels; if(!L || !L.length) return;
+  const H = T3.renderer.domElement.clientHeight || 600, f = 2*Math.tan(cam.fov*Math.PI/360), v = new T3.THREE.Vector3(), boxes = [];
+  const items = L.map(sp => { const d = sp.position.distanceTo(cam.position); return { sp, d }; }).sort((a, b) => a.d - b.d);
+  items.forEach(({ sp, d }) => {
+    const s0 = sp.userData.s0, px0 = s0.y/(d*f)*H, k = Math.min(26, Math.max(14, px0))/px0;   // بين 14 و26 بكسل
+    sp.scale.set(s0.x*k, s0.y*k, 1);
+    v.copy(sp.position).project(cam);
+    if(v.z > 1 || d > 60){ sp.visible = false; return; }
+    const hPx = s0.y*k/(d*f)*H, wPx = hPx*s0.x/s0.y, x = (v.x + 1)/2*H*cam.aspect, y = (1 - v.y)/2*H, r = [x - wPx/2, y - hPx/2, x + wPx/2, y + hPx/2];
+    const hit = boxes.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
+    sp.visible = !hit; if(!hit) boxes.push(r);
+  });
 }
 function t3Label(txt, round){
   const THREE = T3.THREE, c = document.createElement("canvas"), g = c.getContext("2d");
@@ -2244,9 +2247,17 @@ function t3Models(){
       [-1, 1].forEach(a => [-1, 1].forEach(c => [0.05, h - 0.05].forEach(y => { const k = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), galv); k.position.set(a*(w/2 - 0.04), y, c*(w/2 - 0.04)); m.add(k); })));
       return m; },
     cabtub: () => { const m = make.cab(); const t = make.tub(); t.position.y = 0.12; t.scale.setScalar(0.95); m.add(t); return m; },
-    wm: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.86, 0.56), white); b.position.y = 0.43; b.castShadow = true;
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.42), grey); lid.position.set(0.03, 0.87, 0); const pan = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.56), grey); pan.position.set(-0.22, 0.91, 0);
-      m.add(b, lid, pan); return m; },
+    // غسالة تحميل علوي: جسم أبيض، غطا زجاج غامق، لوحة تحكم ورا بشاشة، وقاعدة رمادي
+      wm: () => { const m = new THREE.Group(), W = 0.56, Hh = 0.86, glass = S({ color:0x2d3640, roughness:.1, metalness:.3, transparent:true, opacity:.85 }), disp = S({ color:0x0f1c2a, roughness:.2, emissive:0x2a6fd6, emissiveIntensity:.35 });
+      const b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh - 0.06, W), white); b.position.y = 0.06 + (Hh - 0.06)/2; b.castShadow = true;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, 0.06, W - 0.04), dark); plinth.position.y = 0.03;
+      const topP = new THREE.Mesh(new THREE.BoxGeometry(W, 0.03, W), white); topP.position.y = Hh + 0.015;
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.012, 0.42), glass); lid.position.set(0.07, Hh + 0.036, 0);
+      const rimL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.01, 0.46), grey); rimL.position.set(0.07, Hh + 0.031, 0);
+      const con = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, W), white); con.position.set(-W/2 + 0.06, Hh + 0.095, 0); con.castShadow = true;
+      const scr = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.06, 0.2), disp); scr.position.set(-W/2 + 0.123, Hh + 0.1, 0);
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 16), grey); knob.rotation.z = Math.PI/2; knob.position.set(-W/2 + 0.125, Hh + 0.1, 0.17);
+      m.add(b, plinth, topP, rimL, lid, con, scr, knob); return m; },
     box: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.98, 0.62), [side, side, kraft, kraft, side, side]); b.position.y = 0.49; b.castShadow = true; m.add(b); return m; },
   };
   return T3F.models = make;
@@ -2287,7 +2298,8 @@ function t3FlowStep(dt){
       const m = sC >= T3F.dPack + 0.5 ? it.box : !T3F.merge ? it.wm : d < 0 ? it.cab : sC < T3F.dMain ? it.ct : it.wm;
       place(m, T3F.mainP, sC);
     }
-    if(it.tub){ const sT = T3F.dT + d; it.tub.visible = false; if(sT >= 0 && d < 0) place(it.tub, T3F.tubP, sT); }
+    if(it.tub){ const sT = T3F.dT + d; it.tub.visible = false;
+      if(sT >= 0 && d < 0){ place(it.tub, T3F.tubP, sT); const u = Math.min(1, Math.max(0, (d + 1.6)/0.8)); it.tub.position.y += u*u*(3 - 2*u)*0.95; } }
   });
 }
 
@@ -2325,7 +2337,7 @@ function t3RelGlow(W){
     const mat = new THREE.MeshBasicMaterial({ color:col });
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 18, 12), mat);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map:T3.glowTex, color:col, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending }));
-    halo.scale.set(0.5, 0.5, 1); g.add(ball, halo);
+    halo.material.opacity = 0.45; halo.scale.set(0.3, 0.3, 1); g.add(ball, halo);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ visible:false })); hit.userData.rel = r.id; g.add(hit); T3.relHits.push(hit);
     if(r.dir === "ab" || r.dir === "ba"){
       const [f, t] = r.dir === "ab" ? [r.a, r.b] : [r.b, r.a], A = centerOf(f), B = centerOf(t), dx = B.x - A.x, dz = B.y - A.y, L = Math.hypot(dx, dz) || 1;
@@ -2410,8 +2422,9 @@ function t3Frame(now){
   { const sh = T3.mode === "walk" ? 22 : Math.min(70, Math.max(22, T3.T.dist*0.9)), c = T3.sun.shadow.camera; if(c.right !== sh){ c.left = c.bottom = -sh; c.right = c.top = sh; c.far = 120; c.updateProjectionMatrix(); } }
   T3.belts.forEach(t => t.offset.x -= dt*0.5);
   t3FlowStep(dt);
-  if(T3.glows){ const tt = now/1000; T3.glows.forEach(o => { const s = 0.55 + 0.2*Math.sin(tt*3 + o.ph); o.halo.scale.set(s*0.9, s*0.9, 1); }); }
+  if(T3.glows){ const tt = now/1000; T3.glows.forEach(o => { const s = 0.55 + 0.2*Math.sin(tt*3 + o.ph); o.halo.scale.set(s*0.5, s*0.5, 1); }); }
   if(!T3.mapT || now - T3.mapT > 80){ T3.mapT = now; t3MapDraw(); }
+  t3LabelFit(cam);
   T3.renderer.render(T3.scene, cam);
 }
 </script>
