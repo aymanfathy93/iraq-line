@@ -393,6 +393,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 /* الموبايل: الجويستيك تحت شمال، النط تحت يمين، والخريطة والبوصلة فوق بعيد عن الصباع */
 #t3Acts{position:absolute;right:264px;bottom:12px;display:flex;gap:8px;z-index:3}
 .t3-top #t3Acts{display:none}
+#t3Acts .t3-walkbtn{display:none}.t3-walking #t3Acts .t3-walkbtn{display:inline-flex}#t3Crouch.on{background:#f59e0b;border-color:#f59e0b;color:#111}
 .t3-touch #t3Acts .chipbtn{width:64px;height:64px;border-radius:50%;padding:0;font-weight:700;font-size:15px;background:rgba(16,24,62,.55);color:#fff;border:1px solid rgba(255,255,255,.6)}
 .t3-touch .t3-bar{top:8px;left:8px;right:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
 .t3-touch .t3-bar::-webkit-scrollbar{display:none}
@@ -614,7 +615,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
       <div id="t3Comp"><i><b>N</b></i></div>
       <div id="t3Joy"><i></i></div>
       <button id="t3Jump" aria-label="نط">نط</button>
-      <div id="t3Acts"><button class="chipbtn" id="t3Bike" hidden>اركب</button></div>
+      <div id="t3Acts"><button class="chipbtn" id="t3Bike" hidden>اركب</button><button class="chipbtn t3-walkbtn" id="t3Carry">شيل</button><button class="chipbtn t3-walkbtn" id="t3Crouch">وطّي</button></div>
       <div class="t3-rel" id="t3Rel">
         <div class="t3-rel-hd"><b>العلاقات</b><label><input type="checkbox" id="t3Empty"> الفاضية</label></div>
         <label class="t3-rel-sz">الحجم <input type="range" id="t3Size" min="0.3" max="2" step="0.1" value="0.7"></label>
@@ -3161,8 +3162,9 @@ function t3Ground(x, z, y){
   return g;
 }
 function t3Hit(x, z, y, mv){
-  if(mv && T3F.bodies) for(const b of T3F.bodies) if(Math.hypot(x - b.x, z - b.z) < (b.r || 0.5) + 0.06 && b.y + (b.h || 1) > y + 0.22 && b.y < y + 1.7) return true;
-  const r = 0.25; for(const b of T3.cols) if(!b.conv && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > y + 0.22 && b.min.y < y + 1.7) return true;
+  if(mv && T3F.bodies) for(const b of T3F.bodies) if(Math.hypot(x - b.x, z - b.z) < (b.r || 0.5) + 0.06 && b.y + (b.h || 1) > y + 0.22 && b.y < y + (T3.wH || 1.7)) return true;
+  if(mv && T3F.crew && y < 1.5) for(const p of T3F.crew.spots) if(Math.abs(x - p.x) < 0.42 && Math.abs(z - p.z) < 0.42 && Math.hypot(x - p.x, z - p.z) < 0.42) return true;   // عمال المحطات
+  const r = 0.25; for(const b of T3.cols) if(!b.conv && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > y + 0.22 && b.min.y < y + (T3.wH || 1.7)) return true;
   for(const sf of T3.surf || []){ const h = t3SurfH(sf, x, z, r); if(h != null && h > y + 0.22) return true; }
   const B = T3.bounds; return !!(B && (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1));
 }
@@ -3176,13 +3178,58 @@ function t3Unstick(W){
       if(!t3Hit(nx, nz, W.y, 1)){ W.x = nx; W.z = nz; done = true; } }
     if(!done){ W.y = top; W.vy = 0; W.air = false; } }
 }
+// كلمة قصيرة فوق راسه
+function t3Say(txt, sec){ if(T3.say) T3.scene.remove(T3.say.sp); const sp = t3Label(txt); sp.layers.set(1); T3.scene.add(sp); T3.say = { sp, t:sec || 2 }; }
+function t3SayStep(W, dt){ const S = T3.say; if(!S) return; S.t -= dt; S.sp.position.set(W.x, W.y + (T3.wH || 1.72) + 0.35, W.z); if(S.t <= 0){ T3.scene.remove(S.sp); T3.say = null; } }
+function t3CrouchSet(v){ T3.crouchOn = !!v; const b = document.getElementById("t3Crouch"); if(b) b.classList.toggle("on", T3.crouchOn); }
+// الشكل اللي المنتج عليه دلوقتي (كابينة، كابينة بحلة، غسالة، كرتونة)
+function t3Mesh(it, d, Q){ const HT = T3F.hT, HP = T3F.hP, C = T3HOIST, s = Q.s;
+  if(HP ? (Q.onBase && s >= HP.sB + C.pack.boxAfter) : s >= T3F.dPack + 0.5) return it.box;
+  if(!T3F.merge) return it.wm; if(HT ? d < HT.ins : d < 0) return it.cab;
+  return (Q.hang || Q.onBase || s >= T3F.sTop) ? it.wm : it.ct; }
+// يشيل المنتج اللي قدامه، أو يحط اللي في إيده: على الخط يرجع يمشي مع الباقي، وعلى الأرض يفضل مكانه
+function t3Carry(W){
+  const fx = Math.sin(W.yaw), fz = Math.cos(W.yaw), mp = T3F.mainP; if(!mp) return;
+  if(!W.carry){ let best = null;
+    T3F.items.forEach(it => { let x, z, y, m;
+      if(it.fz && it.fz.kind === "floor"){ ({ x, z, y } = it.fz); m = it.fz.m; }
+      else if(!it.fz){ const Q = t3ItemS(it.d); if(Q.hang || Q.xT != null || Q.xP != null || Q.plate != null || Q.fd || Q.onBase || Q.s < 0 || Q.s > mp.len) return; const a = t3At(mp, Q.s); x = a.x; z = a.z; y = a.y; m = t3Mesh(it, it.d, Q); }
+      else return;
+      const dx = x - W.x, dz = z - W.z, dd = Math.hypot(dx, dz); if(dd > 1.15 || (dx*fx + dz*fz) < 0.2*dd || y < W.y - 0.8 || y > W.y + 1.0) return;
+      if(!best || dd < best.dd) best = { it, dd, m }; });
+    if(!best){ t3Say("مفيش حاجة قريبة أشيلها"); return; }
+    const m = best.m; best.it.fz = { kind:"carry", m, rel:m.rotation.y - W.yaw, d0:best.it.fz ? best.it.fz.d0 : best.it.d, h:m === best.it.box ? 0.98*T3SZ.sy : T3SZ.H }; W.carry = best.it; return; }
+  const it = W.carry, F = it.fz, px = W.x + fx*0.8, pz = W.z + fz*0.8;
+  const free = (x, z) => !(T3F.bodies || []).some(b => (b.k === "m" || b.k === "f") && Math.hypot(b.x - x, b.z - z) < 0.62*T3SZ.sx);
+  // أقرب نقطة على مسار الخط: لو قريبة يرجع على الخط في أقرب مكان فاضي من نفس المرحلة
+  let bs = null; mp.segs.forEach(g => { if(g.link) return; const vx = g.b.x - g.a.x, vz = g.b.z - g.a.z, L2 = vx*vx + vz*vz || 1, t = Math.max(0, Math.min(1, ((px - g.a.x)*vx + (pz - g.a.z)*vz)/L2)), dd = Math.hypot(g.a.x + vx*t - px, g.a.z + vz*t - pz); if(!bs || dd < bs.dd) bs = { dd, s:g.d0 + t*g.len }; });
+  if(bs && bs.dd < 0.5){ const a = t3At(mp, bs.s);
+    if(Math.abs(a.y - W.y) < 1.3){ let dB = null; const lo = -T3F.Dmax - 40, hi = Math.max(...T3F.items.map(o => o.d)) + T3F.gap;
+      for(let d = lo; d <= hi; d += 0.02){ const Q = t3ItemS(d); if(Q.hang || Q.xT != null || Q.xP != null || Q.plate != null || Q.fd || Math.abs(Q.s - bs.s) > 0.03) continue; if(t3Mesh(it, d, Q) !== F.m) continue; dB = d; break; }
+      if(dB != null && free(a.x, a.z)){ it.d = dB; it.fz = null; W.carry = null; return; }
+      t3Say("مفيش مكان هنا"); return; } }
+  const gy = t3Ground(px, pz, W.y + 0.3);
+  if(t3Hit(px, pz, gy) || !free(px, pz)){ t3Say("مفيش مكان هنا"); return; }
+  it.fz = { kind:"floor", m:F.m, x:px, z:pz, y:gy, yaw:F.m.rotation.y, h:F.h, d0:F.d0 }; W.carry = null;
+}
+function t3FzPose(it){
+  const F = it.fz, m = F.m, W = T3.WK; m.visible = true; m.rotation.x = m.rotation.z = 0;
+  if(F.kind === "carry" && W){ const fx = Math.sin(W.yaw), fz = Math.cos(W.yaw); m.position.set(W.x + fx*0.55*T3SZ.sx, W.y + 0.32, W.z + fz*0.55*T3SZ.sx); m.rotation.y = W.yaw + F.rel; }
+  else { m.position.set(F.x, F.y + 0.01, F.z); m.rotation.y = F.yaw; }
+}
+// لما يسيب وضع امشي: اللي في إيده واللي على الأرض يرجعوا الخط
+function t3PlayReset(){ const W = T3.WK; if(W) W.carry = null; t3CrouchSet(false); document.getElementById("pg-3d").classList.remove("t3-walking"); if(T3F.items && T3F.items.some(it => it.fz)){ T3F.items.forEach(it => { if(it.fz){ it.d = it.fz.d0 ?? it.d; it.fz = null; } }); } }
 function t3WalkStep(dt, f, s, run){
   const W = t3Worker(), P = T3.P, cam = T3.cam, THREE = T3.THREE;
   if(!W.init){ W.x = P.x; W.z = P.z; W.y = t3Ground(P.x, P.z, 0); W.yaw = P.yaw + Math.PI; W.init = true; }
   if(T3.BK && !T3.BK.placed && !W.air) t3BikePark(W);
   // لو اتحبس جوه ماكينة: يتزق لأقرب أرض فاضية
   if(t3Hit(W.x, W.z, W.y)){ let ok = false; for(let r = 0.2; r < 6 && !ok; r += 0.2) for(let a = 0; a < 16 && !ok; a++){ const nx = W.x + Math.cos(a*Math.PI/8)*r, nz = W.z + Math.sin(a*Math.PI/8)*r; if(!t3Hit(nx, nz, 0)){ W.x = nx; W.z = nz; W.y = 0; W.vy = 0; ok = true; } } }
-  const mag = Math.min(1, Math.hypot(f, s)), sp = (run ? 4.0 : 1.7)*mag;
+  document.getElementById("pg-3d").classList.add("t3-walking");
+  if(!T3.crouchOn && W.crouchK > 0.5){ T3.wH = 1.72; if(t3Hit(W.x, W.z, W.y)) t3CrouchSet(true); }   // مايقفش وهو تحت حاجة
+  W.crouchK = (W.crouchK || 0) + ((T3.crouchOn ? 1 : 0) - (W.crouchK || 0))*Math.min(1, dt*10); T3.wH = 1.72 - 0.6*W.crouchK;
+  if(T3.actReq === "carry") t3Carry(W); T3.actReq = null; t3SayStep(W, dt);
+  const mag = Math.min(1, Math.hypot(f, s)), sp = (T3.crouchOn ? 0.8 : (run && !W.carry ? 4.0 : 1.7)*(W.carry ? 0.75 : 1))*mag;
   const dx = (-Math.sin(P.yaw)*f + Math.cos(P.yaw)*s), dz = (-Math.cos(P.yaw)*f - Math.sin(P.yaw)*s), dl = Math.hypot(dx, dz) || 1;
   const want = sp, vx = dx/dl*want, vz = dz/dl*want;
   const nx = W.x + vx*dt, nz = W.z + vz*dt; let moved = 0;
@@ -3191,7 +3238,7 @@ function t3WalkStep(dt, f, s, run){
   if(mag > 0.05) { const ty = Math.atan2(dx, dz); let d = ty - W.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); W.yaw += d*Math.min(1, dt*10); }
   // النط: ينزل شوية، يزق، الرجلين تتني، ويقع بهدوء
   const g0 = t3Ground(W.x, W.z, W.y);
-  if(T3.jumpReq && !W.air){ W.vy = 5.0; W.air = true; W.crouch = 0.35; }
+  if(T3.jumpReq && !W.air && !W.carry && !T3.crouchOn){ W.vy = 5.0; W.air = true; W.crouch = 0.35; }
   T3.jumpReq = false;
   // واقف على سير شغال: السير بيشيله في اتجاهه، ولو السير وقف مبيتحركش
   if(!W.air && T3.gSurf && !T3.gSurf.ramp){ const sf = T3.gSurf; if(sf.fl == null) sf.fl = beltFlow(sf.S.id) || 0;
@@ -3352,6 +3399,8 @@ function t3GLPlay(G, n, fade, once, ts){
 function t3WorkerGLPose(W, dt){
   const G = W.gl, v = W.v; let n = "Idle", ts = 1;
   if(W.air) n = "Jump (in air)";
+  else if(W.carry){ n = v > 0.15 ? "Carry walk" : "Carry idle"; if(v > 0.15) ts = Math.min(1.4, Math.max(0.6, v/1.2)); }
+  else if((W.crouchK || 0) > 0.5){ n = "Crouch idle"; ts = v > 0.15 ? 1.8 : 1; }
   else if(v > 2.4){ n = "Run"; ts = Math.min(1.6, Math.max(0.8, v/3.6)); }
   else if(v > 0.15){ n = "Walk"; ts = Math.min(1.6, Math.max(0.55, v/1.4)); }
   t3GLPlay(G, G.A[n] ? n : "Idle", W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false, ts); G.mx.update(dt); t3IdleArms(G);
@@ -3393,6 +3442,8 @@ function t3Controls(){
   addEventListener("keydown", e => { if(!T3.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
     // المسافة = نط في وضع امشي: من غير ما الصفحة تنزل أو زرار عليه الفوكس يتداس
     if(e.code === "Space" && T3.mode === "walk"){ e.preventDefault(); if(!e.repeat) T3.jumpReq = true; return; }
+    if(T3.mode === "walk" && e.code === "KeyE"){ if(!e.repeat) T3.actReq = "carry"; return; }
+    if(T3.mode === "walk" && e.code === "KeyC"){ if(!e.repeat) t3CrouchSet(!T3.crouchOn); return; }
     if((e.code === "Enter" || e.code === "NumpadEnter") && T3.mode === "walk"){ e.preventDefault(); if(!e.repeat) t3BikeToggle(); return; }
     keys[e.code] = true; }, true);
   addEventListener("keyup", e => { keys[e.code] = false; });
@@ -3427,12 +3478,14 @@ function t3Controls(){
   { const hb = document.querySelector("#t3Rel .t3-rel-hd b"); if(hb) hb.onclick = () => document.getElementById("t3Rel").classList.toggle("open"); }
   document.getElementById("t3Empty").onchange = e => { T3.showEmpty = e.target.checked; t3RelRefresh(); };
   document.getElementById("t3Size").oninput = e => { T3.relSize = +e.target.value; (T3.glows || []).forEach(o => o.g.scale.setScalar(T3.relSize)); };
-  const setMode = m => { T3.mode = m; document.getElementById("pg-3d").classList.toggle("t3-top", m === "top"); document.getElementById("t3Walk").classList.toggle("on", m === "walk"); document.getElementById("t3Top").classList.toggle("on", m === "top"); if(m === "top"){ const y = T3.P.yaw; T3.T.cx = T3.P.x - Math.sin(y)*6; T3.T.cz = T3.P.z - Math.cos(y)*6; T3.T.dist = 12; T3.T.az = y; T3.T.el = 0.55; T3.T.ty = 0.7; } };
+  const setMode = m => { if(m !== "walk" && T3.mode === "walk") t3PlayReset(); T3.mode = m; document.getElementById("pg-3d").classList.toggle("t3-top", m === "top"); document.getElementById("t3Walk").classList.toggle("on", m === "walk"); document.getElementById("t3Top").classList.toggle("on", m === "top"); if(m === "top"){ const y = T3.P.yaw; T3.T.cx = T3.P.x - Math.sin(y)*6; T3.T.cz = T3.P.z - Math.cos(y)*6; T3.T.dist = 12; T3.T.az = y; T3.T.el = 0.55; T3.T.ty = 0.7; } };
   T3.setMode = setMode;
   document.getElementById("t3Map").addEventListener("pointerdown", t3MapTap);
   document.getElementById("t3Walk").onclick = () => setMode("walk");
   const cb = document.getElementById("t3Cam"); cb.onclick = () => { T3.eye = !T3.eye; cb.textContent = T3.eye ? "من عينه" : "من ورا"; cb.blur(); };
   document.getElementById("t3Bike").addEventListener("click", e => { e.preventDefault(); t3BikeToggle(); e.currentTarget.blur(); });
+  document.getElementById("t3Carry").addEventListener("click", e => { e.preventDefault(); T3.actReq = "carry"; e.currentTarget.blur(); });
+  document.getElementById("t3Crouch").addEventListener("click", e => { e.preventDefault(); t3CrouchSet(!T3.crouchOn); e.currentTarget.blur(); });
   const jb = document.getElementById("t3Jump"); jb.addEventListener("pointerdown", e => { e.preventDefault(); T3.jumpReq = true; });
   document.getElementById("t3Top").onclick = () => setMode("top");
   document.getElementById("t3Q").onclick = e => { const n = { high:"mid", mid:"low", low:"high" }[T3.qLevel || "high"]; localStorage.setItem("iraqline_q3d", n); t3Quality(n); e.target.blur(); };
@@ -4148,8 +4201,8 @@ function t3Bodies(d){
 // كل منتج بيتقدم لوحده: يقف لو الراجل قدامه، أو لو اللي قدامه واقف قريب منه، أو لو الونش لسه شغال باللي قبله. والسير اللي تحت المنتج الواقف بيقف
 function t3Queue(dt){
   const W = T3.mode === "walk" && T3.WK && T3.WK.init ? T3.WK : null, HT = T3F.hT, HP = T3F.hP, v = T3F.speed*dt, held = new Set();
-  const order = [...T3F.items].sort((p, q) => q.d - p.d), bodies = [];
-  const busy = (it, want, a, b) => it.d < a && want >= a && T3F.items.some(o => o !== it && o.d >= a && o.d < b);
+  const order = T3F.items.filter(it => !it.fz).sort((p, q) => q.d - p.d), bodies = [];
+  const busy = (it, want, a, b) => it.d < a && want >= a && T3F.items.some(o => o !== it && !o.fz && o.d >= a && o.d < b);
   let lead = null;
   order.forEach(it => {
     const want = it.d + v, A = t3Bodies(it.d), B = t3Bodies(want); let ok = true;
@@ -4162,8 +4215,8 @@ function t3Queue(dt){
     const bd = ok ? B : A; bd.out.forEach(b => bodies.push(b)); lead = { it, bd };
   });
   // المنتج اللي خلص التغليف يرجع من الأول ورا آخر واحد
-  const dMin = () => Math.min(...T3F.items.map(o => o.d));
-  T3F.items.forEach(it => { const Q = t3ItemS(it.d); if(!Q.hang && Q.s > T3F.mainP.len + 0.3 && it.d > 0){ const m = dMin(); it.d = Math.min(-T3F.Dmax, m - T3F.gap); } });
+  const dMin = () => Math.min(...T3F.items.filter(o => !o.fz).map(o => o.d));
+  T3F.items.forEach(it => { if(it.fz){ if(it.fz.kind === "floor") bodies.push({ k:"f", x:it.fz.x, y:it.fz.y, z:it.fz.z, h:it.fz.h, r:0.5*T3SZ.sx }); return; } const Q = t3ItemS(it.d); if(!Q.hang && Q.s > T3F.mainP.len + 0.3 && it.d > 0){ const m = dMin(); it.d = Math.min(-T3F.Dmax, m - T3F.gap); } });
   T3F.held = held; T3F.bodies = bodies;
 }
 /* ---- عمال المحطات: عامل واحد عند كل محطة، واقف جنب السير وبصّته للمنتج، وحركته من أسماء عمليات محطته.
@@ -4346,6 +4399,7 @@ function t3FlowStep(dt){
   T3F.items.forEach(it => {
     const d = it.d, Q = t3ItemS(d);
     [it.cab, it.ct, it.wm, it.box].forEach(m => m.visible = false); if(it.base) it.base.visible = false; if(it.cv) it.cv.visible = false;
+    if(it.fz){ if(it.tub) it.tub.visible = false; if(it.bk) it.bk.visible = false; t3FzPose(it); return; }
     let { s, hang, onBase, spin, fd, bOn, bDrop, lift, bkU } = Q;
     if(Q.plate != null) plateYaw = Q.plate; if(Q.xT != null) actT = { it, x:Q.xT }; if(Q.xP != null) actP = { it, x:Q.xP };
     if(HP){ const x = d - HP.dArr; if(x >= 0 && !(onBase && s >= HP.sB + C.pack.boxAfter)){ const f = Math.min(1, x/(0.85*HP.tPlace)), sb = onBase ? s : HP.sB0 + (HP.sB - HP.sB0)*f*f*(3 - 2*f);
