@@ -2927,13 +2927,25 @@ function t3Ground(x, z, y){
   let g = 0; T3.gSurf = null;
   for(const b of T3.cols) if(!b.conv && x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z && b.max.y <= y + 0.22 && b.max.y < 2.2) g = Math.max(g, b.max.y);
   for(const sf of T3.surf || []){ const h = t3SurfH(sf, x, z, 0); if(h != null && h <= y + 0.22 && h >= g){ g = h; T3.gSurf = sf; } }
+  // يقدر يقف فوق منتج (لو نزل عليه من فوق)
+  for(const b of T3F.bodies || []){ const top = b.y + (b.h || 1); if(Math.hypot(x - b.x, z - b.z) < 0.32 && top <= y + 0.22 && top > g){ g = top; T3.gSurf = null; } }
   return g;
 }
 function t3Hit(x, z, y, mv){
-  if(mv && T3F.bodies) for(const b of T3F.bodies) if(Math.hypot(x - b.x, z - b.z) < 0.56 && b.y + 0.95 > y + 0.22 && b.y < y + 1.7) return true;
+  if(mv && T3F.bodies) for(const b of T3F.bodies) if(Math.hypot(x - b.x, z - b.z) < (b.r || 0.5) + 0.06 && b.y + (b.h || 1) > y + 0.22 && b.y < y + 1.7) return true;
   const r = 0.25; for(const b of T3.cols) if(!b.conv && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > y + 0.22 && b.min.y < y + 1.7) return true;
   for(const sf of T3.surf || []){ const h = t3SurfH(sf, x, z, r); if(h != null && h > y + 0.22) return true; }
   const B = T3.bounds; return !!(B && (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1));
+}
+// قاعدة واحدة كل فريم: لو جسمه دخل في أي منتج (ماشي، واقف، على الونش، على القاعدة، أو كرتونة) يطلع فوقه لو جاي من فوق، وإلا يتزق لأقرب جنب فاضي
+function t3Unstick(W){
+  for(const b of T3F.bodies || []){ const r = (b.r || 0.5), top = b.y + (b.h || 1), dx = W.x - b.x, dz = W.z - b.z, dd = Math.hypot(dx, dz);
+    if(dd >= r || W.y >= top - 0.01 || W.y + 1.7 <= b.y) continue;
+    if(W.y >= top - 0.4 && dd < 0.32){ W.y = top; W.vy = Math.max(0, W.vy); W.air = false; continue; }
+    const a0 = dd > 1e-4 ? Math.atan2(dz, dx) : 0; let done = false;
+    for(let k = 0; k < 12 && !done; k++){ const a = a0 + (k % 2 ? 1 : -1)*Math.ceil(k/2)*Math.PI/6, nx = b.x + Math.cos(a)*(r + 0.08), nz = b.z + Math.sin(a)*(r + 0.08);
+      if(!t3Hit(nx, nz, W.y, 1)){ W.x = nx; W.z = nz; done = true; } }
+    if(!done){ W.y = top; W.vy = 0; W.air = false; } }
 }
 function t3WalkStep(dt, f, s, run){
   const W = t3Worker(), P = T3.P, cam = T3.cam, THREE = T3.THREE;
@@ -2954,12 +2966,13 @@ function t3WalkStep(dt, f, s, run){
   // واقف على سير شغال: السير بيشيله في اتجاهه، ولو السير وقف مبيتحركش
   if(!W.air && T3.gSurf && !T3.gSurf.ramp){ const sf = T3.gSurf; if(sf.fl == null) sf.fl = beltFlow(sf.S.id) || 0;
     const run = sf.fl && !(T3F.held && T3F.held.has(sf.S.id)), bv = run ? (T3F.speed || 0)*sf.fl : 0;
-    if(bv){ const bx = W.x + sf.S.ux*bv*dt, bz = W.z + sf.S.uz*bv*dt; if(!t3Hit(bx, W.z, W.y)) W.x = bx; if(!t3Hit(W.x, bz, W.y)) W.z = bz; } }
+    if(bv){ const bx = W.x + sf.S.ux*bv*dt, bz = W.z + sf.S.uz*bv*dt; if(!t3Hit(bx, W.z, W.y, 1)) W.x = bx; if(!t3Hit(W.x, bz, W.y, 1)) W.z = bz; } }
   const g1 = t3Ground(W.x, W.z, W.y);
   W.vy -= 13*dt; W.y += W.vy*dt;
   if(W.y <= g1){ if(W.air && W.vy < -1) W.land = 0.22; W.y = g1; W.vy = 0; W.air = false; }
   else if(W.y > g1 + 0.02) W.air = true;
   W.land = Math.max(0, W.land - dt); W.crouch = Math.max(0, W.crouch - dt*2.5);
+  t3Unstick(W);
   P.x = W.x; P.z = W.z;
   t3WorkerPose(W, dt);
   // الكاميرا: ورا الكتف وأعلى شوية، وبتقرب لو في حاجة بينها وبينه
@@ -3522,8 +3535,8 @@ function t3ItemS(d){
 // اللي ظاهر من المنتج على السيور عند d: جسمه على المسار الرئيسي، والحلة على خط الحلة قبل ما الونش يشيلها
 function t3Bodies(d){
   const Q = t3ItemS(d), mp = T3F.mainP, HT = T3F.hT, out = [];
-  if(!Q.hang && Q.s >= 0 && Q.s <= mp.len){ const a = t3At(mp, Q.s); out.push({ k:"m", s:Q.s, x:a.x, y:a.y, z:a.z, id:a.id }); }
-  if(HT && T3F.tubP && d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0){ const a = t3At(T3F.tubP, sT); out.push({ k:"t", s:sT, x:a.x, y:a.y, z:a.z, id:a.id }); } }
+  if(!Q.hang && Q.s >= 0 && Q.s <= mp.len){ const a = t3At(mp, Q.s), hb = Q.onBase ? T3HOIST.pack.baseH : 0; out.push({ k:"m", s:Q.s, x:a.x, y:a.y, z:a.z, h:1.0 + hb, id:a.id }); }
+  if(HT && T3F.tubP && d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0){ const a = t3At(T3F.tubP, sT); out.push({ k:"t", s:sT, x:a.x, y:a.y, z:a.z, h:0.56, id:a.id }); } }
   return { Q, out };
 }
 // كل منتج بيتقدم لوحده: يقف لو الراجل قدامه، أو لو اللي قدامه واقف قريب منه، أو لو الونش لسه شغال باللي قبله. والسير اللي تحت المنتج الواقف بيقف
@@ -3597,6 +3610,7 @@ function t3FlowStep(dt){
     T3F.hang(r.R, h, h.y + c.tubeL + 0.06);
     r.head.position.set(h.x, h.y, h.z);
     const jr = c.jawIn + (c.jawOut - c.jawIn)*h.g; r.jaws.forEach(j => { j.arm.scale.x = jr; j.arm.position.x = jr/2; j.pad.position.set(jr, 0, 0); });
+    if(actT && actT.it.tub && actT.x >= HT.tHang0 && actT.x < HT.tHang1) (T3F.bodies = T3F.bodies || []).push({ k:"h", x:h.x, y:h.y - c.inTub, z:h.z, h:0.6 });
     if(actT && actT.it.tub && actT.x >= HT.tHang0 && actT.x < HT.tHang1){ const tb = actT.it.tub, bd = tb.userData.body; if(bd){ bd.position.set(0, 0, 0); bd.rotation.set(0, 0, 0); bd.userData.units(2); } tb.position.set(h.x, h.y - c.inTub, h.z); tb.rotation.y = 0; tb.rotation.z = 0; tb.visible = true; }
   }
   if(HP){
@@ -3604,6 +3618,9 @@ function t3FlowStep(dt){
     T3F.hang(r.R, h, h.y + 0.08);
     r.spr.position.set(h.x, h.y, h.z);
     const zr = c.armOut - (c.armOut - c.armIn)*h.g; r.arms.forEach(a => a.position.set(0, 0, a.userData.sg*zr));
+    if(actP && actP.it._hang) (T3F.bodies = T3F.bodies || []).push({ k:"h", x:h.x, y:h.y - c.spread, z:h.z, h:1.0 });
+    // الإيد بتاعة الونش نفسها
+    (T3F.bodies = T3F.bodies || []).push({ k:"g", x:h.x, y:h.y - c.spread, z:h.z, h:c.spread + 0.1, r:0.3 });
     if(actP && actP.it._hang){ const m = actP.it._hang; m.position.set(h.x, h.y - c.spread, h.z); m.rotation.y = HP.yaw; m.rotation.z = 0; m.visible = true; }
   }
   T3F.items.forEach(it => { it._hang = null; });
