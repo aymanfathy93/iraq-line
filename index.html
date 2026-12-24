@@ -168,7 +168,7 @@ button,input{font:inherit;color:inherit}
 .tlink.lit{stroke:var(--gold);stroke-width:2.4;filter:drop-shadow(0 0 4px rgba(255,170,60,.8))}
 .node{cursor:pointer}
 .node circle.c{stroke-width:2}
-.node text{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--space-0);stroke-width:4px;stroke-linejoin:round}
+.node text{direction:rtl;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--space-0);stroke-width:4px;stroke-linejoin:round}
 .node text .n{fill:var(--muted);font-family:var(--mono);font-size:11px}
 .node.lit text{fill:#FFE08A}
 .node .pulse{fill:none;stroke:#FFE08A;stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
@@ -376,7 +376,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .t3-rel{position:absolute;right:12px;bottom:172px;width:240px;max-height:40%;overflow:auto;z-index:3;border-radius:14px;background:rgba(255,255,255,.92);border:1px solid rgba(16,24,62,.25);box-shadow:0 6px 20px -8px rgba(0,0,0,.35);padding:8px 10px;color:#10183e;font-size:12px;display:flex;flex-direction:column;gap:6px}
 .t3-rel-hd{display:flex;justify-content:space-between;align-items:center}
 .t3-rel-hd label,.t3-rel-sz{display:flex;align-items:center;gap:6px;cursor:pointer}
-.t3-rel-sz input{flex:1}
+.t3-rel-sz input{flex:1;min-width:0;width:100%}
 .t3-leg{display:flex;flex-direction:column;gap:3px}
 .t3-leg span{display:flex;align-items:center;gap:6px}
 .t3-leg i{width:11px;height:11px;border-radius:50%;flex:none}
@@ -387,7 +387,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .t3-card .row3{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 @media (max-width:860px){.t3-card{top:auto;bottom:12px;right:12px;left:12px;width:auto}}
 .blk.drag{cursor:grabbing;opacity:.9}
-.blk text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;font-family:var(--font)}
+.blk text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;font-family:var(--font);direction:rtl}
 .blk .bd{fill:var(--muted);font-family:var(--mono)}
 .rel .rl{stroke:rgba(255,181,71,.55);stroke-width:1.4px;vector-effect:non-scaling-stroke;pointer-events:none}
 .rel .rl.gap{stroke-dasharray:5 5;stroke:rgba(255,181,71,.35)}
@@ -767,21 +767,24 @@ function runBoxSearch(){
   if(!q){ wrap.classList.remove("searching"); $("#bqMsg").textContent = ""; wrap.querySelectorAll(".bx").forEach(el=>el.classList.remove("match")); return null; }
   const exact = parts.get(extractId(q));
   const hits = exact ? [exact] : findParts(q, 5000);
-  const per = new Map(); hits.forEach(o => per.set(o.box, (per.get(o.box)||0)+1));
+  const per = new Map(); hits.forEach(o => { if(o.box) per.set(o.box, (per.get(o.box)||0)+1); });
+  const noBox = hits.filter(o => !o.box).length;
   wrap.classList.add("searching");
   wrap.querySelectorAll(".bx").forEach(el => {
     const n = per.get(el.dataset.box) || 0;
     el.classList.toggle("match", n>0);
     el.querySelector(".hits").textContent = n;
   });
-  $("#bqMsg").textContent = hits.length ? (per.size===1 ? `${hits.length} نتيجة في صندوق واحد` : `${hits.length} نتيجة في ${per.size} صناديق`) : "مفيش جزء بالاسم أو الكود ده";
+  const inB = hits.length - noBox, rest = noBox ? (inB ? `، و${noBox} لسه من غير صندوق` : `، لسه مش في صناديق`) : "";
+  $("#bqMsg").textContent = !hits.length ? "مفيش جزء بالاسم أو الكود ده" : !inB ? `${hits.length} نتيجة${rest}` : (per.size===1 ? `${inB} نتيجة في صندوق واحد` : `${inB} نتيجة في ${per.size} صناديق`) + rest;
   return {hits, exact};
 }
 $("#bq").addEventListener("input", runBoxSearch);
 $("#bq").addEventListener("keydown", e => {
   if(e.key !== "Enter") return;
   const r = runBoxSearch(); if(!r || !r.hits.length) return;
-  const first = r.hits[0];
+  const first = r.hits.find(o => o.box);
+  if(!first){ openPart(r.hits[0].id); return; }
   openBox(first.box, first.id, r.exact ? "" : $("#bq").value.trim());
 });
 $("#bqScan").addEventListener("click", () => openScanner());
@@ -832,7 +835,19 @@ function buildTree(){
   svg.on("click", () => { $("#tsugg").hidden = true; });
   T.root.x0 = 0; T.root.y0 = 0;
   update(T.root);
-  centerOn(T.root, 0, innerWidth < 860 ? 0.72 : 0.9);
+  treeHome(0);
+}
+// أول منظر للشجرة: الأقسام كلها تحت شريط الأزرار، واسم الجذر جوه الشاشة
+function treeHome(dur){
+  const r = $("#treeSvg").getBoundingClientRect(), tb = $("#pg-tree .tree-tools").getBoundingClientRect();
+  const top = Math.max(tb.bottom - r.top + 12, 12), bot = r.height - 16;
+  const xs = T.root.descendants().map(d => NY(d)), y0 = Math.min(...xs) - 14, y1 = Math.max(...xs) + 14;
+  let k = innerWidth < 860 ? 0.72 : 0.9; k = Math.max(0.3, Math.min(k, (bot - top)/Math.max(y1 - y0, 1)));
+  const rt = T.gn.selectAll("g.node").filter(d => d.depth === 0).select("text").node();
+  const tw = (rt && rt.getComputedTextLength ? rt.getComputedTextLength() : 120) + 26;
+  const lw = Math.max(0, ...T.gn.selectAll("g.node").filter(d => d.depth === 1).nodes().map(n => { const t = n.querySelector("text"); return t && t.getComputedTextLength ? t.getComputedTextLength() : 0; }));
+  k = Math.max(Math.min(k, 0.55), Math.min(k, (r.width - 24)/(250 + tw + lw + 20)));
+  T.svg.transition().duration(REDUCED ? 0 : dur).call(T.zoom.transform, d3.zoomIdentity.translate(r.width - 12 - tw*k, (top + bot)/2 - (y0 + y1)/2*k).scale(k));
 }
 const NX = d => -d.y, NY = d => d.x;
 const colOf = d => d.depth===1 ? famOf(parts.get(d.uid).n).hue : d.depth===0 ? "#FFB547" : TYPE_COLOR[tyOf(parts.get(d.uid))[1]];
@@ -852,9 +867,9 @@ function update(source){
   all.select("circle.c").attr("fill",d=> d._children && !d.children ? colOf(d) : "#0B1138").attr("stroke",colOf)
     .attr("r",d=> d.depth===0 ? 10 : (d._children ? 6.5 : 4.5))
     .style("filter",d=> d._children && !d.children ? `drop-shadow(0 0 5px ${colOf(d)})` : null);
-  all.select("text").attr("x",d=>d.children?12:-12).attr("text-anchor",d=>d.children?"start":"end");
+  all.select("text").attr("x",d=>d.children?12:-12).attr("text-anchor",d=>d.children?"end":"start");
   all.select("tspan.lab").text(d=>parts.get(d.uid).n);
-  all.select("tspan.n").text(d=> d._children && !d.children ? `  +${d._children.length}` : "");
+  all.select("tspan.n").text(d=> d._children && !d.children ? `  \u2066+${d._children.length}\u2069` : "");
   node.exit().transition().duration(dur).attr("transform",`translate(${NX(source)},${NY(source)})`).style("opacity",0).remove();
   const diag = (s,t) => `M${NX(s)},${NY(s)}C${(NX(s)+NX(t))/2},${NY(s)} ${(NX(s)+NX(t))/2},${NY(t)} ${NX(t)},${NY(t)}`;
   const link = T.gl.selectAll("path.tlink").data(links, d=>d.target.uid);
@@ -894,7 +909,7 @@ function focusPart(id){
   setTimeout(() => { centerOn(d,700,Math.max(d3.zoomTransform($("#treeSvg")).k,0.85)); T.gn.selectAll("g.node").classed("focus",n=>n.uid===id); }, REDUCED?0:500);
 }
 $("#tExpand").addEventListener("click", () => { if(!T.built) return; T.all.forEach(d=>{ if(d._children) d.children=d._children; }); update(T.root); centerOn(T.root,600,0.35); });
-$("#tCollapse").addEventListener("click", () => { if(!T.built) return; T.all.forEach(d=>{ if(d.depth>=1) d.children=null; }); T.root.children=T.root._children; T.lit=null; $("#selbar").hidden=true; update(T.root); centerOn(T.root,600,innerWidth<860?0.72:0.9); });
+$("#tCollapse").addEventListener("click", () => { if(!T.built) return; T.all.forEach(d=>{ if(d.depth>=1) d.children=null; }); T.root.children=T.root._children; T.lit=null; $("#selbar").hidden=true; update(T.root); setTimeout(() => treeHome(600), REDUCED ? 0 : 500); });
 $("#tCenter").addEventListener("click", () => T.built && centerOn(T.sel||T.root,600));
 $("#selOpen").addEventListener("click", () => T.sel && openPart(T.sel.uid));
 $("#tq").addEventListener("input", () => {
@@ -936,7 +951,7 @@ function openPart(id){
   <div class="card-bd">
     <ol class="trail">${path.map((x,i)=> i===path.length-1?`<li>${esc(x.n)}</li>`:`<li><button data-open="${x.id}">${esc(x.n)}</button></li>`).join("")}</ol>
     ${!USER.media ? `<div class="nophoto">الصور والفيديو مش متاحين لحسابك</div>`
-      : refs.length ? `<div class="photos">${refs.map(([ref,d])=>`<button data-ref="${ref}" aria-label="${esc(d||o.n)}"><span class="ph-load"></span></button>`).join("")}</div>`
+      : refs.length ? `<div class="photos">${refs.map(([ref,d])=>`<button data-ref="${esc(ref)}" aria-label="${esc(d||o.n)}"><span class="ph-load"></span></button>`).join("")}</div>`
       : `<div class="nophoto">لسه مفيش صور للجزء ده</div>`}
     <dl class="fields">
       ${field("الوصف",o.desc)}${field("المواصفات الفنية",o.spec)}${field("ملاحظات الفك والتركيب",o.asm)}
@@ -1008,7 +1023,7 @@ function openEditor(id){
     ${f("notes","ملاحظات عامة",o.notes,true)}
 
     ${USER.media && (o.photoRefs||[]).length ? `<div class="ef"><span>الصور الحالية</span>
-      <div class="ed-thumbs" id="edOld">${o.photoRefs.map(([ref]) => `<div class="ed-th" data-oref="${ref}"><span class="ph-load"></span><button class="ed-x" data-delref="${ref}" aria-label="شيل الصورة">✕</button><span class="ed-undo">هتتشال<br>دوس للتراجع</span></div>`).join("")}</div>
+      <div class="ed-thumbs" id="edOld">${o.photoRefs.map(([ref]) => `<div class="ed-th" data-oref="${esc(ref)}"><span class="ph-load"></span><button class="ed-x" data-delref="${esc(ref)}" aria-label="شيل الصورة">✕</button><span class="ed-undo">هتتشال<br>دوس للتراجع</span></div>`).join("")}</div>
     </div>` : ""}
     <div class="ef"><span>صور جديدة</span>
       <div class="ed-thumbs" id="edThumbs"></div>
@@ -1061,7 +1076,7 @@ function addPhotoFile(fl){
   if(!/^image\//.test(fl.type)) return;
   const item = {file:fl, url:URL.createObjectURL(fl)};
   ED.photos.push(item);
-  const el = document.createElement("div");
+  const el = item.el = document.createElement("div");
   el.className = "ed-th";
   el.innerHTML = `<img src="${item.url}" alt=""><button class="ed-x" aria-label="شيل الصورة">✕</button>`;
   el.querySelector("button").addEventListener("click", () => { ED.photos = ED.photos.filter(x => x !== item); el.remove(); });
@@ -1093,7 +1108,7 @@ async function saveEditor(){
   if(ED.busy) return;
   const o = parts.get(ED.id); if(!o) return;
   $("#edErr").textContent = "";
-  const cur = {desc:o.desc||"", spec:o.spec||"", asm:o.asm||"", notes:o.notes||"", box:o.box ? (o.box.startsWith("BOX-") ? String(parseInt(o.box.slice(4),10)) : o.box) : ""};
+  const cur = edCur(o);
   const fields = {};
   document.querySelectorAll("#card [data-f]").forEach(el => { const v = el.value.trim(); if(v !== (cur[el.dataset.f]||"").trim()) fields[el.dataset.f] = v; });
   const link = $("#edVLink").value.trim();
@@ -1103,14 +1118,21 @@ async function saveEditor(){
   ED.busy = true; $("#edSave").disabled = true;
   let done = 0;
   try{
-    if(Object.keys(fields).length){ prog(0, "جاري حفظ البيانات…"); await post({action:"save", id:ED.id, fields}); done++; }
-    for(const ref of ED.del){ prog(done/steps, "جاري شيل الصور…"); await post({action:"delPhoto", id:ED.id, ref}); imgCache.delete(ref); done++; }
-    const desc = $("#edPhDesc").value.trim();
-    for(let i=0;i<ED.photos.length;i++){
-      prog(done/steps, `جاري رفع صورة ${i+1} من ${ED.photos.length}…`);
-      const b64 = await shrinkImage(ED.photos[i].file);
+    if(Object.keys(fields).length){
+      prog(0, "جاري حفظ البيانات…"); await post({action:"save", id:ED.id, fields}); done++;
+      Object.entries(fields).forEach(([k, v]) => { if(k === "video"){ o.hasVideo = true; $("#edVLink").value = ""; } else o[k] = k === "box" ? normBox(v) : v; });
+    }
+    for(const ref of [...ED.del]){
+      prog(done/steps, "جاري شيل الصور…"); await post({action:"delPhoto", id:ED.id, ref}); imgCache.delete(ref); done++;
+      ED.del.delete(ref); const el = [...document.querySelectorAll("#edOld .ed-th")].find(x => x.dataset.oref === String(ref)); if(el) el.remove();
+    }
+    const desc = $("#edPhDesc").value.trim(), nPh = ED.photos.length;
+    for(let i = 1; ED.photos.length; i++){
+      const it = ED.photos[0];
+      prog(done/steps, `جاري رفع صورة ${i} من ${nPh}…`);
+      const b64 = await shrinkImage(it.file);
       await post({action:"addPhoto", id:ED.id, b64, mime:"image/jpeg", desc});
-      done++;
+      ED.photos.shift(); if(it.el) it.el.remove(); done++;
     }
     if(ED.video){
       const v = ED.video;
@@ -1123,7 +1145,7 @@ async function saveEditor(){
         if(r.done) break;
         start = r.next;
       }
-      done++;
+      done++; ED.video = null; $("#edVName").innerHTML = ""; o.hasVideo = true;
     }
     prog(1, "تم الحفظ، جاري تحديث البيانات…");
     await refreshData();
@@ -1138,16 +1160,41 @@ async function saveEditor(){
 async function refreshData(){
   const d = await api({action:"data", token:SESSION.token});
   if(!d.ok) throw new Error(d.error);
+  // أي تحريك في Layout لسه ما اتحفظش (أو بيتحفظ دلوقتي) يفضل زي ما هو بعد التحديث
+  const keep = new Map(), gone = new Set([...LYQ.removed, ...(LYQ.flyRm || [])]);
+  [...LYQ.items, ...(LYQ.fly || [])].forEach(id => { if(LAYOUT.has(id)) keep.set(id, LAYOUT.get(id)); });
   store("iraqline_cache", d); ingest(d);
+  keep.forEach((o, id) => { if(!gone.has(id) && (parts.has(id) || isSlot(id))) LAYOUT.set(id, o); });
+  gone.forEach(id => LAYOUT.delete(id));
   const sel = currentBox && currentBox.id;
   SHIP.built = false; IT.built = false;
   if(!$("#pg-items").hidden) buildItems();
   if(!$("#pg-ship").hidden){ buildShip(); if(sel && boxById.has(sel)) openBox(sel); else closeBox(); }
 }
 
-function closePart(){ if(ED.busy) return; $("#modal").hidden = true; }
+function edCur(o){ return {desc:o.desc||"", spec:o.spec||"", asm:o.asm||"", notes:o.notes||"", box:o.box ? (o.box.startsWith("BOX-") ? String(parseInt(o.box.slice(4),10)) : o.box) : ""}; }
+// فيه كلام أو صور في الفورم لسه ما اتحفظوش؟
+function formDirty(){
+  if($("#edSave")){
+    const o = parts.get(ED.id); if(!o) return false;
+    if(ED.photos.length || ED.video || ED.del.size || $("#edVLink").value.trim()) return true;
+    const cur = edCur(o);
+    return [...document.querySelectorAll("#card [data-f]")].some(el => el.value.trim() !== (cur[el.dataset.f]||"").trim());
+  }
+  if($("#reSave") && RE){
+    const r = RELS.get(RE.id); if(!r) return false; syncParams();
+    const pp = a => JSON.stringify(a.filter(p => p.name).map(p => [p.name, p.value||"", p.desc||""]));
+    return $("#reDir").value !== r.dir || $("#reNotes").value.trim() !== (r.notes||"").trim() || pp(RE.params) !== pp(r.params);
+  }
+  return false;
+}
+function closePart(ask){
+  if(ED.busy) return;
+  if(ask && !$("#modal").hidden && formDirty() && !confirm("فيه تعديلات لسه ما اتحفظتش. تقفل من غير حفظ؟")) return;
+  $("#modal").hidden = true;
+}
 $("#modal").addEventListener("click", e => {
-  if(e.target.id==="modal" || e.target.closest("[data-close]")) return closePart();
+  if(e.target.id==="modal" || e.target.closest("[data-close]")) return closePart(true);
   const ed = e.target.closest("[data-edit]"); if(ed){ openEditor(ed.dataset.edit); return; }
   const bk = e.target.closest("[data-back]"); if(bk){ if(!ED.busy) openPart(bk.dataset.back); return; }
   const gb = e.target.closest("[data-gobox]"); if(gb){ const pid=$("#card .card-code").textContent; closePart(); setTab("ship"); setTimeout(()=>openBox(gb.dataset.gobox,pid),60); return; }
@@ -1161,7 +1208,7 @@ document.addEventListener("keydown", e => {
   if(!$("#vbox").hidden) closeVideo();
   else if(!$("#lightbox").hidden) $("#lightbox").hidden=true;
   else if(!$("#scanner").hidden) closeScanner();
-  else if(!$("#modal").hidden) closePart();
+  else if(!$("#modal").hidden) closePart(true);
   else closeBox();
 });
 
@@ -1351,7 +1398,7 @@ function renderLayout(){
     g.select("rect.lyr").attr("x", -o.l/2).attr("y", -o.w/2).attr("width", o.l).attr("height", o.w).attr("fill", c + "2e").attr("stroke", c);
     g.select(".lbl").attr("transform", flip ? "rotate(180)" : null);
     // نقطة صغيرة عند طرف البداية (ارتفاع البداية بيتقاس عندها)
-    g.select("circle.stt").attr("cx", -o.l/2 + Math.min(o.w, o.l)*0.18).attr("cy", 0).attr("r", Math.min(o.w, o.l)*0.12).style("display", o.z || o.z2 ? null : "none");
+    g.select("circle.stt").attr("cx", -o.l/2 + Math.min(o.w, o.l)*0.11).attr("cy", 0).attr("r", Math.min(o.w, o.l)*0.065).style("display", o.z || o.z2 ? null : "none");
     g.select("text.bn").attr("x", 0).attr("y", -fs*0.1).attr("font-size", fs).text(p.n);
     g.select("text.bd").attr("x", 0).attr("y", fs*1.05).attr("font-size", fs*0.72).text(`${fmtLen(o.l)} × ${fmtLen(o.w)}${o.r ? " · " + o.r + "°" : ""}`);
     placeHandle(this, id);
@@ -1502,10 +1549,10 @@ async function lyFlush(){
   if(!LYQ.items.size && !LYQ.removed.size){ lyStatus("ok"); return; }
   const items = [...LYQ.items].filter(id => LAYOUT.has(id)).map(id => Object.assign({id}, LAYOUT.get(id)));
   const removed = [...LYQ.removed];
-  LYQ.items.clear(); LYQ.removed.clear(); LYQ.busy = true; lyStatus("saving");
+  LYQ.items.clear(); LYQ.removed.clear(); LYQ.busy = true; LYQ.fly = items.map(i => i.id); LYQ.flyRm = removed; lyStatus("saving");
   try{ await post({action:"layoutSave", items, removed}); lyStatus(LYQ.items.size || LYQ.removed.size ? "pending" : "ok"); }
   catch(err){ items.forEach(i => { if(!LYQ.removed.has(i.id)) LYQ.items.add(i.id); }); removed.forEach(r => LYQ.removed.add(r)); lyStatus("err", err.message); }
-  LYQ.busy = false;
+  LYQ.busy = false; LYQ.fly = LYQ.flyRm = null;
 }
 function lyStatus(s, msg){
   const el = $("#lySave"); el.dataset.s = s;
@@ -1923,8 +1970,10 @@ boot();
 /* ================= 3D: بيترسم من بيانات صفحة Layout ================= */
 const T3 = { THREE:null, ready:false, loading:false, on:false, mode:"walk", ver:"", hits:[], cols:[], belts:[] };
 const T3_SLOT_STYLE = {1:"roller",2:"roller",3:"transfer",4:"roller",5:"roller",6:"roller",7:"roller2",8:"roller2",9:"slat",10:"belt",11:"belt",12:"belt",13:"belt",14:"belt",15:"slat",16:"slat"};
+const T3_PART_STYLE = { edb50a6f:"transfer" };   // سير التغليف 5: القطعة اللي فيها الصليب الدوار
 function t3StyleOf(id){
   if(isSlot(id)) return T3_SLOT_STYLE[+id.slice(2)] || "belt";
+  if(T3_PART_STYLE[id]) return T3_PART_STYLE[id];
   const names = pathOf(id).map(x => x.n).join(" ");
   if(/خط الحل/.test(names)) return "tub3";
   if(/الخط الرئيسي|اختبار|جنزير شرائح/.test(names)) return "slat";
@@ -1936,7 +1985,7 @@ function t3Sig(){ return [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o
 
 async function t3Show(on){
   T3.on = on;
-  if(!on) return;
+  if(!on){ if(T3.keys) for(const k in T3.keys) T3.keys[k] = false; return; }
   document.getElementById("pg-3d").classList.toggle("t3-touch", matchMedia("(pointer: coarse)").matches);
   if(!LAYOUT.size){ t3Msg("صفحة Layout فاضية، حط فيها أجزاء الأول"); return; }
   if(!T3.THREE){
@@ -1965,7 +2014,7 @@ function t3Init(){
     gr.addColorStop(0, "#cfe0ef"); gr.addColorStop(0.55, "#eef3f7"); gr.addColorStop(1, "#f4f5f2"); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
     const bg = new THREE.CanvasTexture(c); bg.colorSpace = THREE.SRGBColorSpace; sc.background = bg; }
   sc.fog = new THREE.Fog(0xeef2f4, 60, 220);
-  T3.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 600);
+  T3.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
   // انعكاسات خفيفة للمعادن من بيئة بسيطة
   try{ const env = new THREE.Scene(), pm = new THREE.PMREMGenerator(r);
     const sky = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({ side:THREE.BackSide, vertexColors:true }));
@@ -1987,13 +2036,14 @@ function t3Init(){
   T3.chainTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#b9bfc4"; g.fillRect(0, 0, w, h); for(let x = 0; x < w; x += 32){ g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x + 3, 4, 22, h - 8); g.strokeStyle = "rgba(40,44,48,.75)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h*0.42); g.lineTo(x - 5, h*0.42); g.lineTo(x - 5, h*0.58); g.lineTo(x, h*0.58); g.lineTo(x, h); g.stroke(); } });
   T3.checkTex = tex(128, 128, (g, w, h) => { g.fillStyle = "#8d9296"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(220,225,228,.55)"; g.lineWidth = 3; for(let i = -h; i < w; i += 22){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } });
   T3.hazTex = tex(128, 32, (g, w, h) => { g.fillStyle = "#f0c419"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1a1a"; for(let x = -32; x < w + 32; x += 32){ g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 32, 0); g.lineTo(x + 16, 0); g.fill(); } });
+  T3.slatTex = tex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#b7bec4"); gr.addColorStop(0.5, "#d3d8dc"); gr.addColorStop(1, "#b2b9bf"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#3b4046"; g.fillRect(0, 0, 6, h); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(7, 0, 2, h); g.fillStyle = "#5d646b"; [10, h - 10].forEach(y => [70, 186].forEach(x => { g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fill(); })); });
   T3.beltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#2e5a4c"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
   const S = (o) => new THREE.MeshStandardMaterial(o);
   T3.M = { frame:S({color:0x8fa6b8, roughness:.55, metalness:.3}), leg:S({color:0x7d95a8, roughness:.6, metalness:.3}), steel:S({color:0xc9ced2, roughness:.22, metalness:.9}),
     checker:S({map:null, color:0x9a9fa3, roughness:.5, metalness:.6}), hazard:S({map:null, roughness:.5}), yelBox:S({color:0xe8c81e, roughness:.55, metalness:.2}),
     roller:S({color:0xd6dbdf, roughness:.28, metalness:.6}), guide:S({color:0xf0c21b, roughness:.45, metalness:.2}), tray:S({color:0xa9b1b8, roughness:.5, metalness:.5}),
     endYel:S({color:0xd8b52a, roughness:.7, metalness:.2}), tubSide:S({color:0x6a6a5c, roughness:.65, metalness:.3}), snW:S({color:0xe4e6e1, roughness:.6, metalness:.1}), snB:S({color:0x15171a, roughness:.35, metalness:.2}), snR:S({color:0xc0141a, roughness:.2, emissive:0x8a0a0e, emissiveIntensity:.6}), beltSolid:S({color:0x22342e, roughness:.85}), slat:S({color:0xb4bbc1, roughness:.45, metalness:.3}),
-    chain:S({color:0x2b2f33, roughness:.5, metalness:.6}), motor:S({color:0x5d6c7b, roughness:.45, metalness:.4}),
+    chain:S({color:0x2b2f33, roughness:.5, metalness:.6}), motor:S({color:0x2560ad, roughness:.45, metalness:.35}),
     gear:S({color:0x8a939b, roughness:.45, metalness:.6}), boxm:S({color:0xdfe4e8, roughness:.6, metalness:.1}),
     slotm:S({color:0xf6b94c, roughness:.6, transparent:true, opacity:.25}), hit:new THREE.MeshBasicMaterial({visible:false}),
     floor:S({map:T3.floorTex, roughness:.8, metalness:.05}), outer:S({map:T3.outTex, roughness:.95}),
@@ -2016,6 +2066,7 @@ function t3Build(){
   const THREE = T3.THREE, sc = T3.scene;
   if(T3.world){ sc.remove(T3.world); T3.world.traverse(o => { if(o.isMesh || o.isSprite){ if(o.geometry && !Object.values(T3.geo).includes(o.geometry)) o.geometry.dispose(); if(o.material && o.material.map && o.isSprite) o.material.map.dispose(); } }); }
   const W = T3.world = new THREE.Group(); sc.add(W);
+  if(T3.sel) t3Card(null);
   T3.hits = []; T3.cols = []; T3.belts = []; T3.labels = []; T3.sensHits = [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   LAYOUT.forEach((o, id) => {
@@ -2032,7 +2083,7 @@ function t3Build(){
   fl.rotation.x = -Math.PI/2; fl.position.set(fcx, 0.002, fcz); fl.receiveShadow = true; W.add(fl);
   T3.floorTex.repeat.set(fw/2.4, fd/2.4);
   const ow = fw + 120, od = fd + 120, out = new THREE.Mesh(new THREE.PlaneGeometry(ow, od), T3.M.outer);
-  out.rotation.x = -Math.PI/2; out.position.set(fcx, -0.002, fcz); out.receiveShadow = true; W.add(out); T3.outTex.repeat.set(ow/3, od/3);
+  out.rotation.x = -Math.PI/2; out.position.set(fcx, -0.04, fcz); out.receiveShadow = true; W.add(out); T3.outTex.repeat.set(ow/3, od/3);
 
   T3.ver = t3Sig();
   try{ t3RelGlow(W); }catch(e){ console.error(e); }
@@ -2083,20 +2134,23 @@ function t3Item(id, o){
       fl.push(box(0, -0.06, 0, Lf, 0.09, 0.05));
     } else if(style === "slat"){
       const IW = Wd - 0.1;
-      for(let lx = 0.1; lx < Lf; lx += 0.2) slats.push(box(lx - Lf/2, -0.008, 0, 0.17, 0.016, IW));
+      // ألواح صاج لازقة في بعض (لوح كل 20 سم وبينهم فتلة صغيرة)، بتتحرك مع المنتج
+      const stx = T3.slatTex.clone(); stx.needsUpdate = true; stx.repeat.set(Lf/0.2, 1); T3.belts.push({ t:stx, id, rep:0.2 });
+      const sm = new THREE.Mesh(new THREE.BoxGeometry(Lf, 0.016, IW), [M.slat, M.slat, new THREE.MeshStandardMaterial({ map:stx, roughness:.4, metalness:.55 }), M.slat, M.slat, M.slat]);
+      sm.position.y = -0.008; sm.receiveShadow = true; top.add(sm);
       [-IW/2 + 0.04, IW/2 - 0.04].forEach(z => chains.push(box(0, -0.03, z, Lf, 0.03, 0.04)));
     } else if(tub3){
       // خط الحلة: 3 جنازير بلاستيك وبينهم شرايط صاج، وغطا أصفر في الطرفين
       const Wi = Wd - 0.04, sw = Wi*0.26, Lc = Lf - 0.26;
       grey.push(box(0, -0.006, 0, Lf - 0.2, 0.01, Wi));
-      const ct = T3.chainTex.clone(); ct.needsUpdate = true; ct.repeat.set(Lc/0.4, 1); T3.belts.push(ct);
+      const ct = T3.chainTex.clone(); ct.needsUpdate = true; ct.repeat.set(Lc/0.4, 1); T3.belts.push({ t:ct, id, rep:0.4 });
       const cm = new THREE.MeshStandardMaterial({ map:ct, roughness:.3, metalness:.85 });
       [-Wi/3, 0, Wi/3].forEach(z => { const c = new THREE.Mesh(new THREE.BoxGeometry(Lc, 0.012, sw), cm); c.position.set(0, 0.002, z); c.receiveShadow = true; top.add(c); });
       [-1, 1].forEach(sg => ends.push(box(sg*(Lf/2 - 0.065), -0.09, 0, 0.13, 0.2, Wd + 0.01)));
     } else {
       // سير: طنبورة في الأول والآخر والسير لافف عليها
       const IW = Wd - 0.06, Lb = Lf - 0.12, r = 0.05;
-      const bt = T3.beltTex.clone(); bt.needsUpdate = true; bt.repeat.set(Lb/0.5, 1); T3.belts.push(bt);
+      const bt = T3.beltTex.clone(); bt.needsUpdate = true; bt.repeat.set(Lb/0.5, 1); T3.belts.push({ t:bt, id, rep:0.5 });
       const bm = new THREE.MeshStandardMaterial({ map:bt, roughness:.85 });
       const bTop = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.006, IW), bm); bTop.position.y = -0.003; bTop.receiveShadow = true; top.add(bTop);
       const bBot = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.006, IW), M.beltSolid); bBot.position.y = -2*r - 0.003; top.add(bBot);
@@ -2162,9 +2216,9 @@ function t3Item(id, o){
     { const m = 0.22, w = 0.07, X = L/2 + m, Z = Wd/2 + m; marks.push(box(0, 0.002, Z, 2*X + w, 0.002, w)); marks.push(box(0, 0.002, -Z, 2*X + w, 0.002, w)); marks.push(box(X, 0.002, 0, w, 0.002, 2*Z)); marks.push(box(-X, 0.002, 0, w, 0.002, 2*Z)); }
     // موتور وجيربوكس تحت الشاسيه
     const mlx = L - (L - Lf)/2 - Math.min(0.6, Lf*0.3), my = Math.max(hAt(mlx) - chH - 0.12, 0.12);
-    const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), M.gear); gb.position.set(mlx - L/2, my, -0.05); gb.castShadow = true;
+    const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), M.motor); gb.position.set(mlx - L/2, my, -0.05); gb.castShadow = true;
     const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 20), M.motor); mot.rotation.z = Math.PI/2; mot.position.set(mlx - L/2 - 0.21, my, -0.05); mot.castShadow = true;
-    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.gear); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - 0.36, my, -0.05);
+    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.motor); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - 0.36, my, -0.05);
     base.add(gb, mot, fan);
     [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [joints, G.ball, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
       .forEach(([l, g, m, par]) => { const im = mats(l, g, m); if(im){ if(m === M.aisle) im.castShadow = false; par.add(im); } });
@@ -2227,7 +2281,7 @@ function t3Label(txt, round){
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(txt, w/2, 38);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false })); sp.renderOrder = 10;
   sp.scale.set(round ? 0.34 : c.width/c.height*0.24, round ? 0.34 : 0.24, 1); return sp;
 }
 
@@ -2240,6 +2294,7 @@ function t3Controls(){
   const cv = document.getElementById("c3d"), keys = T3.keys = {};
   addEventListener("keydown", e => { if(!T3.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; keys[e.code] = true; });
   addEventListener("keyup", e => { keys[e.code] = false; });
+  addEventListener("blur", () => { for(const k in keys) keys[k] = false; });
   const joy = T3.joy = { x:0, y:0, id:null }, je = document.getElementById("t3Joy"), kn = je.firstElementChild;
   const mv = e => { const r = je.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2); const m = Math.hypot(dx, dy), mx = 40; if(m > mx){ dx *= mx/m; dy *= mx/m; } joy.x = dx/mx; joy.y = dy/mx; kn.style.transform = `translate(${dx}px,${dy}px)`; };
   je.addEventListener("pointerdown", e => { joy.id = e.pointerId; je.setPointerCapture(e.pointerId); mv(e); });
@@ -2348,7 +2403,10 @@ function t3At(P, s){
   let g = P.segs[P.segs.length - 1];
   for(const x of P.segs) if(s <= x.d0 + x.len){ g = x; break; }
   const f = Math.max(0, Math.min(1, (s - g.d0)/g.len));
-  return { x:g.a.x + (g.b.x - g.a.x)*f, z:g.a.z + (g.b.z - g.a.z)*f, y:g.a.y + (g.b.y - g.a.y)*f, yaw:Math.atan2(-(g.b.z - g.a.z), g.b.x - g.a.x), id:g.id };
+  const x = g.a.x + (g.b.x - g.a.x)*f, z = g.a.z + (g.b.z - g.a.z)*f;
+  let y = g.a.y + (g.b.y - g.a.y)*f;
+  if(g.link && T3F.under){ let best = null; T3F.under.forEach(S => { const t = (x - S.cx)*S.ux + (z - S.cz)*S.uz, n = -(x - S.cx)*S.uz + (z - S.cz)*S.ux; if(Math.abs(t) <= S.L/2 && Math.abs(n) <= S.o.w/200){ const h = S.h0 + (S.h1 - S.h0)*(t + S.L/2)/S.L; if(best == null || h > best) best = h; } }); if(best != null) y = best; }
+  return { x, z, y, yaw:Math.atan2(-(g.b.z - g.a.z), g.b.x - g.a.x), id:g.id };
 }
 function t3Models(){
   if(T3F.models) return T3F.models;
@@ -2392,6 +2450,9 @@ function t3FlowBuild(){
   if(T3F.group){ T3.scene.remove(T3F.group); }
   T3F.items = []; T3F.group = new THREE.Group(); T3.scene.add(T3F.group);
   const paths = t3Paths().filter(p => p.segs.length);
+  // اتجاه المنتج على كل سير (+1 مع محوره، -1 عكسه)
+  T3F.dir = new Map(); paths.forEach(p => p.segs.forEach(g => { if(g.link) return; const S = t3Seg(g.id), m = (g.b.x - g.a.x)*S.ux + (g.b.z - g.a.z)*S.uz; if(Math.abs(m) > 1e-4 && !T3F.dir.has(g.id)) T3F.dir.set(g.id, Math.sign(m)); }));
+  T3F.under = [...LAYOUT.keys()].filter(id => { const o = LAYOUT.get(id); return (o.z || 0) > 0 || (o.z2 || 0) > 0; }).map(t3Seg);
   if(!paths.length) return;
   const mk = t3Models();
   // مكان التجميع: أول سير مشترك بين مسار الحلة ومسار الكابينة
@@ -2551,7 +2612,8 @@ function t3Frame(now){
   const fx = T3.mode === "walk" ? P.x : T3.T.cx, fz = T3.mode === "walk" ? P.z : T3.T.cz;
   T3.sun.position.set(fx + 10, 22, fz + 8); T3.sun.target.position.set(fx, 0, fz);
   { const sh = T3.mode === "walk" ? 22 : Math.min(70, Math.max(22, T3.T.dist*0.9)), c = T3.sun.shadow.camera; if(c.right !== sh){ c.left = c.bottom = -sh; c.right = c.top = sh; c.far = 120; c.updateProjectionMatrix(); } }
-  T3.belts.forEach(t => t.offset.x -= dt*0.5);
+  // السير بيمشي في اتجاه المنتج وبنفس سرعته
+  T3.belts.forEach(b => { const sg = T3F.dir ? T3F.dir.get(b.id) : null; b.t.offset.x -= (sg == null ? 1 : sg) * T3F.speed * dt / b.rep; });
   t3FlowStep(dt);
   if(T3.glows){ const tt = now/1000; T3.glows.forEach(o => { const s = 0.55 + 0.2*Math.sin(tt*3 + o.ph); o.halo.scale.set(s*0.5, s*0.5, 1); }); }
   if(!T3.mapT || now - T3.mapT > 80){ T3.mapT = now; t3MapDraw(); }
