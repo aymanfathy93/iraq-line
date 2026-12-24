@@ -2360,11 +2360,13 @@ function t3LookItem(base, look, L, Wd, hh, id){
     const o = LAYOUT.get(id) || {}, cx = o.x + o.l/2, cz = o.y + o.w/2; let z0 = -Wd/2 + 0.45, z1 = Wd/2 - 0.05, bt = 0.62;
     LAYOUT.forEach((q, k) => { if(k === id || !((q.z || 0) > 0 || (q.z2 || 0) > 0)) return; if(q.x > cx || q.x + q.l < cx || q.y + q.w < o.y || q.y > o.y + o.w) return;
       z0 = (q.y - cz)/100; z1 = (q.y + q.w - cz)/100; bt = Math.max(q.z || 0, q.z2 || 0)/100; });
-    const lo = Math.max(-Wd/2, z0 - 0.06), hi = Math.min(Wd/2, z1 + 0.06), side = (lo + Wd/2) >= (Wd/2 - hi) ? -1 : 1;
-    const sA = side < 0 ? -Wd/2 : hi, sB = side < 0 ? lo : Wd/2, sw = sB - sA, sc = (sA + sB)/2, ph = bt + 0.8, pt = 0.1;
-    [lo + pt/2, hi - pt/2].forEach(z => add(Math.min(L, 0.3), ph, pt, cr, 0, ph/2, z)); add(Math.min(L, 0.3), pt, hi - lo, cr, 0, ph - pt/2, (lo + hi)/2);
+    // البوابة: إطار مربع مقفول حوالين السير وفي نصه، رجليها بره غطيان السير ودلايله، والكمرة من تحت أعلى من الكرتونة على قاعدتها بـ 20 سم
+    const pt = 0.1, bh = 0.18, lo = z0 - 0.1 - pt, hi = z1 + 0.1 + pt, side = (lo + Wd/2) >= (Wd/2 - hi) ? -1 : 1;
+    const PK = T3HOIST.pack, ph = bt + PK.baseH + 0.98 + 0.2 + bh, pd = Math.min(L, 0.3);
+    const sA = side < 0 ? Math.min(-Wd/2, lo - 0.25) : hi, sB = side < 0 ? lo : Math.max(Wd/2, hi + 0.25), sw = sB - sA, sc = (sA + sB)/2;
+    [lo + pt/2, hi - pt/2].forEach(z => add(pd, ph, pt, cr, 0, ph/2, z)); add(pd, bh, hi - lo, cr, 0, ph - bh/2, (lo + hi)/2); add(pd, 0.05, hi - lo, cr, 0, 0.025, (lo + hi)/2);
     if(sw > 0.12){
-      const cd = L - 0.13, cxx = L/2 - cd/2, chh = Math.min(hh, 2.0);
+      const cd = L - 0.13, cxx = L/2 - cd/2, chh = Math.max(Math.min(hh, 2.0), ph);
       add(cd, chh, sw, cr, cxx, chh/2, sc);
       [0.35, 0.7].forEach(f => { const vz = sc + side*(sw/2 + 0.003); add(cd*0.6, 0.16, 0.006, vg, cxx, chh*f, vz); for(let i = 0; i < 6; i++) add(cd*0.58, 0.006, 0.01, LM.blk, cxx, chh*f - 0.065 + i*0.026, vz + side*0.004); });
       const dx = L/2 + 0.003, dh = chh*0.5, dy = chh*0.62; add(0.006, dh, sw*0.8, sg, dx, dy, sc); for(let i = 0; i < 4; i++) add(0.012, dh*0.92, 0.012, ag, dx + 0.004, dy, sc - sw*0.3 + i*sw*0.2);
