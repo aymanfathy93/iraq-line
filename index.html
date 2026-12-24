@@ -2683,7 +2683,11 @@ function t3Pick(e){
 function t3Card(id, obj){
   const card = document.getElementById("t3Card");
   if(!id){ card.hidden = true; T3.sel.visible = false; return; }
-  T3.sel.box.copy(new T3.THREE.Box3().setFromObject(obj)); T3.sel.visible = true;
+  // البوكس الأزرق على القطعة نفسها بس، من غير صندوق الضغط اللي حواليها (كان بيبان أعرض وأوطى منها فالقطعة تبان طايرة)
+  { const bx = new T3.THREE.Box3(), tb = new T3.THREE.Box3(); obj.updateMatrixWorld(true);
+    obj.traverse(m => { if((m.isMesh || m.isInstancedMesh) && m.material && m.material.visible !== false && m.visible && !m.userData.id){ tb.setFromObject(m); if(!tb.isEmpty()) bx.union(tb); } });
+    T3.sel.box.copy(bx.isEmpty() ? new T3.THREE.Box3().setFromObject(obj) : bx); }
+  T3.sel.visible = true;
   const o = LAYOUT.get(id), p = lyPart(id), m = v => fmtLen(v);
   const H = o.z ? (o.z2 != null && o.z2 !== o.z ? `${m(o.z)} ← ${m(o.z2)}` : m(o.z)) : (o.h ? m(o.h) : "—");
   card.innerHTML = `<div class="lp-hd"><div class="t"><b>${esc(p ? p.n : id)}</b><span class="code">${id}</span></div><button class="icon-btn" id="t3x" aria-label="إغلاق">${X_ICON}</button></div>
