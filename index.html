@@ -2017,9 +2017,11 @@ function t3Item(id, o){
       // دلايل مواسير ستانلس تخينة على الجنبين، متنية لبره عند الأطراف، على كوابيل بمسامير (زي صور الخط)
       [-1, 1].forEach(sg => {
         const zg = sg*(sideZ - 0.02), yg = 0.07, bend = Math.min(0.25, Lf*0.12), ang = 0.35, bl = bend/Math.cos(ang);
-        pipes.push(cyl(0, yg, zg, 0.013, Lf - 2*bend + 0.004, rotZ));
+        // الطرف اللي لازق في سير تاني الدليل يكمل مستقيم، والتنية بس عند أول وآخر الخط
+        const tA = t3EndTouch(id, -1), tB = t3EndTouch(id, 1), x0 = tA ? -Lf/2 : -(Lf/2 - bend), x1 = tB ? Lf/2 : Lf/2 - bend;
+        pipes.push(cyl((x0 + x1)/2, yg, zg, 0.013, x1 - x0 + 0.004, rotZ));
         const dz = Math.tan(ang)*bend, Y = new THREE.Vector3(0, 1, 0);
-        [-1, 1].forEach(ex => {
+        [-1, 1].filter(ex => ex < 0 ? !tA : !tB).forEach(ex => {
           const dir = new THREE.Vector3(ex*bend, 0, sg*dz).normalize(), qb = new THREE.Quaternion().setFromUnitVectors(Y, dir);
           pipes.push(cyl(ex*(Lf/2 - bend/2), yg, zg + sg*dz/2, 0.013, bl + 0.004, qb));
           joints.push(new THREE.Matrix4().compose(v.set(ex*(Lf/2 - bend), yg, zg), q, sv.set(0.0135, 0.0135, 0.0135))); // وصلة الكوع
@@ -2077,6 +2079,18 @@ function t3Item(id, o){
   return holder;
 }
 /* الأسامي: حجم ثابت تقريبا على الشاشة، واللي يدخل في اسم أقرب منه يستخبى */
+// هل طرف السير (ex = -1 البداية، 1 النهاية) لازق في سير تاني؟
+function t3EndTouch(id, ex){
+  const o = LAYOUT.get(id), c = centerOf(id), a = rad(o.r || 0), d = o.l/2 + 6;
+  const px = c.x + Math.cos(a)*d*ex, py = c.y + Math.sin(a)*d*ex;
+  for(const [j, q] of LAYOUT){
+    if(j === id || !((q.z || 0) > 0 || (q.z2 || 0) > 0)) continue;
+    const cj = centerOf(j), b = -rad(q.r || 0), dx = px - cj.x, dy = py - cj.y;
+    const lx = dx*Math.cos(b) - dy*Math.sin(b), ly = dx*Math.sin(b) + dy*Math.cos(b);
+    if(Math.abs(lx) <= q.l/2 + 1 && Math.abs(ly) <= q.w/2 - 5) return true;
+  }
+  return false;
+}
 function t3LabelFit(cam){
   const L = T3.labels; if(!L || !L.length) return;
   const H = T3.renderer.domElement.clientHeight || 600, f = 2*Math.tan(cam.fov*Math.PI/360), v = new T3.THREE.Vector3(), boxes = [];
@@ -2299,7 +2313,13 @@ function t3FlowStep(dt){
       place(m, T3F.mainP, sC);
     }
     if(it.tub){ const sT = T3F.dT + d; it.tub.visible = false;
-      if(sT >= 0 && d < 0){ place(it.tub, T3F.tubP, sT); const u = Math.min(1, Math.max(0, (d + 1.6)/0.8)); it.tub.position.y += u*u*(3 - 2*u)*0.95; } }
+      if(sT >= 0 && d < 0){
+        // الحلة بتترفع فوق مستوى الكابينة، تتنقل لفوق الكابينة، وبعدين تنزل جواها وهي ماشية معاها
+        const ss = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); };
+        const A = t3At(T3F.tubP, sT), B = t3At(T3F.mainP, Math.max(0, T3F.dC + d)), w = ss((d + 0.7)/0.35);
+        const lift = ss((d + 1.6)/0.8)*0.95 - ss((d + 0.3)/0.3)*0.83;
+        it.tub.position.set(A.x + (B.x - A.x)*w, A.y + (B.y - A.y)*w + 0.01 + lift, A.z + (B.z - A.z)*w); it.tub.rotation.y = B.yaw; it.tub.visible = true;
+      } }
   });
 }
 
