@@ -2286,13 +2286,18 @@ function t3LookItem(base, look, L, Wd, hh, id){
     return hh;
   }
   if(look === "ramp"){
-    // بكر 1 سم كل 2 سم بعرض الجزء، وجنبين رفاع. الارتفاع من ارتفاع البداية (طرف النقطة السماوي) للنهاية
-    const o = LAYOUT.get(id) || {}, z0 = (o.z || 0)/100, z1 = (o.z2 == null ? o.z || 0 : o.z2)/100, ang = Math.atan2(z1 - z0, L), cl = Math.hypot(L, z1 - z0);
-    const sm = T3.lookM.rampS || (T3.lookM.rampS = new THREE.MeshStandardMaterial({ color:0xc9ced2, roughness:.25, metalness:.85 }));
-    const n = Math.max(2, Math.round(L/0.02)), rl = new THREE.InstancedMesh(T3.geo.roller, sm, n), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), vv = new THREE.Vector3(), ss = new THREE.Vector3(0.005, Wd, 0.005);
-    for(let i = 0; i < n; i++){ const u = (i + 0.5)*L/n; rl.setMatrixAt(i, m4.compose(vv.set(-L/2 + u, z0 + (z1 - z0)*u/L - 0.005, 0), qq, ss)); }
+    // قطعة واحدة: جنبين صاج على شكل إسفين قاعدتهم على سطح اللي تحتها، وبكر 1 سم كل 2.5 سم بين الجنبين، وتحتهم عوارض. كله على نفس ميل ارتفاع البداية ← النهاية
+    const o = LAYOUT.get(id) || {}, z0 = (o.z || 0)/100, z1 = (o.z2 == null ? o.z || 0 : o.z2)/100, zb = Math.min(z0, z1), sf = u => z0 + (z1 - z0)*(u + L/2)/L;
+    const sm = T3.lookM.rampS || (T3.lookM.rampS = new THREE.MeshStandardMaterial({ color:0xd6dbdf, roughness:.25, metalness:.75 }));
+    const n = Math.max(2, Math.floor(L/0.025)), rl = new THREE.InstancedMesh(T3.geo.roller, sm, n), m4 = new THREE.Matrix4(), vv = new THREE.Vector3(), ss = new THREE.Vector3(0.005, Wd, 0.005);
+    const qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0));
+    for(let i = 0; i < n; i++){ const u = -L/2 + (i + 0.5)*L/n; rl.setMatrixAt(i, m4.compose(vv.set(u, sf(u) - 0.005, 0), qq, ss)); }
     rl.castShadow = true; base.add(rl);
-    [-1, 1].forEach(sg => { const r = new THREE.Mesh(T3.geo.beam, sm); r.scale.set(cl, 0.03, 0.012); r.position.set(0, (z0 + z1)/2 - 0.012, sg*(Wd/2 + 0.006)); r.rotation.z = ang; r.castShadow = true; base.add(r); });
+    const sh = new THREE.Shape(); sh.moveTo(-L/2, zb); sh.lineTo(L/2, zb); sh.lineTo(L/2, z1 - 0.002); sh.lineTo(-L/2, z0 - 0.002); sh.closePath();
+    const pg = new THREE.ExtrudeGeometry(sh, { depth:0.005, bevelEnabled:false });
+    [-1, 1].forEach(sg => { const p = new THREE.Mesh(pg, M.frame); p.position.z = sg > 0 ? Wd/2 : -Wd/2 - 0.005; p.castShadow = p.receiveShadow = true; base.add(p); });
+    [0.2, 0.5, 0.8].forEach(f => { const u = (z1 >= z0 ? 1 : -1)*(L/2)*(2*f - 1)*0.9, top = sf(u) - 0.012; if(top - zb < 0.01) return;
+      const c = new THREE.Mesh(T3.geo.beam, M.frame); c.scale.set(0.02, top - zb, Wd); c.position.set(u, (top + zb)/2, 0); c.castShadow = true; base.add(c); });
     return Math.max(z0, z1) + 0.02;
   }
   if(look === "feed"){
