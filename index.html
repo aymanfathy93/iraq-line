@@ -2702,9 +2702,51 @@ function t3Models(){
       m.userData.back = closed => { back.visible = closed; if(tub) tub.visible = !closed; };
       m.userData.back(false);
       return m; },
+    // التوب كفر لوحده (من غير الباب الإزاز): ماشي على السيرين الخضر للترابيزة. أصله تحت التوب كفر نفسه
+    cover: () => { if(!T3F.wmR) make.wm(); const R = T3F.wmR, G = R.g, W = 0.56, m = new THREE.Group(), add = (g, mt, x, y, z) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); o.castShadow = true; m.add(o); return o; };
+      add(G.deck, R.st, 0, 0.015, 0); add(G.band, R.blk, 0, 0.055, W/2 - 0.035); add(G.strip, R.blk, 0, 0.04, -W/2 + 0.025); add(G.line, R.shine, 0, 0.01, -W/2 - 0.001);
+      for(let i = 0; i < 9; i++) add(G.ico, R.ico, 0.2 - i*0.04 - (i > 5 ? 0.04 : 0), 0.045, -W/2 - 0.001);
+      const kn = add(G.knob, R.shine, -0.07, 0.043, -W/2 - 0.003); kn.rotation.x = Math.PI/2; return m; },
     box: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.98, 0.62), [side, side, kraft, kraft, side, side]); b.position.y = 0.49; b.castShadow = true; m.add(b); return m; },
   };
   return T3F.models = make;
+}
+// مسار التوب كفرات: سير التوب كفر 1 ثم 2 (الأقرب للترابيزة آخر واحد)، ثم عرض الترابيزة لحد الكابينة على الخط الرئيسي. من مكانهم في الـ Layout
+function t3CoverPath(main, tb){
+  const THREE = T3.THREE; T3F.tc = null;
+  const belts = [...LAYOUT.keys()].filter(k => /التوب كفر/.test((lyPart(k) || {}).n || "") && t3LookOf(k) !== "feed" && ((LAYOUT.get(k).z || 0) > 0 || (LAYOUT.get(k).z2 || 0) > 0));
+  if(!belts.length) return;
+  const ends = k => { const o = LAYOUT.get(k), r = (o.r || 0)*Math.PI/180, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, ux = Math.cos(r), uz = Math.sin(r), h = o.l/200, z1 = (o.z || 0)/100, z2 = (o.z2 == null ? o.z || 0 : o.z2)/100;
+    return { k, A:new THREE.Vector3(cx - ux*h, z1, cz - uz*h), B:new THREE.Vector3(cx + ux*h, z2, cz + uz*h), ux, uz, cx, cz, h }; };
+  const E = belts.map(ends), m0 = t3At(main, T3F.sTop), goal = new THREE.Vector3(m0.x, 0, m0.z);
+  let tbo = null; if(tb){ const o = LAYOUT.get(tb); tbo = { cx:(o.x + o.l/2)/100, cz:(o.y + o.w/2)/100, hh:(o.h || 70)/100, r:Math.max(o.l, o.w)/200 }; }
+  const target = tbo ? new THREE.Vector3(tbo.cx, 0, tbo.cz) : goal;
+  const flat = v => new THREE.Vector3(v.x, 0, v.z);
+  E.sort((a, b) => Math.min(flat(b.A).distanceTo(target), flat(b.B).distanceTo(target)) - Math.min(flat(a.A).distanceTo(target), flat(a.B).distanceTo(target)));
+  const pts = []; T3F.dir = T3F.dir || new Map();
+  E.forEach((e, i) => {
+    const next = i < E.length - 1 ? flat(E[i + 1].A).add(flat(E[i + 1].B)).multiplyScalar(0.5) : target;
+    let [p, q] = flat(e.A).distanceTo(next) > flat(e.B).distanceTo(next) ? [e.A, e.B] : [e.B, e.A];
+    T3F.dir.set(e.k, q === e.B ? 1 : -1);
+    const top = 0.01;
+    if(i === E.length - 1 && tbo){   // آخر سير: لحد قصاد الترابيزة
+      const t = Math.max(-e.h, Math.min(e.h, (tbo.cx - e.cx)*e.ux + (tbo.cz - e.cz)*e.uz)), f = (t + e.h)/(2*e.h), y = e.A.y + (e.B.y - e.A.y)*f;
+      q = new THREE.Vector3(e.cx + e.ux*t, y, e.cz + e.uz*t);
+    }
+    pts.push(new THREE.Vector3(p.x, p.y + top, p.z), new THREE.Vector3(q.x, q.y + top, q.z));
+  });
+  let toLine = false;
+  if(tbo){ const last = pts[pts.length - 1], dTab = Math.hypot(last.x - tbo.cx, last.z - tbo.cz);
+    if(dTab <= tbo.r + 0.6){ const g = new THREE.Vector3(m0.x, m0.y + 0.01 + 0.86, m0.z), dir = g.clone().sub(last).setY(0).normalize();
+      const edge = g.clone().addScaledVector(dir, -0.45); edge.y = tbo.hh + 0.01;
+      pts.push(new THREE.Vector3(last.x, tbo.hh + 0.01, last.z), edge, g); toLine = true; } }
+  const cum = [0]; for(let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  T3F.tc = { pts, cum, len:cum[cum.length - 1], yaw:m0.yaw, toLine };
+}
+function t3CoverAt(u){
+  const C = T3F.tc, P = C.pts; let i = 1; while(i < P.length - 1 && C.cum[i] < u) i++;
+  const f = Math.max(0, Math.min(1, (u - C.cum[i - 1])/((C.cum[i] - C.cum[i - 1]) || 1)));
+  return P[i - 1].clone().lerp(P[i], f);
 }
 function t3FlowBuild(){
   const THREE = T3.THREE;
@@ -2725,8 +2767,8 @@ function t3FlowBuild(){
   const P = Math.ceil((Dmax + main.len - dC + 2 + 4) / T3F.gap) * T3F.gap;   // +4: وقفات الونشين
   T3F.P = P; T3F.Dmax = Dmax;
   for(let k = 0; k < P / T3F.gap; k++){
-    const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tub() : null };
-    [it.cab, it.ct, it.wm, it.box, it.tub].forEach(m => { if(m){ m.visible = false; T3F.group.add(m); } });
+    const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tub() : null, cv:mk.cover() };
+    [it.cab, it.ct, it.wm, it.box, it.tub, it.cv].forEach(m => { if(m){ m.visible = false; T3F.group.add(m); } });
     T3F.items.push(it);
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
@@ -2740,6 +2782,7 @@ function t3FlowBuild(){
     if(tb){ const o = LAYOUT.get(tb), cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100; let best = Infinity, sb = dMain;
       for(let s = Math.max(0, dMain - 3); s <= mEnd; s += 0.05){ const a = t3At(main, s), dd = Math.hypot(a.x - cx, a.z - cz); if(dd < best){ best = dd; sb = s; } }
       if(best <= Math.max(o.l, o.w)/100) T3F.sTop = sb; }
+    t3CoverPath(main, tb);
     // صاج الضهر بيتجمع قبل ما الغسالة تدخل الغرفة بحوالي متر، فبتدخلها وضهرها مقفول
     if(rm){ const o = LAYOUT.get(rm), sw = (o.r || 0) % 180 ? 1 : 0, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, hx = (sw ? o.w : o.l)/200, hz = (sw ? o.l : o.w)/200;
       for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s); if(Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz){ T3F.sBack = Math.max(dMain, s - 1); break; } } } }
@@ -2850,7 +2893,7 @@ function t3FlowStep(dt){
   let actT = null, actP = null;
   T3F.items.forEach(it => {
     const d = ((T3F.t * T3F.speed + it.k * T3F.gap) % T3F.P) - T3F.Dmax;   // المسافة لنقطة التجميع
-    [it.cab, it.ct, it.wm, it.box].forEach(m => m.visible = false); if(it.base) it.base.visible = false;
+    [it.cab, it.ct, it.wm, it.box].forEach(m => m.visible = false); if(it.base) it.base.visible = false; if(it.cv) it.cv.visible = false;
     let s = T3F.dC + d, hang = false, onBase = false;
     // الكابينة بتستنى تحت ونش الحلة لحد ما الحلة تنزل جواها
     if(HT){ if(d >= HT.dArrC) s = d < HT.rel ? HT.sQ : s - HT.H1; if(d >= HT.hStart && d < HT.end) actT = { it, x:d - HT.hStart }; }
@@ -2867,6 +2910,9 @@ function t3FlowStep(dt){
       else if(HT ? d < HT.ins : d < 0) m = it.cab;
       else m = (hang || onBase || s >= T3F.sTop) ? it.wm : it.ct;
       if(m === it.wm && m.userData.back) m.userData.back(hang || onBase || s >= T3F.sBack);
+      // التوب كفر بتاع الكابينة دي ماشي على السيرين بنفس سرعتها، ويوصل الخط وهي عند نص الترابيزة
+      if(it.cv && T3F.tc && !hang && !onBase && s < T3F.sTop){ const u = T3F.tc.toLine ? T3F.tc.len - (T3F.sTop - s) : Math.min(T3F.tc.len, T3F.tc.len - (T3F.sTop - s));
+        if(u >= 0 && (T3F.tc.toLine || u < T3F.tc.len)){ it.cv.position.copy(t3CoverAt(u)); it.cv.rotation.y = T3F.tc.yaw; it.cv.visible = true; } }
       if(hang) it._hang = m; else place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
     }
     if(it.tub){ it.tub.visible = false;
