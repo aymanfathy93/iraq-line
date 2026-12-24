@@ -1889,10 +1889,14 @@ function t3Init(){
   T3.floorTex = tex(512, 512, (g, w, h) => { g.fillStyle = "#8fa39a"; g.fillRect(0, 0, w, h); for(let i = 0; i < 7000; i++){ const v = 130 + Math.random()*50|0; g.fillStyle = `rgba(${v},${v+10},${v+4},.25)`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); } g.strokeStyle = "rgba(70,85,78,.28)"; g.lineWidth = 2; g.strokeRect(0, 0, w, h); });
   T3.outTex = tex(256, 256, (g, w, h) => { g.fillStyle = "#cfd3cf"; g.fillRect(0, 0, w, h); for(let i = 0; i < 3000; i++){ const v = 190 + Math.random()*40|0; g.fillStyle = `rgba(${v},${v},${v},.3)`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); } });
   T3.boltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#24477a"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(0, 0, w, 6); g.fillStyle = "#0e1c33"; for(let x = 16; x < w; x += 32) [20, 44].forEach(y => { g.beginPath(); g.arc(x, y, 4.5, 0, 6.29); g.fill(); }); });
-  T3.chainTex = tex(256, 32, (g, w, h) => { g.fillStyle = "#5b4a3d"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(20,12,6,.55)"; g.lineWidth = 2; for(let x = 0; x < w; x += 8){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.fillStyle = "rgba(255,255,255,.06)"; g.fillRect(0, 0, w, 4); });
+  // جنزير ستانلس مسطح بألواح متعشقة (زي صور خط الحلة)
+  T3.chainTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#b9bfc4"; g.fillRect(0, 0, w, h); for(let x = 0; x < w; x += 32){ g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x + 3, 4, 22, h - 8); g.strokeStyle = "rgba(40,44,48,.75)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h*0.42); g.lineTo(x - 5, h*0.42); g.lineTo(x - 5, h*0.58); g.lineTo(x, h*0.58); g.lineTo(x, h); g.stroke(); } });
+  T3.checkTex = tex(128, 128, (g, w, h) => { g.fillStyle = "#8d9296"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(220,225,228,.55)"; g.lineWidth = 3; for(let i = -h; i < w; i += 22){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } });
+  T3.hazTex = tex(128, 32, (g, w, h) => { g.fillStyle = "#f0c419"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1a1a"; for(let x = -32; x < w + 32; x += 32){ g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 32, 0); g.lineTo(x + 16, 0); g.fill(); } });
   T3.beltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#2e5a4c"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
   const S = (o) => new THREE.MeshStandardMaterial(o);
-  T3.M = { frame:S({color:0x24477a, roughness:.45, metalness:.35}), leg:S({color:0x1f3d6b, roughness:.5, metalness:.35}),
+  T3.M = { frame:S({color:0x8fa6b8, roughness:.55, metalness:.3}), leg:S({color:0x7d95a8, roughness:.6, metalness:.3}), steel:S({color:0xc9ced2, roughness:.22, metalness:.9}),
+    checker:S({map:null, color:0x9a9fa3, roughness:.5, metalness:.6}), hazard:S({map:null, roughness:.5}), yelBox:S({color:0xe8c81e, roughness:.55, metalness:.2}),
     roller:S({color:0xd6dbdf, roughness:.28, metalness:.6}), guide:S({color:0xf0c21b, roughness:.45, metalness:.2}), tray:S({color:0xa9b1b8, roughness:.5, metalness:.5}),
     endYel:S({color:0xd8b52a, roughness:.7, metalness:.2}), tubSide:S({color:0x6a6a5c, roughness:.65, metalness:.3}), snW:S({color:0xe4e6e1, roughness:.6, metalness:.1}), snB:S({color:0x15171a, roughness:.35, metalness:.2}), snR:S({color:0xc0141a, roughness:.2, emissive:0x8a0a0e, emissiveIntensity:.6}), beltSolid:S({color:0x22342e, roughness:.85}), slat:S({color:0xb4bbc1, roughness:.45, metalness:.3}),
     chain:S({color:0x2b2f33, roughness:.5, metalness:.6}), motor:S({color:0x5d6c7b, roughness:.45, metalness:.4}),
@@ -1967,11 +1971,11 @@ function t3Item(id, o){
     const tub3 = style === "tub3", belt = style === "belt";
     const gapE = belt ? 0.04 : 0.008, Lf = Math.max(L - gapE*2, 0.2);   // فراغ بين السيور
     const chH = tub3 ? 0.2 : 0.13, sideZ = Wd/2 - 0.008, rim = tub3 ? 0.004 : belt ? 0.012 : 0.022;
-    const fl = [], rollers = [], slats = [], chains = [], legs = [], yel = [], grey = [], tray = [], ends = [], dark = [], marks = [], snW = [], snB = [], snR = [];
+    const fl = [], feet = [], pipes = [], rollers = [], slats = [], chains = [], legs = [], yel = [], grey = [], tray = [], ends = [], dark = [], marks = [], snW = [], snB = [], snR = [];
     const rotX = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), rotZ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI/2));
     const cyl = (x, y, z, r, len, qq) => new THREE.Matrix4().compose(v.set(x, y, z), qq || rotX, sv.set(r, len, r));
     // جوانب الشاسيه (قناة C زرقا بخروم مسامير)
-    const sideMat = tub3 ? M.tubSide : (() => { const t = T3.boltTex.clone(); t.needsUpdate = true; t.repeat.set(Lf/0.5, 1); return new THREE.MeshStandardMaterial({ map:t, roughness:.45, metalness:.35 }); })();
+    const sideMat = tub3 ? M.tubSide : M.frame;
     [-1, 1].forEach(sg => {
       const web = new THREE.Mesh(new THREE.BoxGeometry(Lf, chH, 0.012), sideMat); web.position.set(0, rim - chH/2, sg*sideZ); web.castShadow = web.receiveShadow = true; top.add(web);
       if(!tub3){ fl.push(box(0, rim - 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); fl.push(box(0, rim - chH + 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); }
@@ -1989,10 +1993,10 @@ function t3Item(id, o){
       [-IW/2 + 0.04, IW/2 - 0.04].forEach(z => chains.push(box(0, -0.03, z, Lf, 0.03, 0.04)));
     } else if(tub3){
       // خط الحلة: 3 جنازير بلاستيك وبينهم شرايط صاج، وغطا أصفر في الطرفين
-      const Wi = Wd - 0.04, sw = Wi*0.2, Lc = Lf - 0.26;
+      const Wi = Wd - 0.04, sw = Wi*0.26, Lc = Lf - 0.26;
       grey.push(box(0, -0.006, 0, Lf - 0.2, 0.01, Wi));
       const ct = T3.chainTex.clone(); ct.needsUpdate = true; ct.repeat.set(Lc/0.4, 1); T3.belts.push(ct);
-      const cm = new THREE.MeshStandardMaterial({ map:ct, roughness:.7 });
+      const cm = new THREE.MeshStandardMaterial({ map:ct, roughness:.3, metalness:.85 });
       [-Wi/3, 0, Wi/3].forEach(z => { const c = new THREE.Mesh(new THREE.BoxGeometry(Lc, 0.012, sw), cm); c.position.set(0, 0.002, z); c.receiveShadow = true; top.add(c); });
       [-1, 1].forEach(sg => ends.push(box(sg*(Lf/2 - 0.065), -0.09, 0, 0.13, 0.2, Wd + 0.01)));
     } else {
@@ -2010,16 +2014,23 @@ function t3Item(id, o){
       for(let lx = 0.5; lx < Lb - 0.3; lx += 0.8) rollers.push(cyl(lx - Lb/2, -2*r - 0.03, 0, 0.022, IW));
     }
     if(!tub3){
-      // دلايل صفرا على الجنبين وكوابيلها
+      // دلايل مواسير ستانلس تخينة على الجنبين، متنية لبره عند الأطراف، على كوابيل بمسامير (زي صور الخط)
       [-1, 1].forEach(sg => {
-        yel.push(box(0, 0.085, sg*(sideZ + 0.012), Lf - 0.04, 0.03, 0.018));
-        for(let lx = 0.2; lx < Lf; lx += Math.max(0.6, Lf/Math.ceil(Lf/1.1))) { grey.push(box(lx - Lf/2, 0.035, sg*(sideZ + 0.03), 0.03, 0.12, 0.012)); grey.push(box(lx - Lf/2, 0.085, sg*(sideZ + 0.02), 0.03, 0.012, 0.03)); }
+        const zg = sg*(sideZ - 0.02), yg = 0.07, bend = Math.min(0.25, Lf*0.12), ang = 0.35, bl = bend/Math.cos(ang);
+        pipes.push(cyl(0, yg, zg, 0.013, Lf - 2*bend, rotZ));
+        [-1, 1].forEach(ex => { const qb = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ex*sg*ang, Math.PI/2)); pipes.push(cyl(ex*(Lf/2 - bend/2), yg, zg + sg*Math.tan(ang)*bend/2, 0.013, bl, qb)); });
+        for(let lx = bend + 0.15; lx < Lf - bend; lx += Math.max(0.6, Lf/Math.ceil(Lf/1.2))) {
+          pipes.push(cyl(lx - Lf/2, 0.015, sg*(sideZ + 0.03), 0.009, 0.11, new THREE.Quaternion()));
+          pipes.push(cyl(lx - Lf/2, yg, (zg + sg*(sideZ + 0.03))/2, 0.008, Math.abs(sideZ + 0.03 - Math.abs(zg)), rotX));
+          grey.push(box(lx - Lf/2, -0.03, sg*(sideZ + 0.03), 0.04, 0.04, 0.03));
+        }
       });
       // حساسات فوتوسيل زي صور الخط: جسم أسود وعدسة حمرا على كابولي صاج أبيض وخرطوم كابل أبيض
       if(Lf > 1.2) [-1, 1].forEach(sx => { const x = sx*(Lf/2 - 0.35), zs = -(sideZ + 0.05);
         snW.push(box(x, -0.004, zs + 0.01, 0.085, 0.006, 0.08)); snW.push(box(x, 0.03, zs - 0.03, 0.085, 0.07, 0.006));
         snB.push(box(x, 0.035, zs + 0.005, 0.07, 0.06, 0.05)); snR.push(box(x, 0.035, zs + 0.032, 0.04, 0.04, 0.004));
-        snW.push(cyl(x - sx*0.09, 0.0, zs - 0.01, 0.009, 0.14, rotZ)); });
+        snW.push(cyl(x - sx*0.09, 0.0, zs - 0.01, 0.009, 0.14, rotZ));
+        if(id === "561aac29"){ const yb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.11), M.yelBox); yb.position.set(x + 0.015, 0.045, zs - 0.012); yb.castShadow = true; top.add(yb); } });
       // مجرى كابلات تحت الشاسيه
       if(Lf > 1) tray.push(box(0, rim - chH - 0.05, sideZ - 0.12, Lf*0.92, 0.035, 0.14));
     }
@@ -2029,7 +2040,7 @@ function t3Item(id, o){
       const lx = (L - Lf)/2 + Math.min(Math.max(0.08, (Lf - 0.16)*i/(nLeg - 1) + 0.08), Lf - 0.08), lh = Math.max(hAt(lx) - chH + rim - (tub3 ? 0 : 0.002), 0.03);
       legX.push([lx, lh]);
       [-1, 1].forEach(sg => { const z = sg*(sideZ - (tub3 ? 0.06 : 0.03));
-        if(tub3){ legs.push(box(lx - L/2, lh/2, z, 0.04, lh, 0.04)); dark.push(cyl(lx - L/2, 0.012, z, 0.06, 0.024, new THREE.Quaternion())); }
+        if(tub3){ legs.push(box(lx - L/2, lh/2, z, 0.04, lh, 0.04)); feet.push(cyl(lx - L/2, 0.012, z, 0.06, 0.024, new THREE.Quaternion())); }
         else { legs.push(box(lx - L/2, lh/2, z, 0.06, lh, 0.06)); legs.push(box(lx - L/2, 0.006, z, 0.16, 0.012, 0.16)); }
         // 5S: مربع أصفر رفيع حوالين كل رجل
         const q = 0.13, t = 0.012; [[0, q, q*2 + t, t], [0, -q, q*2 + t, t], [q, 0, t, q*2], [-q, 0, t, q*2]].forEach(([dx, dz, a, c]) => marks.push(box(lx - L/2 + dx, 0.003, z + dz, a, 0.003, c)));
@@ -2039,13 +2050,24 @@ function t3Item(id, o){
     if(legX.length > 1 && legX.every(x => x[1] > 0.3)) [-1, 1].forEach(sg => legs.push(box(0, 0.16, sg*(sideZ - 0.03), Lf - 0.16, 0.05, 0.05)));
     // 5S: خط أصفر عريض على الأرض حوالين السير كله من بره
     { const m = 0.22, w = 0.07, X = L/2 + m, Z = Wd/2 + m; marks.push(box(0, 0.002, Z, 2*X + w, 0.002, w)); marks.push(box(0, 0.002, -Z, 2*X + w, 0.002, w)); marks.push(box(X, 0.002, 0, w, 0.002, 2*Z)); marks.push(box(-X, 0.002, 0, w, 0.002, 2*Z)); }
+    // جنب السيور الصغيرة (الحلة مع الكابينة): أرضية صاج مقلم ودرابزين أصفر في أسود (زي صور الحساسات PHS14-17)
+    if(/سير الحل[هة] مع الكابين/.test((p && p.n) || "")){
+      const pw = 0.7, pz = -(Wd/2 + 0.32 + pw/2), ph = 0.1;
+      const ckM = new THREE.MeshStandardMaterial({ map:(() => { const t = T3.checkTex.clone(); t.needsUpdate = true; t.repeat.set(L/0.5, pw/0.5); return t; })(), roughness:.45, metalness:.6 });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(L, ph, pw), ckM); plate.position.set(0, ph/2, pz); plate.receiveShadow = plate.castShadow = true; base.add(plate);
+      const hzM = new THREE.MeshStandardMaterial({ map:(() => { const t = T3.hazTex.clone(); t.needsUpdate = true; t.repeat.set(L/0.3, 1); return t; })(), roughness:.5 });
+      const railZ = pz - pw/2 + 0.04, railY = ph + 0.95;
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.05), hzM); rail.position.set(0, railY, railZ); rail.castShadow = true; base.add(rail);
+      const mid = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.05), hzM); mid.position.set(0, ph + 0.5, railZ); base.add(mid);
+      for(let lx = 0.03; lx <= L - 0.02; lx += Math.max(0.5, (L - 0.06)/Math.max(1, Math.round((L - 0.06)/1.2)))) { const po = new THREE.Mesh(T3.geo.beam, M.guide); po.scale.set(0.05, 0.95, 0.05); po.position.set(lx - L/2, ph + 0.95/2, railZ); po.castShadow = true; base.add(po); }
+    }
     // موتور وجيربوكس تحت الشاسيه
     const mlx = L - (L - Lf)/2 - Math.min(0.6, Lf*0.3), my = Math.max(hAt(mlx) - chH - 0.12, 0.12);
     const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), M.gear); gb.position.set(mlx - L/2, my, -0.05); gb.castShadow = true;
     const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 20), M.motor); mot.rotation.z = Math.PI/2; mot.position.set(mlx - L/2 - 0.21, my, -0.05); mot.castShadow = true;
     const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.gear); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - 0.36, my, -0.05);
     base.add(gb, mot, fan);
-    [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [marks, G.beam, M.aisle, base]]
+    [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
       .forEach(([l, g, m, par]) => { const im = mats(l, g, m); if(im){ if(m === M.aisle) im.castShadow = false; par.add(im); } });
     hmax = Math.max(h0, h1) + 0.15;
   } else if(hh > 0){
