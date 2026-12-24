@@ -2194,6 +2194,7 @@ function t3Init(){
 function t3Build(){
   const THREE = T3.THREE, sc = T3.scene;
   if(T3.world){ sc.remove(T3.world); T3.world.traverse(o => { if(o.isMesh || o.isSprite){ if(o.geometry && !Object.values(T3.geo).includes(o.geometry)) o.geometry.dispose(); if(o.material && o.material.map && o.isSprite) o.material.map.dispose(); } }); }
+  t3LookMats();
   const W = T3.world = new THREE.Group(); sc.add(W); T3.turnPlate = null; T3.turnTop = 0;
   if(T3.sel) t3Card(null);
   T3.hits = []; T3.cols = []; T3.belts = []; T3.labels = []; T3.sensHits = [];
@@ -2248,12 +2249,21 @@ function RoundedBoxGeometry3(w, h, d, r){
   sh.lineTo(-x, d/2); sh.quadraticCurveTo(-w/2, d/2, -w/2, z); sh.lineTo(-w/2, -z); sh.quadraticCurveTo(-w/2, -d/2, -x, -d/2);
   const g = new THREE.ExtrudeGeometry(sh, { depth:h, bevelEnabled:false, curveSegments:3 }); g.rotateX(Math.PI/2); g.translate(0, h/2, 0); return g;
 }
+// كل خامات الأشكال المشتركة بتتعمل في مكان واحد، قبل أي قطعة، عشان ترتيب الصفوف في الشيت ما يفرقش
+function t3LookMats(){
+  if(T3.lookM && T3.lookM.blk) return T3.lookM;
+  const THREE = T3.THREE, S = o => new THREE.MeshStandardMaterial(o), old = T3.lookM || {};
+  T3.lookM = Object.assign({ alu:S({ color:0xc8ced3, roughness:.35, metalness:.7 }), glass:S({ color:0xbfd8e6, roughness:.1, metalness:.1, transparent:true, opacity:.18, depthWrite:false, side:THREE.DoubleSide }),
+    blk:S({ color:0x22262a, roughness:.5, metalness:.3 }), wht:S({ color:0xeef0ef, roughness:.5 }), scr:S({ color:0x15263a, roughness:.2, emissive:0x1c4f8a, emissiveIntensity:.4 }), pipe:S({ color:0xd9dde0, roughness:.35, metalness:.6 }), noz:S({ color:0x1d1f22, roughness:.4 }),
+    miss:S({ color:0x8a8f94, roughness:.6 }) }, old);
+  return T3.lookM;
+}
 function t3LookItem(base, look, L, Wd, hh, id){
   const THREE = T3.THREE, M = T3.M, S = o => new THREE.MeshStandardMaterial(o);
-  const LM = T3.lookM || (T3.lookM = { alu:S({ color:0xc8ced3, roughness:.35, metalness:.7 }), glass:S({ color:0xbfd8e6, roughness:.1, metalness:.1, transparent:true, opacity:.18, depthWrite:false, side:THREE.DoubleSide }),
-    blk:S({ color:0x22262a, roughness:.5, metalness:.3 }), wht:S({ color:0xeef0ef, roughness:.5 }), scr:S({ color:0x15263a, roughness:.2, emissive:0x1c4f8a, emissiveIntensity:.4 }), pipe:S({ color:0xd9dde0, roughness:.35, metalness:.6 }), noz:S({ color:0x1d1f22, roughness:.4 }) });
-  const add = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = m !== LM.glass; base.add(o); return o; };
-  const rod = (len, r, m, x, y, z, ax) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m); o.position.set(x, y, z); if(ax === "x") o.rotation.z = Math.PI/2; if(ax === "z") o.rotation.x = Math.PI/2; o.castShadow = true; base.add(o); return o; };
+  const LM = t3LookMats();
+  const mOk = m => { if(m) return m; console.error("3D: missing look material", look, id); return T3.lookM.miss; };
+  const add = (w, h, d, m, x, y, z) => { m = mOk(m); const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = m !== LM.glass; base.add(o); return o; };
+  const rod = (len, r, m, x, y, z, ax) => { m = mOk(m); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m); o.position.set(x, y, z); if(ax === "x") o.rotation.z = Math.PI/2; if(ax === "z") o.rotation.x = Math.PI/2; o.castShadow = true; base.add(o); return o; };
   if(look === "room"){
     // غرفة الاختبار النهائي: صاج سندوتش أصفر فاتح بضلوع رأسية (زي الفيديو)، من غير سقف.
     // الجنب الطويل اللي ناحية سير اختبار الغسالات 2 مفتوح عشان اللي جوه يبان، والجنبين الصغيرين فيهم فتحة لكل سير بيعدي
@@ -2490,7 +2500,7 @@ function t3Item(id, o){
     if(style === "roller" || style === "transfer" || style === "box"){
       if(style === "transfer"){
         // الصليب البرتقاني زي الصورة: إطار على شكل # وفي نصه لوح مربع، والرولات حواليه مقسومة
-        const bx = Math.min(0.12, Lf*0.12), bz = Math.min(0.12, Wd*0.14), ow = 0.05, OR = T3.lookM && T3.lookM.orX || ((T3.lookM = T3.lookM || {}).orX = new THREE.MeshStandardMaterial({ color:0xe0561b, roughness:.5, metalness:.2 }));
+        const bx = Math.min(0.12, Lf*0.12), bz = Math.min(0.12, Wd*0.14), ow = 0.05, OR = t3LookMats().orX || (T3.lookM.orX = new THREE.MeshStandardMaterial({ color:0xe0561b, roughness:.5, metalness:.2 }));
         const zs = [-(Wd - 0.05)/2, -bz - ow/2, bz + ow/2, (Wd - 0.05)/2];
         for(let lx = 0.06; lx < Lf - 0.03; lx += 0.1){ const x = lx - Lf/2; if(Math.abs(x) < bx + ow/2 + 0.02) continue; [[zs[0], zs[1]], [zs[1] + 0.0, zs[2]], [zs[2], zs[3]]].forEach(([a, b], i) => { const w = b - a - 0.02; if(w > 0.05) rollers.push(cyl(x, -0.032, (a + b)/2, 0.03, w)); }); }
         const or = (w, d, x, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, d), OR); o.position.set(x, -0.008, z); o.castShadow = true; top.add(o); };
@@ -2498,7 +2508,7 @@ function t3Item(id, o){
       } else for(let lx = 0.06; lx < Lf - 0.03; lx += 0.1) rollers.push(cyl(lx - Lf/2, -0.032, 0, 0.03, Wd - 0.05));
       if(/التغليف/.test((lyPart(id) || {}).n || "")){
         // غطيان صاج عريضة على الجنبين فوق أطراف الرولات
-        const CM = T3.lookM && T3.lookM.cvS || ((T3.lookM = T3.lookM || {}).cvS = new THREE.MeshStandardMaterial({ color:0xb3b9be, roughness:.35, metalness:.75 }));
+        const CM = t3LookMats().cvS || (T3.lookM.cvS = new THREE.MeshStandardMaterial({ color:0xb3b9be, roughness:.35, metalness:.75 }));
         [-1, 1].forEach(sg => { const o = new THREE.Mesh(new THREE.BoxGeometry(Lf, 0.006, 0.1), CM); o.position.set(0, 0.0, sg*(Wd/2 - 0.03)); o.receiveShadow = true; top.add(o); });
         // دليل جنب في أول سير التغليف 1: رولات رأسية قصيرة تحت شريط مخرّم
         if(/التغليف 1$/.test(((lyPart(id) || {}).n || "").trim())){
@@ -3132,7 +3142,7 @@ function t3FlowStep(dt){
     let fd = 0, bOn = true, bDrop = 0, lift = 0;
     { const TT = T3F.turn, sm = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); };
       if(TT){ if(s < TT.c){ fd = Math.PI; spin = Math.PI; bOn = false; }
-        else if(s < TT.c + TT.H){ const u = (s - TT.c)/TT.H; fd = Math.PI; bOn = u >= 0.05; bDrop = 0.45*(1 - sm((u - 0.05)/0.4)); spin = Math.PI*(1 - sm((u - 0.5)/0.45)); s = TT.c; plateYaw = Math.PI - spin; }
+        else if(s < TT.c + TT.H){ const u = (s - TT.c)/TT.H; fd = Math.PI; bOn = u >= 0.05; bDrop = 0.45*(1 - sm((u - 0.05)/0.4)); spin = Math.PI*(1 - sm((u - 0.5)/0.45)); s = TT.c; plateYaw = spin - Math.PI; }
         else { if(s < TT.c + TT.H + TT.D) s = s - TT.H*(1 - (s - TT.c - TT.H)/TT.D);
           const f0 = TT.c + TT.r + 0.35, v = (s - f0)/TT.F; if(v < 1){ const e = sm(v); fd = Math.PI*(1 - e); lift = Math.sin(Math.PI*Math.min(1, Math.max(0, v)))*0.3; } } } }
     // الكابينة بتستنى تحت ونش الحلة لحد ما الحلة تنزل جواها
