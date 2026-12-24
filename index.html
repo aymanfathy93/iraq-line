@@ -271,6 +271,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .vb-frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;display:grid;place-items:center}
 .vb-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media (max-width:860px){.who{display:none}}
+@media (max-width:430px){.top{gap:8px}.top .brand{min-width:0;gap:8px}.brand .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis}.offline{font-size:11px;padding:3px 7px}.tabs button{padding:6px 2px;min-width:0}}
 @media (prefers-reduced-motion:reduce){.spin,.ph-load{animation:none}}
 
 .card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
@@ -393,8 +394,9 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 /* الموبايل: الجويستيك تحت شمال، النط تحت يمين، والخريطة والبوصلة فوق بعيد عن الصباع */
 #t3Acts{position:absolute;right:264px;bottom:12px;display:flex;gap:8px;z-index:3}
 .t3-top #t3Acts{display:none}
-#t3Acts .t3-walkbtn{display:none}.t3-walking #t3Acts .t3-walkbtn{display:inline-flex}#t3Crouch.on{background:#f59e0b;border-color:#f59e0b;color:#111}.t3-touch #t3Acts .t3-walkbtn{width:52px;height:52px;font-size:13px}
-.t3-touch #t3Acts .chipbtn{width:64px;height:64px;border-radius:50%;padding:0;font-weight:700;font-size:15px;background:rgba(16,24,62,.55);color:#fff;border:1px solid rgba(255,255,255,.6)}
+#t3Acts .t3-walkbtn{display:none}.t3-walking #t3Acts .t3-walkbtn{display:inline-flex}#t3Crouch.on{background:#f59e0b;border-color:#f59e0b;color:#111}
+.t3-touch #t3Acts .chipbtn{width:64px;height:64px;border-radius:50%;padding:0;font-weight:700;font-size:15px;background:rgba(16,24,62,.55);color:#fff;border:1px solid rgba(255,255,255,.6)}.t3-touch #t3Acts .chipbtn.t3-walkbtn{width:54px;height:54px;font-size:13px;align-self:center;justify-content:center;align-items:center}
+@media (max-width:600px){#pg-3d:not(.t3-touch) #t3Acts{right:12px;left:12px;flex-wrap:wrap;justify-content:flex-end}}
 .t3-touch .t3-bar{top:8px;left:8px;right:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
 .t3-touch .t3-bar::-webkit-scrollbar{display:none}
 .t3-touch .t3-bar .chipbtn{padding:7px 11px;font-size:13px;white-space:nowrap;flex:none}
