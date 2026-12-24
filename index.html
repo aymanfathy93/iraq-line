@@ -4015,7 +4015,7 @@ function t3FlowBuild(){
   if(T3F.beams.length){ const THREE = T3.THREE, bm = new THREE.MeshBasicMaterial({ color:0xff2a2a, transparent:true, opacity:.55, depthWrite:false });
     T3F.beamM = T3F.beams.map(B => { const w = B.S.o.w/100 + 0.1, g = new THREE.Group(); g.position.set(B.x, B.y + 0.1, B.z); g.rotation.y = -(B.S.o.r || 0)*Math.PI/180;
       const ln = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.003, 1), bm); ln.scale.z = w; g.add(ln); T3F.group.add(g);
-      return { s:B.s, ln, full:w, gap:Math.max(0.02, w/2 - 0.28), side:B.side }; }); }
+      return { s:B.s, ln, full:w, gap:Math.max(0.02, w/2 - 0.28), side:B.side, x:B.x, y:B.y, z:B.z, ux:B.S.ux, uz:B.S.uz, a:B.g ? B.g.d0 : B.s - 0.5, b:B.g ? B.g.d0 + B.g.len : B.s + 0.5 }; }); }
 }
 /* ---- الونشين: ونش الحلة (بيدخل جوه الحلة ويفتح 3 لقم) وونش التغليف (على كمرة، بيمسك الغسالة من الجنبين) ---- */
 // المقاسات دي مفترضة لحد ما توصل صور الونشين، وكلها هنا عشان تتغير من مكان واحد (بالمتر)
@@ -4203,9 +4203,13 @@ function t3Queue(dt){
   const W = T3.mode === "walk" && T3.WK && T3.WK.init ? T3.WK : null, HT = T3F.hT, HP = T3F.hP, v = T3F.speed*dt, held = new Set();
   const order = T3F.items.filter(it => !it.fz).sort((p, q) => q.d - p.d), bodies = [];
   const busy = (it, want, a, b) => it.d < a && want >= a && T3F.items.some(o => o !== it && !o.fz && o.d >= a && o.d < b);
-  let lead = null;
+  let lead = null; const cutB = [];
+  if(W && T3F.beamM) T3F.beamM.forEach(B => { const dx = W.x - B.x, dz = W.z - B.z, al = dx*B.ux + dz*B.uz, ac = -dx*B.uz + dz*B.ux;
+    const on = Math.abs(al) < 0.28 && Math.abs(ac) < B.full/2 && W.y < B.y + 0.1 && W.y + (T3.wH || 1.72) > B.y + 0.1; B.man = on; if(on) cutB.push(B); });
+  if(cutB.length && !T3F.wasCut) t3Say("قطعت الحساس، السير وقف"); T3F.wasCut = cutB.length > 0;
   order.forEach(it => {
     const want = it.d + v, A = t3Bodies(it.d), B = t3Bodies(want); let ok = true;
+    if(cutB.length && A.out.some(b => b.k === "m" && cutB.some(c => b.s >= c.a - 0.05 && b.s <= c.b))) ok = false;
     if(W) for(const b of B.out){ const o = A.out.find(q => q.k === b.k), dn = Math.hypot(b.x - W.x, b.z - W.z), d0 = o ? Math.hypot(o.x - W.x, o.z - W.z) : 9;
       if(dn < 0.62*T3SZ.sx && dn < d0 - 1e-6 && W.y < b.y + T3SZ.H && W.y + 1.7 > b.y) ok = false; }
     if(ok && lead){ const L = lead.bd.out; for(const b of B.out){ const l = L.find(q => q.k === b.k), o = A.out.find(q => q.k === b.k); if(l && o && l.s > o.s - 1e-6 && l.s - b.s < (b.k === "t" ? 0.62 : 0.72)*T3SZ.sx) ok = false; } }
@@ -4463,7 +4467,7 @@ function t3FlowStep(dt){
   }
   T3F.items.forEach(it => { it._hang = null; });
   // شعاع الحساس: خط أحمر خفيف بعرض السير، بيتقطع عند الكابينة لما تقطعه
-  if(T3F.beamM){ const cut = T3F.cutS || []; T3F.beamM.forEach(B => { const hit = cut.some(x => Math.abs(x + 0.28 - B.s) < 0.3 || (B.s >= x - 0.28 && B.s <= x + 0.28));
+  if(T3F.beamM){ const cut = T3F.cutS || []; T3F.beamM.forEach(B => { const hit = B.man || cut.some(x => Math.abs(x + 0.28 - B.s) < 0.3 || (B.s >= x - 0.28 && B.s <= x + 0.28));
       B.ln.scale.z = hit ? B.gap : B.full; B.ln.position.z = hit ? B.side*(B.full - B.gap)/2 : 0; }); }
   T3F.cutS = [];
 }
