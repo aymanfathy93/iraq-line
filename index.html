@@ -2204,7 +2204,7 @@ function t3Build(){
   t3LookMats();
   const W = T3.world = new THREE.Group(); sc.add(W); T3.turnPlate = null; T3.turnTop = 0;
   if(T3.sel) t3Card(null);
-  T3.hits = []; T3.cols = []; T3.belts = []; T3.labels = []; T3.sensHits = [];
+  T3.hits = []; T3.cols = []; T3.surf = []; T3.belts = []; T3.labels = []; T3.sensHits = [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   T3.ramp = (() => { try{ return t3Ramp(); }catch(e){ return null; } })();
   LAYOUT.forEach((o, id) => {
@@ -2661,7 +2661,10 @@ function t3Item(id, o){
   base.position.set((o.x + o.l/2)/100, 0, (o.y + o.w/2)/100);
   base.rotation.y = -(o.r || 0) * Math.PI/180;
   base.updateMatrixWorld(true);
-  if(isConv || hh > 0) T3.cols.push(new THREE.Box3().setFromObject(hit).expandByScalar(0.05));
+  const walkOn = isConv || t3LookOf(id) === "ramp";
+  if(isConv || hh > 0){ const bb = new THREE.Box3().setFromObject(hit).expandByScalar(0.05); if(walkOn) bb.conv = id; T3.cols.push(bb); }
+  // سطح السير نفسه للراجل: ارتفاعه في كل نقطة على طوله (السيور المايلة والرامب)، والسير الشغال بيشيله معاه
+  if(walkOn) T3.surf.push({ S:t3Seg(id), hw:o.w/200, ramp:!isConv });
   const named = p && p.slot && t3LookOf(id);
   const sp = t3Label(p && p.slot && !named ? String(+id.slice(2)) : (p ? p.n : id), !!(p && p.slot && !named)); sp.userData.s0 = sp.scale.clone(); T3.labels.push(sp);
   sp.position.set(base.position.x, hmax + 1.1, base.position.z);
@@ -2720,59 +2723,111 @@ function t3Blocked(px, pz){
 /* ---- العامل في وضع امشي: جاكت أزرق، جينز، جزمة سيفتي، ومكتوب على ضهره ELARABY. مفاصل حقيقية (وسط، ضهر، صدر، رقبة، راس، كتف، كوع، رسغ، ورك، ركبة، كاحل) ---- */
 function t3Worker(){
   if(T3.WK) return T3.WK;
-  const THREE = T3.THREE, S = o => new THREE.MeshStandardMaterial(o);
-  const M = { jk:S({ color:0x1f4fb8, roughness:.75 }), jk2:S({ color:0x1a429c, roughness:.8 }), jn:S({ color:0x22304e, roughness:.85 }), sh:S({ color:0x1b1c1f, roughness:.6 }),
-    sk:S({ color:0xc9926b, roughness:.7 }), hr:S({ color:0x231a14, roughness:.9 }), ref:S({ color:0xd9dde0, roughness:.25, metalness:.6 }), bd:S({ color:0x5d8fe6, roughness:.5 }), ey:S({ color:0x15120f, roughness:.4 }) };
-  const cap = (r, len, m) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), m); o.castShadow = true; return o; };
-  const bx = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; return o; };
-  const J = () => new THREE.Group();
-  const root = J(), hips = J(), spine = J(), chest = J(), neck = J(), head = J();
-  root.add(hips); hips.position.y = 0.94; hips.add(spine); spine.position.y = 0.08; spine.add(chest); chest.position.y = 0.2; chest.add(neck); neck.position.y = 0.26; neck.add(head); head.position.y = 0.08;
-  // الوسط والجينز
-  const pel = cap(0.13, 0.08, M.jn); pel.rotation.z = Math.PI/2; pel.scale.set(1, 1, 0.75); hips.add(pel);
-  // الجاكت: جسم واسطه مقفولة، ياقة مدببة، جيبين بغطا على الصدر، شريط عاكس قصير على الكتف، وبادج صغير
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.5, 14), M.jk); torso.scale.set(1.15, 1, 0.7); torso.position.y = 0.12; torso.castShadow = true; spine.add(torso);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.05, 14), M.jk2); band.scale.set(1.15, 1, 0.7); band.position.y = -0.12; spine.add(band);
-  const zip = bx(0.012, 0.46, 0.01, M.jk2); zip.position.set(0, 0.12, 0.112); spine.add(zip);
-  [-1, 1].forEach(sg => { const pk = bx(0.09, 0.09, 0.01, M.jk2); pk.position.set(sg*0.085, 0.25, 0.108); chest.parent.add(pk); const fl = bx(0.095, 0.025, 0.014, M.jk2); fl.position.set(sg*0.085, 0.3, 0.11); spine.add(fl);
-    const col = bx(0.09, 0.05, 0.02, M.jk2); col.position.set(sg*0.06, 0.36, 0.085); col.rotation.set(-0.3, 0, sg*0.5); spine.add(col); });
-  const badge = bx(0.045, 0.06, 0.004, M.bd); badge.position.set(0.085, 0.18, 0.118); spine.add(badge);
-  const collarB = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.05, 12), M.jk2); collarB.position.y = 0.35; spine.add(collarB);
-  // ELARABY على الضهر بخط الموقع
-  { const c = document.createElement("canvas"); c.width = 512; c.height = 128; const q = c.getContext("2d");
-    const draw = () => { q.clearRect(0, 0, 512, 128); q.fillStyle = "#ffffff"; q.font = "700 78px 'Readex Pro', system-ui, sans-serif"; q.textAlign = "center"; q.textBaseline = "middle"; if("letterSpacing" in q) q.letterSpacing = "10px"; q.fillText("ELARABY", 256, 66); tx.needsUpdate = true; };
-    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; draw(); if(document.fonts) document.fonts.load("700 78px 'Readex Pro'").then(draw).catch(() => {});
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), new THREE.MeshStandardMaterial({ map:tx, transparent:true, roughness:.7 })); pl.position.set(0, 0.24, -0.123); pl.rotation.y = Math.PI; spine.add(pl); }
-  // الراس: وش بسيط، شعر قصير غامق
-  const sk = cap(0.05, 0.06, M.sk); sk.position.y = -0.02; neck.add(sk);
-  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), M.sk); hd.scale.set(0.95, 1.12, 1); hd.position.y = 0.09; hd.castShadow = true; head.add(hd);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.108, 18, 10, 0, Math.PI*2, 0, Math.PI*0.55), M.hr); hair.scale.set(0.97, 1.12, 1.03); hair.position.set(0, 0.1, -0.008); head.add(hair);
-  [-1, 1].forEach(sg => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), M.ey); e.position.set(sg*0.035, 0.11, 0.098); head.add(e); const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), M.sk); ear.scale.set(0.5, 1, 0.8); ear.position.set(sg*0.1, 0.09, 0); head.add(ear); });
-  const nose = bx(0.02, 0.035, 0.025, M.sk); nose.position.set(0, 0.075, 0.105); head.add(nose);
-  // الدراعات: كتف ← كوع ← رسغ
-  const arm = sg => { const sh = J(); sh.position.set(sg*0.21, 0.3, 0); spine.add(sh);
-    const up = cap(0.048, 0.24, M.jk); up.position.y = -0.14; sh.add(up);
-    const strip = bx(0.1, 0.022, 0.1, M.ref); strip.position.y = -0.02; sh.add(strip);
-    const pk = bx(0.012, 0.06, 0.05, M.jk2); pk.position.set(sg*0.046, -0.1, 0); sh.add(pk);
-    const el = J(); el.position.y = -0.29; sh.add(el); const lo = cap(0.042, 0.21, M.jk); lo.position.y = -0.12; el.add(lo);
-    const wr = J(); wr.position.y = -0.255; el.add(wr); const hn = cap(0.035, 0.05, M.sk); hn.position.y = -0.05; hn.scale.set(1, 1, 0.7); wr.add(hn);
-    return { sh, el, wr }; };
-  // الرجلين: ورك ← ركبة ← كاحل، والجزمة
-  const leg = sg => { const hp = J(); hp.position.set(sg*0.095, -0.03, 0); hips.add(hp);
-    const th = cap(0.068, 0.34, M.jn); th.position.y = -0.21; hp.add(th);
-    const kn = J(); kn.position.y = -0.43; hp.add(kn); const sn = cap(0.055, 0.33, M.jn); sn.position.y = -0.2; kn.add(sn);
-    const an = J(); an.position.y = -0.42; kn.add(an); const ft = bx(0.1, 0.085, 0.27, M.sh); ft.position.set(0, -0.045, 0.055); an.add(ft);
-    return { hp, kn, an }; };
-  const L = { aL:arm(1), aR:arm(-1), lL:leg(1), lR:leg(-1) };
+  const THREE = T3.THREE;
+  // جسم واحد متصل على هيكل عضمي: الجلد بيتني عند الكوع والركبة والوسط، والراس والإيدين والجزمة ماشيين مع عضمتهم
+  const B = {}, bone = (n, p, x, y, z) => { const o = new THREE.Bone(); o.name = n; o.position.set(x, y, z); if(p) B[p].add(o); B[n] = o; return o; };
+  bone("hips", null, 0, 0.94, 0); bone("spine", "hips", 0, 0.08, 0); bone("chest", "spine", 0, 0.2, 0); bone("neck", "chest", 0, 0.24, 0); bone("head", "neck", 0, 0.06, 0);
+  [["L", 1], ["R", -1]].forEach(([k, sg]) => { bone("sh"+k, "spine", sg*0.19, 0.4, 0); bone("el"+k, "sh"+k, 0, -0.29, 0); bone("wr"+k, "el"+k, 0, -0.25, 0);
+    bone("hp"+k, "hips", sg*0.09, -0.03, 0); bone("kn"+k, "hp"+k, 0, -0.43, 0); bone("an"+k, "kn"+k, 0, -0.4, 0); });
+  const names = Object.keys(B), BI = {}; names.forEach((n, i) => BI[n] = i);
+  const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+  const C = { jk:lin(0x2054c2), jk2:lin(0x1a409a), jn:lin(0x5277b0), jn2:lin(0x3e5f95), ref:lin(0xc9ced4), sk:lin(0xc9926b) };
+  const pos = [], col = [], si = [], sw = [], idx = [];
+  const wts = w => { const e = Object.entries(w).sort((p, q) => q[1] - p[1]).slice(0, 4); const t = e.reduce((m, p) => m + p[1], 0); const i4 = [0, 0, 0, 0], w4 = [0, 0, 0, 0]; e.forEach(([n, v], j) => { i4[j] = BI[n]; w4[j] = v/t; }); return [i4, w4]; };
+  const vtx = (p, c, w) => { pos.push(p[0], p[1], p[2]); col.push(...c); const [i4, w4] = wts(w); si.push(...i4); sw.push(...w4); return pos.length/3 - 1; };
+  // حلقة: y، نص العرض، العمق قدام وورا، مكانها، اللون والعضم
+  const ringPt = (R, th) => [R.x + R.rx*Math.sin(th), R.y, R.z + (Math.cos(th) >= 0 ? R.f : R.b)*Math.cos(th)];
+  const tube = (rings, n, capB, capT) => {
+    const st = rings.map(R => { const o = []; for(let j = 0; j < n; j++) o.push(vtx(ringPt(R, j/n*Math.PI*2), R.c, R.w)); return o; });
+    for(let i = 0; i < rings.length - 1; i++) for(let j = 0; j < n; j++){ const j1 = (j + 1)%n, a = st[i][j], b = st[i][j1], c = st[i + 1][j1], d = st[i + 1][j]; idx.push(a, b, c, a, c, d); }
+    if(capB){ const R = rings[0], m = vtx([R.x, R.y - 0.004, R.z], R.c, R.w); for(let j = 0; j < n; j++) idx.push(m, st[0][(j + 1)%n], st[0][j]); }
+    if(capT){ const k = rings.length - 1, R = rings[k], m = vtx([R.x, R.y + 0.004, R.z], R.c, R.w); for(let j = 0; j < n; j++) idx.push(m, st[k][j], st[k][(j + 1)%n]); }
+  };
+  const R = (y, rx, f, b, c, w, x = 0, z = 0) => ({ y, rx, f, b, c, w, x, z });
+  // الجسم: جينز تحت، الجاكت نازل يغطيه، وسط أضيق، صدر أعمق، كتاف مايلة للرقبة
+  const TR = [
+    R(0.85, 0.06, 0.045, 0.05, C.jn, { hips:1 }), R(0.875, 0.14, 0.085, 0.095, C.jn, { hips:1 }), R(0.89, 0.163, 0.098, 0.112, C.jn, { hips:1 }), R(0.925, 0.166, 0.1, 0.112, C.jn, { hips:1 }),
+    R(0.925, 0.178, 0.114, 0.124, C.jk2, { hips:1 }), R(0.965, 0.171, 0.108, 0.117, C.jk2, { hips:0.6, spine:0.4 }), R(0.965, 0.171, 0.108, 0.117, C.jk, { hips:0.6, spine:0.4 }),
+    R(1.04, 0.156, 0.103, 0.1, C.jk, { spine:1 }), R(1.13, 0.158, 0.112, 0.1, C.jk, { spine:0.6, chest:0.4 }), R(1.23, 0.163, 0.124, 0.104, C.jk, { chest:1 }),
+    R(1.32, 0.172, 0.124, 0.112, C.jk, { chest:1 }), R(1.385, 0.19, 0.114, 0.11, C.jk, { chest:0.8, shL:0.1, shR:0.1 }), R(1.42, 0.188, 0.102, 0.1, C.jk, { chest:0.8, shL:0.1, shR:0.1 }), R(1.448, 0.155, 0.09, 0.088, C.jk, { chest:1 }), R(1.485, 0.095, 0.078, 0.076, C.jk, { chest:0.85, neck:0.15 }), R(1.5, 0.07, 0.068, 0.066, C.jk, { chest:0.7, neck:0.3 }) ];
+  tube(TR, 28, true, true);
+  const at = y => { let i = 0; while(i < TR.length - 2 && TR[i + 1].y <= y) i++; const A = TR[i], Bq = TR[i + 1], t = Math.min(1, Math.max(0, (y - A.y)/((Bq.y - A.y) || 1))), m = (p, q) => p + (q - p)*t;
+    const w = {}; for(const k in A.w) w[k] = (w[k] || 0) + A.w[k]*(1 - t); for(const k in Bq.w) w[k] = (w[k] || 0) + Bq.w[k]*t; return { y, rx:m(A.rx, Bq.rx), f:m(A.f, Bq.f), b:m(A.b, Bq.b), x:0, z:0, w }; };
+  // ياقة واقفة، والرقبة قصيرة تحت الفك
+  tube([R(1.48, 0.088, 0.08, 0.078, C.jk2, { chest:0.85, neck:0.15 }), R(1.53, 0.068, 0.066, 0.066, C.jk2, { chest:0.5, neck:0.5 }), R(1.535, 0.06, 0.058, 0.058, C.jk2, { chest:0.5, neck:0.5 })], 22, false, false);
+  tube([R(1.44, 0.056, 0.052, 0.054, C.sk, { chest:1 }), R(1.5, 0.054, 0.05, 0.054, C.sk, { neck:1 }), R(1.57, 0.05, 0.046, 0.05, C.sk, { head:1 })], 16, false, true);
+  // الدراعات: الكتف جوه الجسم، شريط عاكس، كوع بيتني، أسورة غامقة
+  [["L", 1], ["R", -1]].forEach(([k, sg]) => { const x = sg*0.19, sh = "sh"+k, el = "el"+k, wr = "wr"+k;
+    tube([R(1.445, 0.012, 0.012, 0.012, C.jk, { chest:0.5, [sh]:0.5 }, x - sg*0.015), R(1.44, 0.033, 0.034, 0.033, C.jk, { chest:0.45, [sh]:0.55 }, x - sg*0.01), R(1.427, 0.05, 0.052, 0.05, C.jk, { chest:0.35, [sh]:0.65 }, x - sg*0.004), R(1.405, 0.058, 0.057, 0.056, C.jk, { [sh]:1 }, x),
+      R(1.355, 0.055, 0.055, 0.054, C.jk, { [sh]:1 }, x), R(1.355, 0.056, 0.056, 0.055, C.ref, { [sh]:1 }, x), R(1.33, 0.055, 0.055, 0.054, C.ref, { [sh]:1 }, x), R(1.33, 0.054, 0.054, 0.053, C.jk, { [sh]:1 }, x),
+      R(1.27, 0.051, 0.052, 0.05, C.jk, { [sh]:1 }, x), R(1.165, 0.047, 0.047, 0.047, C.jk, { [sh]:0.8, [el]:0.2 }, x), R(1.13, 0.046, 0.047, 0.047, C.jk, { [sh]:0.5, [el]:0.5 }, x),
+      R(1.095, 0.046, 0.047, 0.046, C.jk, { [sh]:0.2, [el]:0.8 }, x), R(1.0, 0.044, 0.045, 0.043, C.jk, { [el]:1 }, x), R(0.915, 0.038, 0.039, 0.038, C.jk, { [el]:1 }, x),
+      R(0.915, 0.041, 0.041, 0.041, C.jk2, { [el]:1 }, x), R(0.885, 0.04, 0.04, 0.04, C.jk2, { [el]:0.6, [wr]:0.4 }, x)], 14, true, false);
+    const hp = "hp"+k, kn = "kn"+k, an = "an"+k, lx = sg*0.09;
+    tube([R(0.075, 0.046, 0.05, 0.05, C.jn2, { [an]:0.6, [kn]:0.4 }, lx), R(0.105, 0.047, 0.05, 0.05, C.jn2, { [kn]:0.7, [an]:0.3 }, lx), R(0.12, 0.045, 0.047, 0.047, C.jn, { [kn]:1 }, lx),
+      R(0.2, 0.043, 0.045, 0.05, C.jn, { [kn]:1 }, lx), R(0.33, 0.051, 0.05, 0.064, C.jn, { [kn]:1 }, lx), R(0.44, 0.053, 0.055, 0.055, C.jn, { [kn]:0.75, [hp]:0.25 }, lx),
+      R(0.48, 0.055, 0.058, 0.055, C.jn, { [kn]:0.5, [hp]:0.5 }, lx), R(0.53, 0.058, 0.06, 0.058, C.jn, { [hp]:0.8, [kn]:0.2 }, lx), R(0.7, 0.07, 0.072, 0.075, C.jn, { [hp]:1 }, lx),
+      R(0.86, 0.08, 0.08, 0.088, C.jn, { [hp]:0.85, hips:0.15 }, lx), R(0.94, 0.078, 0.078, 0.085, C.jn, { [hp]:0.5, hips:0.5 }, lx), R(0.975, 0.04, 0.04, 0.045, C.jn, { hips:1 }, lx)], 16, false, true);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
+  const root = new THREE.Group(), body = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.78 }));
+  body.castShadow = true; body.frustumCulled = false; body.add(B.hips); root.add(body);
+  root.updateMatrixWorld(true); const skel = new THREE.Skeleton(names.map(n => B[n])); body.bind(skel);
+  // قطعة على سطح الجاكت نفسه (جيوب، سوستة، البادج، والكتابة على الضهر) بتتني معاه
+  const patch = (t0, t1, y0, y1, off, mat, nu = 10, nv = 4) => { const p = [], uv = [], s4 = [], w4 = [], id = [];
+    for(let v = 0; v <= nv; v++){ const r = at(y0 + (y1 - y0)*v/nv), [i4, ww] = wts(r.w); for(let u = 0; u <= nu; u++){ const th = t0 + (t1 - t0)*u/nu, q = { ...r, rx:r.rx + off, f:r.f + off, b:r.b + off }; p.push(...ringPt(q, th)); uv.push(u/nu, v/nv); s4.push(...i4); w4.push(...ww); } }
+    for(let v = 0; v < nv; v++) for(let u = 0; u < nu; u++){ const a = v*(nu + 1) + u, b = a + 1, c = b + nu + 1, d = a + nu + 1; id.push(a, b, c, a, c, d); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); pg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    pg.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(s4, 4)); pg.setAttribute("skinWeight", new THREE.Float32BufferAttribute(w4, 4)); pg.setIndex(id); pg.computeVertexNormals();
+    const m = new THREE.SkinnedMesh(pg, mat); m.frustumCulled = false; root.add(m); m.bind(skel, body.bindMatrix); return m; };
+  const S = o => new THREE.MeshStandardMaterial(o), Mk = S({ color:0x173a8c, roughness:0.8, side:THREE.DoubleSide });
+  patch(-0.022, 0.022, 0.935, 1.445, 0.003, Mk, 1, 12);
+  [1, -1].forEach(sg => { patch(sg > 0 ? 0.2 : -0.72, sg > 0 ? 0.72 : -0.2, 1.19, 1.285, 0.003, Mk); patch(sg > 0 ? 0.18 : -0.74, sg > 0 ? 0.74 : -0.18, 1.285, 1.31, 0.007, Mk); });
+  patch(-0.62, -0.38, 1.13, 1.17, 0.006, S({ color:0x6f9be8, roughness:0.5, side:THREE.DoubleSide }), 4, 2);
+  { const c = document.createElement("canvas"); c.width = 1024; c.height = 160; const q = c.getContext("2d"), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    const draw = () => { q.clearRect(0, 0, 1024, 160); q.fillStyle = "#ffffff"; q.font = "700 132px 'Readex Pro', system-ui, sans-serif"; q.textAlign = "center"; q.textBaseline = "middle"; if("letterSpacing" in q) q.letterSpacing = "14px";
+      const w = q.measureText("ELARABY").width, k = Math.min(1, 980/w); q.save(); q.translate(512, 84); q.scale(k, 1); q.fillText("ELARABY", 0, 0); q.restore(); tx.needsUpdate = true; };
+    draw(); if(document.fonts) document.fonts.load("700 132px 'Readex Pro'").then(draw).catch(() => {});
+    patch(Math.PI - 1.02, Math.PI + 1.02, 1.29, 1.37, 0.004, S({ map:tx, transparent:true, roughness:0.7, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2 }), 16, 3); }
+  // الراس والوش والشعر بخط شعر طبيعي
+  const M = { sk:S({ color:0xc9926b, roughness:0.68 }), hr:S({ color:0x221913, roughness:0.92 }), ey:S({ color:0x17120e, roughness:0.4 }), lp:S({ color:0xa8684f, roughness:0.7 }),
+    sh:S({ color:0x26272c, roughness:0.6 }), so:S({ color:0x111114, roughness:0.9 }) };
+  const mesh = (geo, m, par, x, y, z, sc) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if(sc) o.scale.set(...sc); o.castShadow = true; B[par].add(o); return o; };
+  mesh(new THREE.SphereGeometry(0.102, 24, 18), M.sk, "head", 0, 0.1, 0, [0.94, 1.13, 1.02]);
+  mesh(new THREE.SphereGeometry(0.068, 18, 12), M.sk, "head", 0, 0.035, 0.03, [1.05, 0.95, 0.95]);
+  { const hg = new THREE.SphereGeometry(0.108, 32, 24), pa = hg.attributes.position, v = new THREE.Vector3();
+    for(let i = 0; i < pa.count; i++){ v.fromBufferAttribute(pa, i).normalize(); const a = Math.atan2(v.x, v.z), c = Math.cos(a), h = c > 0 ? 0.08 + 0.36*Math.pow(c, 1.4) : 0.08 + 0.58*c;
+      if(v.y < h){ const r = Math.sqrt(1 - h*h); v.set(Math.sin(a)*r, h, Math.cos(a)*r); } pa.setXYZ(i, v.x*0.108, v.y*0.108, v.z*0.108); }
+    hg.computeVertexNormals(); mesh(hg, M.hr, "head", 0, 0.105, -0.004, [0.95, 1.16, 1.04]); }
+  [-1, 1].forEach(sg => { mesh(new THREE.SphereGeometry(0.012, 10, 8), M.ey, "head", sg*0.034, 0.112, 0.093, [1.2, 0.8, 0.6]);
+    mesh(new THREE.BoxGeometry(0.032, 0.007, 0.01), M.hr, "head", sg*0.035, 0.132, 0.096).rotation.z = -sg*0.12;
+    mesh(new THREE.SphereGeometry(0.02, 10, 8), M.sk, "head", sg*0.097, 0.098, -0.005, [0.45, 1.15, 0.8]); });
+  mesh(new THREE.SphereGeometry(0.016, 10, 8), M.sk, "head", 0, 0.088, 0.1, [0.85, 1.5, 1.05]);
+  mesh(new THREE.BoxGeometry(0.034, 0.006, 0.008), M.lp, "head", 0, 0.052, 0.094);
+  // الإيدين: كف وصباع كبير، والجزمة
+  [["L", 1], ["R", -1]].forEach(([k, sg]) => {
+    const hn = mesh(new THREE.CapsuleGeometry(0.03, 0.075, 4, 12), M.sk, "wr"+k, -sg*0.004, -0.07, 0.004, [0.52, 1, 1.22]); hn.rotation.z = sg*0.12;
+    const th = mesh(new THREE.CapsuleGeometry(0.012, 0.03, 3, 8), M.sk, "wr"+k, -sg*0.01, -0.045, 0.032); th.rotation.set(0.55, 0, -sg*0.35);
+    const shoe = mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 14), M.sh, "an"+k, 0, -0.035, 0.05, [1, 0.8, 1]); shoe.rotation.x = Math.PI/2;
+    mesh(new THREE.BoxGeometry(0.098, 0.022, 0.265), M.so, "an"+k, 0, -0.07, 0.05); });
   T3.scene.add(root);
-  return T3.WK = { root, hips, spine, chest, neck, head, ...L, x:0, z:0, y:0, vy:0, yaw:0, ph:0, v:0, air:false, land:0, crouch:0, run:0, t:0 };
+  const arm = k => ({ sh:B["sh"+k], el:B["el"+k], wr:B["wr"+k] }), leg = k => ({ hp:B["hp"+k], kn:B["kn"+k], an:B["an"+k] });
+  return T3.WK = { root, hips:B.hips, spine:B.spine, chest:B.chest, neck:B.neck, head:B.head, aL:arm("L"), aR:arm("R"), lL:leg("L"), lR:leg("R"), x:0, z:0, y:0, vy:0, yaw:0, ph:0, v:0, air:false, land:0, crouch:0, run:0, t:0 };
 }
 // أعلى سطح ممكن يقف عليه تحت النقطة دي (سير أو ترابيزة)، والحاجات اللي بتمنعه
+function t3SurfH(sf, x, z, r){ const S = sf.S, t = (x - S.cx)*S.ux + (z - S.cz)*S.uz, n = -(x - S.cx)*S.uz + (z - S.cz)*S.ux;
+  if(Math.abs(t) > S.L/2 + r || Math.abs(n) > sf.hw + r) return null; const tc = Math.max(-S.L/2, Math.min(S.L/2, t)); return S.h0 + (S.h1 - S.h0)*(tc + S.L/2)/S.L; }
 function t3Ground(x, z, y){
-  let g = 0; for(const b of T3.cols) if(x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z && b.max.y <= y + 0.22 && b.max.y < 2.2) g = Math.max(g, b.max.y); return g;
+  let g = 0; T3.gSurf = null;
+  for(const b of T3.cols) if(!b.conv && x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z && b.max.y <= y + 0.22 && b.max.y < 2.2) g = Math.max(g, b.max.y);
+  for(const sf of T3.surf || []){ const h = t3SurfH(sf, x, z, 0); if(h != null && h <= y + 0.22 && h >= g){ g = h; T3.gSurf = sf; } }
+  return g;
 }
 function t3Hit(x, z, y){
-  const r = 0.25; for(const b of T3.cols) if(x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > y + 0.22 && b.min.y < y + 1.7) return true;
+  const r = 0.25; for(const b of T3.cols) if(!b.conv && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > y + 0.22 && b.min.y < y + 1.7) return true;
+  for(const sf of T3.surf || []){ const h = t3SurfH(sf, x, z, r); if(h != null && h > y + 0.22) return true; }
   const B = T3.bounds; return !!(B && (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1));
 }
 function t3WalkStep(dt, f, s, run){
@@ -2791,9 +2846,14 @@ function t3WalkStep(dt, f, s, run){
   const g0 = t3Ground(W.x, W.z, W.y);
   if(T3.jumpReq && !W.air){ W.vy = 5.0; W.air = true; W.crouch = 0.35; }
   T3.jumpReq = false;
+  // واقف على سير شغال: السير بيشيله في اتجاهه، ولو السير وقف مبيتحركش
+  if(!W.air && T3.gSurf && !T3.gSurf.ramp){ const sf = T3.gSurf; if(sf.fl == null) sf.fl = beltFlow(sf.S.id) || 0;
+    const run = sf.fl && !(T3F.held && T3F.held.has(sf.S.id)), bv = run ? (T3F.speed || 0)*sf.fl : 0;
+    if(bv){ const bx = W.x + sf.S.ux*bv*dt, bz = W.z + sf.S.uz*bv*dt; if(!t3Hit(bx, W.z, W.y)) W.x = bx; if(!t3Hit(W.x, bz, W.y)) W.z = bz; } }
+  const g1 = t3Ground(W.x, W.z, W.y);
   W.vy -= 13*dt; W.y += W.vy*dt;
-  if(W.y <= g0){ if(W.air && W.vy < -1) W.land = 0.22; W.y = g0; W.vy = 0; W.air = false; }
-  else if(W.y > g0 + 0.02) W.air = true;
+  if(W.y <= g1){ if(W.air && W.vy < -1) W.land = 0.22; W.y = g1; W.vy = 0; W.air = false; }
+  else if(W.y > g1 + 0.02) W.air = true;
   W.land = Math.max(0, W.land - dt); W.crouch = Math.max(0, W.crouch - dt*2.5);
   P.x = W.x; P.z = W.z;
   t3WorkerPose(W, dt);
@@ -2819,14 +2879,14 @@ function t3WorkerPose(W, dt){
   // واقف: نفس وتغيير خفيف في الوزن
   const br = Math.sin(W.t*1.6)*0.012*(1 - walk); hy += br*0.3; roll += Math.sin(W.t*0.5)*0.02*(1 - walk);
   // في الهوا: الركب متنية والدراعات لفوق، والنزول بيتني
-  if(W.air){ const up = W.vy > 0 ? 1 : 0.7; tL = tR = 0.95*up; kL = kR = 1.6*up; aL = aR = 2.4; eL = eR = 0.3; lean = 0.12; }
+  let spr = 0.08; if(W.air){ const up = W.vy > 0 ? 1 : 0.75; tL = tR = 0.55*up; kL = kR = 0.95*up; aL = aR = 0.5; eL = eR = 1.4; lean = 0.1; spr = 0.32; }
   const cr = Math.max(W.land/0.22, W.crouch/0.35); if(cr > 0 && !W.air){ hy -= 0.16*cr; tL = tR = 0.75*cr + tL*(1 - cr); kL = kR = 1.4*cr + kL*(1 - cr); lean += 0.3*cr; aL = aR = 0.6*cr + aL*(1 - cr); }
   W.hips.position.y = hy; W.hips.rotation.set(0, 0, roll);
   W.spine.rotation.set(lean, -roll*1.5, 0); W.chest.scale.setScalar(1);
   W.neck.rotation.x = -lean*0.6; W.head.rotation.y = 0;
   W.lL.hp.rotation.x = -tL; W.lR.hp.rotation.x = -tR; W.lL.kn.rotation.x = kL; W.lR.kn.rotation.x = kR;
   W.lL.an.rotation.x = W.air ? 0.3 : -(kL - tL)*0.6; W.lR.an.rotation.x = W.air ? 0.3 : -(kR - tR)*0.6;
-  W.aL.sh.rotation.set(-aL, 0, 0.08); W.aR.sh.rotation.set(-aR, 0, -0.08); W.aL.el.rotation.x = -eL; W.aR.el.rotation.x = -eR;
+  W.aL.sh.rotation.set(-aL, 0, spr); W.aR.sh.rotation.set(-aR, 0, -spr); W.aL.el.rotation.x = -eL; W.aR.el.rotation.x = -eR;
 }
 function t3Controls(){
   const cv = document.getElementById("c3d"), keys = T3.keys = {};
