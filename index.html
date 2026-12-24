@@ -1316,6 +1316,8 @@ function box(id){
   return {x, y, x2, y2, fx:x2-x, fy:y2-y};
 }
 function overlaps(a, b){
+  // ماكينة المياه والشنبر فوق السير، والغرفة حوالين خط الاختبار: مش تداخل غلط
+  if(typeof t3LookOf === "function" && [a, b].some(i => ["room", "strap", "water"].includes(t3LookOf(i)))) return false;
   const A = corners(a), B = corners(b);
   for(const P of [A, B]) for(let i = 0; i < 2; i++){
     const ex = P[i+1].x - P[i].x, ey = P[i+1].y - P[i].y, L = Math.hypot(ex, ey) || 1, nx = -ey/L, ny = ex/L;
@@ -2000,8 +2002,18 @@ boot();
 const T3 = { THREE:null, ready:false, loading:false, on:false, mode:"walk", ver:"", hits:[], cols:[], belts:[] };
 const T3_SLOT_STYLE = {1:"roller",2:"roller",3:"transfer",4:"roller",5:"roller",6:"roller",7:"roller2",8:"roller2",9:"slat",10:"belt",11:"belt",12:"belt",13:"belt",14:"belt",15:"slat",16:"slat"};
 const T3_PART_STYLE = { edb50a6f:"transfer" };   // سير التغليف 5: القطعة اللي فيها الصليب الدوار
+// شكل الماكينات والحاجات اللي مش سيور، من اسمها (الغرفة والمحولات والشنبر أقسام من غير كود في الشيت)
+function t3LookOf(id){
+  const n = ((lyPart(id) || {}).n || (LAYOUT.get(id) || {}).n || "").trim();
+  if(/غرفة|غرفه/.test(n)) return "room";
+  if(/محول|وحدة كهرباء|وحده كهرباء/.test(n)) return "trafo";
+  if(/شنبر|شمبر/.test(n)) return "strap";
+  if(/تغذية المياه|تغذيه المياه/.test(n) && !/لوح/.test(n)) return "water";
+  if(/لوحة|لوحه/.test(n)) return "panel";
+  return null;
+}
 function t3StyleOf(id){
-  if(isSlot(id)) return T3_SLOT_STYLE[+id.slice(2)] || "belt";
+  if(isSlot(id)) return t3LookOf(id) ? "box" : (T3_SLOT_STYLE[+id.slice(2)] || "belt");
   if(T3_PART_STYLE[id]) return T3_PART_STYLE[id];
   const names = pathOf(id).map(x => x.n).join(" ");
   if(/خط الحل/.test(names)) return "tub3";
@@ -2066,6 +2078,7 @@ function t3Init(){
   T3.checkTex = tex(128, 128, (g, w, h) => { g.fillStyle = "#8d9296"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(220,225,228,.55)"; g.lineWidth = 3; for(let i = -h; i < w; i += 22){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } });
   T3.hazTex = tex(128, 32, (g, w, h) => { g.fillStyle = "#f0c419"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1a1a"; for(let x = -32; x < w + 32; x += 32){ g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 32, 0); g.lineTo(x + 16, 0); g.fill(); } });
   T3.slatTex = tex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#b7bec4"); gr.addColorStop(0.5, "#d3d8dc"); gr.addColorStop(1, "#b2b9bf"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#3b4046"; g.fillRect(0, 0, 6, h); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(7, 0, 2, h); g.fillStyle = "#5d646b"; [10, h - 10].forEach(y => [70, 186].forEach(x => { g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fill(); })); });
+  T3.beltTex2 = tex(256, 64, (g, w, h) => { g.fillStyle = "#9fb3a3"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
   T3.beltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#2e5a4c"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
   const S = (o) => new THREE.MeshStandardMaterial(o);
   T3.M = { frame:S({color:0x8fa6b8, roughness:.55, metalness:.3}), leg:S({color:0x7d95a8, roughness:.6, metalness:.3}), steel:S({color:0xc9ced2, roughness:.22, metalness:.9}),
@@ -2126,6 +2139,50 @@ function t3Build(){
     T3.T = { cx:mx, cz:mz, ty:0.7, dist:Math.min(130, Math.max(20, (x1-x0)*0.6)), az:0, el:0.8 }; }
 }
 
+// مقاسات تقريبية لحد ما تتقاس: الطول والعرض والارتفاع من صف الـ Layout
+function t3LookItem(base, look, L, Wd, hh){
+  const THREE = T3.THREE, M = T3.M, S = o => new THREE.MeshStandardMaterial(o);
+  const LM = T3.lookM || (T3.lookM = { alu:S({ color:0xc8ced3, roughness:.35, metalness:.7 }), glass:S({ color:0xbfd8e6, roughness:.1, metalness:.1, transparent:true, opacity:.18, depthWrite:false, side:THREE.DoubleSide }),
+    blk:S({ color:0x22262a, roughness:.5, metalness:.3 }), wht:S({ color:0xeef0ef, roughness:.5 }), scr:S({ color:0x15263a, roughness:.2, emissive:0x1c4f8a, emissiveIntensity:.4 }), pipe:S({ color:0xd9dde0, roughness:.35, metalness:.6 }), noz:S({ color:0x1d1f22, roughness:.4 }) });
+  const add = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = m !== LM.glass; base.add(o); return o; };
+  const rod = (len, r, m, x, y, z, ax) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m); o.position.set(x, y, z); if(ax === "x") o.rotation.z = Math.PI/2; if(ax === "z") o.rotation.x = Math.PI/2; o.castShadow = true; base.add(o); return o; };
+  if(look === "room"){
+    // غرفة ألمونيوم وزجاج من غير سقف، عشان اللي جواها يبان
+    const nx = Math.max(2, Math.round(L/1.2)), nz = Math.max(2, Math.round(Wd/1.2));
+    for(let i = 0; i <= nx; i++) [-1, 1].forEach(sg => add(0.05, hh, 0.05, LM.alu, -L/2 + L*i/nx, hh/2, sg*Wd/2));
+    for(let i = 1; i < nz; i++) [-1, 1].forEach(sg => add(0.05, hh, 0.05, LM.alu, sg*L/2, hh/2, -Wd/2 + Wd*i/nz));
+    [0.05, 1.0, hh - 0.03].forEach(y => { [-1, 1].forEach(sg => { add(L, 0.05, 0.05, LM.alu, 0, y, sg*Wd/2); add(0.05, 0.05, Wd, LM.alu, sg*L/2, y, 0); }); });
+    [-1, 1].forEach(sg => { add(L, hh, 0.01, LM.glass, 0, hh/2, sg*Wd/2); add(0.01, hh, Wd, LM.glass, sg*L/2, hh/2, 0); });
+    return hh;
+  }
+  if(look === "trafo"){
+    add(L, hh, Wd, LM.blk, 0, hh/2, 0); add(L*0.5, 0.18, 0.01, LM.wht, 0, hh*0.72, Wd/2 + 0.006); add(L + 0.04, 0.04, Wd + 0.04, M.leg, 0, hh + 0.02, 0);
+    return hh;
+  }
+  if(look === "panel"){
+    add(L, hh, Wd, LM.wht, 0, hh/2, 0); add(L*0.55, hh*0.18, 0.01, LM.scr, 0, hh*0.72, Wd/2 + 0.006);
+    for(let i = 0; i < 4; i++) add(0.035, 0.035, 0.02, i % 2 ? M.snR : M.yelBox, -L*0.3 + i*L*0.2, hh*0.5, Wd/2 + 0.01);
+    return hh;
+  }
+  if(look === "strap"){
+    // ماكينة شنبر: بوابة بعمودين فوق السير وراس فوق
+    const cw = 0.22, cd = Math.min(L, 0.5);
+    [-1, 1].forEach(sg => { add(cd, hh, cw, LM.wht, 0, hh/2, sg*(Wd/2 - cw/2)); add(cd + 0.1, 0.04, cw + 0.1, M.leg, 0, 0.02, sg*(Wd/2 - cw/2)); });
+    add(cd, 0.28, Wd, LM.wht, 0, hh - 0.14, 0); add(cd*0.6, 0.12, Wd*0.4, M.gear, 0, hh - 0.34, 0);
+    add(0.02, hh - 0.6, 0.02, M.gear, 0, (hh - 0.6)/2 + 0.3, Wd/2 - cw - 0.02); add(0.02, hh - 0.6, 0.02, M.gear, 0, (hh - 0.6)/2 + 0.3, -(Wd/2 - cw - 0.02));
+    return hh;
+  }
+  if(look === "water"){
+    // ماكينة المياه: شاسيه مواسير فوق الخط، و3 nozzles نازلين على الغسالة
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => rod(hh, 0.03, LM.pipe, sx*(L/2 - 0.04), hh/2, sz*(Wd/2 - 0.04))));
+    [-1, 1].forEach(sz => rod(L, 0.03, LM.pipe, 0, hh - 0.03, sz*(Wd/2 - 0.04), "x")); [-1, 1].forEach(sx => rod(Wd, 0.03, LM.pipe, sx*(L/2 - 0.04), hh - 0.03, 0, "z"));
+    rod(L, 0.025, LM.pipe, 0, hh - 0.25, 0, "x");
+    for(let i = -1; i <= 1; i++){ const x = i*Math.min(0.2, L/4); rod(0.35, 0.012, LM.pipe, x, hh - 0.43, 0); rod(0.06, 0.02, LM.noz, x, hh - 0.63, 0); }
+    add(0.35, 0.45, 0.25, LM.wht, L/2 - 0.2, hh - 0.6, Wd/2 + 0.14);
+    return hh;
+  }
+  add(L, hh, Wd, M.boxm, 0, hh/2, 0); return hh;
+}
 function t3Item(id, o){
   const THREE = T3.THREE, M = T3.M, G = T3.geo;
   const L = Math.max(o.l, 1) / 100, Wd = Math.max(o.w, 1) / 100;
@@ -2179,7 +2236,7 @@ function t3Item(id, o){
     } else {
       // سير: طنبورة في الأول والآخر والسير لافف عليها
       const IW = Wd - 0.06, Lb = Lf - 0.12, r = 0.05;
-      const bt = T3.beltTex.clone(); bt.needsUpdate = true; bt.repeat.set(Lb/0.5, 1); T3.belts.push({ t:bt, id, rep:0.5 });
+      const bt = (/التوب كفر/.test((p || {}).n || "") ? T3.beltTex2 : T3.beltTex).clone(); bt.needsUpdate = true; bt.repeat.set(Lb/0.5, 1); T3.belts.push({ t:bt, id, rep:0.5 });
       const bm = new THREE.MeshStandardMaterial({ map:bt, roughness:.85 });
       const bTop = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.006, IW), bm); bTop.position.y = -0.003; bTop.receiveShadow = true; top.add(bTop);
       const bBot = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.006, IW), M.beltSolid); bBot.position.y = -2*r - 0.003; top.add(bBot);
@@ -2252,7 +2309,16 @@ function t3Item(id, o){
     base.add(gb, mot, fan);
     [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [joints, G.ball, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
       .forEach(([l, g, m, par]) => { const im = mats(l, g, m); if(im){ if(m === M.aisle) im.castShadow = false; par.add(im); } });
+    // خط الاختبار: صف علب برايز رمادي على كمرة فوق السير من ناحية (زي الفيديو)
+    if(/اختبار/.test((p || {}).n || "")){
+      const zs = -(Wd/2 + 0.12), yb = 1.05, rail = new THREE.Mesh(G.beam, M.leg); rail.scale.set(Lf, 0.06, 0.06); rail.position.set(0, yb + 0.12, zs); top.add(rail);
+      [-1, 1].forEach(sg => { const post = new THREE.Mesh(G.beam, M.leg); post.scale.set(0.06, yb + 0.15 + h0, 0.06); post.position.set(sg*(Lf/2 - 0.1), (yb + 0.15 - h0)/2, zs); top.add(post); });
+      const boxes = []; for(let lx = 0.25; lx < Lf - 0.15; lx += 0.45) boxes.push(box(lx - Lf/2, yb, zs + 0.03, 0.14, 0.18, 0.1));
+      const im = mats(boxes, G.beam, M.gear); if(im) top.add(im);
+    }
     hmax = Math.max(h0, h1) + 0.15;
+  } else if(hh > 0 && t3LookOf(id)){
+    hmax = t3LookItem(base, t3LookOf(id), L, Wd, hh);
   } else if(hh > 0){
     const b = new THREE.Mesh(new THREE.BoxGeometry(L, hh, Wd), M.boxm); b.position.y = hh/2; b.castShadow = b.receiveShadow = true; base.add(b);
     const ed = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), M.edge); ed.position.copy(b.position); base.add(ed);
@@ -2266,7 +2332,8 @@ function t3Item(id, o){
   base.rotation.y = -(o.r || 0) * Math.PI/180;
   base.updateMatrixWorld(true);
   if(isConv || hh > 0) T3.cols.push(new THREE.Box3().setFromObject(hit).expandByScalar(0.05));
-  const sp = t3Label(p && p.slot ? String(+id.slice(2)) : (p ? p.n : id), !!(p && p.slot)); sp.userData.s0 = sp.scale.clone(); T3.labels.push(sp);
+  const named = p && p.slot && t3LookOf(id);
+  const sp = t3Label(p && p.slot && !named ? String(+id.slice(2)) : (p ? p.n : id), !!(p && p.slot && !named)); sp.userData.s0 = sp.scale.clone(); T3.labels.push(sp);
   sp.position.set(base.position.x, hmax + 1.1, base.position.z);
   const holder = new THREE.Group(); holder.add(base, sp);
   return holder;
