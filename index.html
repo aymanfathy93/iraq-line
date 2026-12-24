@@ -3279,6 +3279,7 @@ function t3WalkStep(dt, f, s, run){
   const W = t3Worker(), P = T3.P, cam = T3.cam, THREE = T3.THREE;
   if(!W.init){ W.x = P.x; W.z = P.z; W.y = t3Ground(P.x, P.z, 0); W.yaw = P.yaw + Math.PI; W.init = true; }
   if(T3.BK && !T3.BK.placed && !W.air) t3BikePark(W);
+  if(T3.BK && !T3.BK.on && T3.BK.placed) T3.BK.grp.visible = t3Games();   // السكوتر للأدمن بس
   // لو اتحبس جوه ماكينة: يتزق لأقرب أرض فاضية
   if(t3Hit(W.x, W.z, W.y)){ let ok = false; for(let r = 0.2; r < 6 && !ok; r += 0.2) for(let a = 0; a < 16 && !ok; a++){ const nx = W.x + Math.cos(a*Math.PI/8)*r, nz = W.z + Math.sin(a*Math.PI/8)*r; if(!t3Hit(nx, nz, 0)){ W.x = nx; W.z = nz; W.y = 0; W.vy = 0; ok = true; } } }
   const pg3 = document.getElementById("pg-3d"); pg3.classList.add("t3-walking"); pg3.classList.toggle("t3-games", t3Games()); const games = t3Games();
