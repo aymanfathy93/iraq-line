@@ -3110,7 +3110,8 @@ function t3Worker(){
     mesh(new THREE.BoxGeometry(0.098, 0.022, 0.265), M.so, "an"+k, 0, -0.07, 0.05); });
   T3.scene.add(root);
   const arm = k => ({ sh:B["sh"+k], el:B["el"+k], wr:B["wr"+k] }), leg = k => ({ hp:B["hp"+k], kn:B["kn"+k], an:B["an"+k] });
-  return T3.WK = { root, hips:B.hips, spine:B.spine, chest:B.chest, neck:B.neck, head:B.head, aL:arm("L"), aR:arm("R"), lL:leg("L"), lR:leg("R"), x:0, z:0, y:0, vy:0, yaw:0, ph:0, v:0, air:false, land:0, crouch:0, run:0, t:0 };
+  const W0 = T3.WK = { root, hips:B.hips, spine:B.spine, chest:B.chest, neck:B.neck, head:B.head, aL:arm("L"), aR:arm("R"), lL:leg("L"), lR:leg("R"), x:0, z:0, y:0, vy:0, yaw:0, ph:0, v:0, air:false, land:0, crouch:0, run:0, t:0 };
+  t3WorkerGL(W0); return W0;
 }
 // أعلى سطح ممكن يقف عليه تحت النقطة دي (سير أو ترابيزة)، والحاجات اللي بتمنعه
 function t3SurfH(sf, x, z, r){ const S = sf.S, t = (x - S.cx)*S.ux + (z - S.cz)*S.uz, n = -(x - S.cx)*S.uz + (z - S.cz)*S.ux;
@@ -3176,8 +3177,41 @@ function t3WalkStep(dt, f, s, run){
   if(!W.cam) W.cam = cp.clone(); W.cam.lerp(cp, Math.min(1, dt*8)); cam.position.copy(W.cam);
   cam.rotation.set(P.pitch - 0.18, P.yaw, 0, "YXZ");
 }
+// الراجل الحقيقي (ملف worker.glb): بيتحمل في الخلفية، ولحد ما يوصل بيفضل الراجل القديم
+async function t3WorkerGL(W){
+  try{
+    const THREE = T3.THREE, [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
+    const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+    const g = await L.loadAsync("models/worker.glb?v=1"), m = g.scene;
+    m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
+    m.updateMatrixWorld(true);
+    // اللوجو: ELARABY صغير على الصدر شمال وكبير على الضهر، لازق في عضمة الصدر
+    const logo = (w, h, px) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.font = `800 ${px}px Segoe UI, Arial, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("ELARABY", w/2, h/2 + 2);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshStandardMaterial({ map:t, transparent:true, roughness:0.7, polygonOffset:true, polygonOffsetFactor:-4, depthWrite:false }); };
+    const sp = m.getObjectByName("Spine2") || m.getObjectByName("Spine1"), ray = new THREE.Raycaster(), body = []; m.traverse(o => { if(o.isMesh) body.push(o); });
+    const put = (x, y, z, dz, w, h, mat) => { ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0, dz)); const hit = ray.intersectObjects(body, false)[0]; if(!hit || !sp) return;
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); d.position.copy(hit.point).add(new THREE.Vector3(0, 0, -dz*0.006)); if(dz > 0) d.rotation.y = Math.PI; m.add(d); d.updateMatrixWorld(true); sp.attach(d); };
+    const sy = sp ? new THREE.Vector3().setFromMatrixPosition(sp.matrixWorld).y : 1.3;
+    put(0.09, sy + 0.1, 2, -1, 0.1, 0.025, logo(256, 64, 46));
+    put(0, sy + 0.02, -2, 1, 0.3, 0.075, logo(512, 128, 92));
+    W.root.children.forEach(c => c.visible = false);
+    W.root.add(m);
+    const mx = new THREE.AnimationMixer(m), A = {}; g.animations.forEach(c => A[c.name] = mx.clipAction(c));
+    W.gl = { m, mx, A, cur:null };
+  }catch(e){ console.error(e); }
+}
+function t3WorkerGLPose(W, dt){
+  const G = W.gl, v = W.v; let n = "Idle", ts = 1;
+  if(W.air) n = "Jump (in air)";
+  else if(v > 2.4){ n = "Run"; ts = Math.min(1.6, Math.max(0.8, v/3.6)); }
+  else if(v > 0.15){ n = "Walk"; ts = Math.min(1.6, Math.max(0.55, v/1.4)); }
+  const a = G.A[n] || G.A.Idle; if(!a) return;
+  if(G.cur !== n){ const old = G.A[G.cur]; a.reset().setEffectiveWeight(1).play(); if(old) a.crossFadeFrom(old, W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false); G.cur = n; }
+  a.timeScale = ts; G.mx.update(dt);
+}
 function t3WorkerPose(W, dt){
   W.t += dt; W.root.position.set(W.x, W.y, W.z); W.root.rotation.y = W.yaw;
+  if(W.gl){ t3WorkerGLPose(W, dt); return; }
   const v = W.v, run = Math.min(1, Math.max(0, (v - 1.9)/1.5)), walk = Math.min(1, v/0.6);
   W.run += (run - W.run)*Math.min(1, dt*6);
   const stride = 1.25 + 0.75*W.run; W.ph += v*dt*2*Math.PI/stride;
