@@ -2086,6 +2086,7 @@ const T3_PART_STYLE = { edb50a6f:"transfer" };   // سير التغليف 5: ا�
 function t3LookOf(id){
   const n = ((lyPart(id) || {}).n || (LAYOUT.get(id) || {}).n || "").trim();
   if(/رامب|جراي/.test(n)) return "ramp";
+  if(/شاق[ةه] دوران/.test(n)) return "turn";
   if(/نقط[ةه] تغذي[ةه]|ترابيز[ةه].*(التوب كفر|QC|فحص)/.test(n)) return "feed";
   if(/غرفة|غرفه/.test(n)) return "room";
   if(/محول|وحدة كهرباء|وحده كهرباء/.test(n)) return "trafo";
@@ -2285,6 +2286,17 @@ function t3LookItem(base, look, L, Wd, hh, id){
     [-1, 1].forEach(i => { const o = new THREE.Mesh(T3.geo.beam, TR); o.scale.set(0.07, 0.04, Wd); o.position.set(i*(L/2 - 0.03), hh - 0.02, 0); base.add(o); });
     return hh;
   }
+  if(look === "turn"){
+    // شاقة الدوران زي الفيديو: قرص كاوتش رمادي مخضر رفيع (3 سم) فوق سطح السيرين بشوية، عليه فواصل على شكل +، ومحور ورجل تحته
+    const o = LAYOUT.get(id) || {}, top = Math.max(o.z || 0, o.z2 || 0)/100, D = Math.max(L, Wd) + 0.06, th = 0.03;
+    const rb = T3.lookM.turnR || (T3.lookM.turnR = new THREE.MeshStandardMaterial({ color:0x4b524c, roughness:.9 })), sm = T3.lookM.turnS || (T3.lookM.turnS = new THREE.MeshStandardMaterial({ color:0x2c302d, roughness:.95 }));
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(D/2, D/2, th, 48), rb); disc.position.y = top + 0.012 - th/2; disc.castShadow = disc.receiveShadow = true; base.add(disc);
+    [0, Math.PI/2].forEach(a => { const c = new THREE.Mesh(new THREE.BoxGeometry(D - 0.02, 0.002, 0.006), sm); c.position.y = top + 0.013; c.rotation.y = a; base.add(c); });
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.08, 20), M.steel || M.frame); hub.position.y = top - th - 0.04 + 0.012; base.add(hub);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, Math.max(0.05, top - th - 0.07), 14), M.frame); post.position.y = Math.max(0.05, top - th - 0.07)/2; post.castShadow = true; base.add(post);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.015, 0.3), M.frame); plate.position.y = 0.0075; base.add(plate);
+    return top + 0.02;
+  }
   if(look === "ramp"){
     // قطعة واحدة: جنبين صاج على شكل إسفين قاعدتهم على سطح اللي تحتها، وبكر 1 سم كل 2.5 سم بين الجنبين، وتحتهم عوارض. كله على نفس ميل ارتفاع البداية ← النهاية
     const o = LAYOUT.get(id) || {}, z0 = (o.z || 0)/100, z1 = (o.z2 == null ? o.z || 0 : o.z2)/100, zb = Math.min(z0, z1), sf = u => z0 + (z1 - z0)*(u + L/2)/L;
@@ -2431,7 +2443,7 @@ function t3Item(id, o){
   const base = new THREE.Group(), top = new THREE.Group(); base.add(top);
   const p = lyPart(id), style = t3StyleOf(id);
   const h0 = (o.z || 0) / 100, h1 = (o.z2 == null ? o.z || 0 : o.z2) / 100, hh = (o.h || 0) / 100;
-  const isConv = (h0 > 0 || h1 > 0) && !["sockets", "ramp"].includes(t3LookOf(id));   // خطوط الاختبار خطوط فيش، مش سيور
+  const isConv = (h0 > 0 || h1 > 0) && !["sockets", "ramp", "turn"].includes(t3LookOf(id));   // خطوط الاختبار خطوط فيش، مش سيور
   const mats = (list, geo, m) => { if(!list.length) return null; const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mt, i) => im.setMatrixAt(i, mt)); im.castShadow = im.receiveShadow = true; return im; };
   const q = new THREE.Quaternion(), qr = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), v = new THREE.Vector3(), sv = new THREE.Vector3();
   const box = (x, y, z, a, b, c) => new THREE.Matrix4().compose(v.set(x, y, z), q, sv.set(a, b, c));
@@ -2559,7 +2571,7 @@ function t3Item(id, o){
       const im = mats(boxes, G.beam, M.gear); if(im) top.add(im);
     }
     hmax = Math.max(h0, h1) + 0.15;
-  } else if(t3LookOf(id) && (hh > 0 || ["sockets", "ramp"].includes(t3LookOf(id)))){
+  } else if(t3LookOf(id) && (hh > 0 || ["sockets", "ramp", "turn"].includes(t3LookOf(id)))){
     hmax = t3LookItem(base, t3LookOf(id), L, Wd, hh || 2.1, id);
   } else if(hh > 0){
     const b = new THREE.Mesh(new THREE.BoxGeometry(L, hh, Wd), M.boxm); b.position.y = hh/2; b.castShadow = b.receiveShadow = true; base.add(b);
@@ -2815,7 +2827,7 @@ function t3Models(){
         fr.computeVertexNormals();
         return { st, glass:S({ color:0x15181c, roughness:.06, metalness:.55 }), win:S({ color:0x5d656c, roughness:.1, metalness:.4 }), shine:S({ color:0xb8c0c7, roughness:.05, metalness:.9 }),
           blk:S({ color:0x121417, roughness:.45 }), ico:S({ color:0xd9e2ea, emissive:0x9fb6cc, emissiveIntensity:.5 }), backM:S({ color:0x4a4f55, roughness:.4, metalness:.6 }),
-          g:{ front:fr, side:B(0.012, Hh - 0.04, W), deck:B(W, 0.03, W), back:B(W - 0.02, Hh - 0.06, 0.01), bot:B(W - 0.02, 0.02, W - 0.02), foot:B(0.05, 0.04, 0.05), band:B(W, 0.05, 0.07),
+          g:{ front:fr, side:B(0.012, Hh - 0.04, W), deck:B(W, 0.03, W), back:B(W - 0.02, Hh - 0.06, 0.01), bot:B(W - 0.02, 0.02, W - 0.02), foot:new THREE.CylinderGeometry(0.025, 0.028, 0.04, 14), band:B(W, 0.05, 0.07),
             lid:B(W - 0.01, 0.02, W - 0.1), win:B(0.3, 0.004, 0.24), gl:B(0.035, 0.004, W - 0.14), strip:B(W, 0.05, 0.05), line:B(W, 0.006, 0.004), ico:B(0.012, 0.008, 0.003),
             knob:new THREE.CylinderGeometry(0.016, 0.016, 0.012, 14),
             hous:new RoundedBoxGeometry3(W, 0.1, W, 0.014), door:B(W - 0.05, 0.012, W - 0.17), dwin:B(0.3, 0.004, 0.22), dgl:B(0.03, 0.003, W - 0.22),
@@ -2835,8 +2847,12 @@ function t3Models(){
         a(G.line, R.shine, 0, y + 0.082, -W/2 - 0.001);
       });
       add(G.front, R.st, 0, yb, -W/2 + 0.006, 1); [-1, 1].forEach(sg => add(G.side, R.st, sg*(W/2 - 0.006), yb, 0, 1));
-      add(G.bot, R.blk, 0, 0.05, 0);
-      if(opt.top !== false){ [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => add(G.foot, R.blk, i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06))); T3F.topOn(m, Hh); }
+      // قاعدة الغسالة بالرجول: بتتركب على الكابينة وهي مقلوبة على شاقة الدوران
+      const tray = new THREE.Group(); m.add(tray);
+      { const o = new THREE.Mesh(G.bot, R.blk); o.position.y = 0.05; tray.add(o); }
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => { const o = new THREE.Mesh(G.foot, R.blk); o.position.set(i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06)); o.castShadow = true; tray.add(o); });
+      m.userData.base = (on, drop) => { tray.visible = on; tray.position.y = -(drop || 0); };
+      if(opt.top !== false) T3F.topOn(m, Hh);
       // الحلة جوه (باينة من الضهر المفتوح) وصاج الضهر
       const tub = opt.tub === false ? null : make.tub(); if(tub){ tub.position.set(0, 0.2 + T3_TUB.clear*0.95 - 0.08, 0); tub.scale.setScalar(0.95); tub.userData.units(2); m.add(tub); }
       const back = add(G.back, R.backM, 0, yb, W/2 - 0.005, 1);
@@ -2914,6 +2930,14 @@ function t3FlowBuild(){
   Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId, mergeId });
   // الحاجز اللي الحلة بتتقلب عليه: ماسورة صلب واطية على عمودين قصيرين، على الحد بين خط الحلة 1 والخط اللي بعده (من مكانهم الحي)
   T3F.flip = undefined;
+  // شاقة الدوران على مسار الكابينة: اللفة اللي بتوصل اتجاه الكابينة قبلها باتجاهها بعدها، ولو نفس الاتجاه لفة كاملة
+  T3F.turn = null;
+  { const tid = [...LAYOUT.keys()].find(k => t3LookOf(k) === "turn");
+    if(tid){ const S = t3Seg(tid); let best = null;
+      main.segs.forEach(g => { const vx = g.b.x - g.a.x, vz = g.b.z - g.a.z, L2 = vx*vx + vz*vz || 1, t = Math.max(0, Math.min(1, ((S.cx - g.a.x)*vx + (S.cz - g.a.z)*vz)/L2)), px = g.a.x + vx*t, pz = g.a.z + vz*t, dd = Math.hypot(px - S.cx, pz - S.cz);
+        if(!best || dd < best.dd) best = { dd, c:g.d0 + t*g.len }; });
+      // الكابينة مقلوبة لحد الشاقة، تقف في نصها: القاعدة بالرجول تنزل عليها، تلف نص لفة، وبعدها تتقلب 180° وتقف على رجولها
+      if(best && best.dd < 0.6) T3F.turn = { c:best.c, H:1.8, D:4, r:Math.max(S.L, S.o.w/100)/2 + 0.08, F:1.0, top:Math.max(S.h0, S.h1) + 0.012 }; } }
   { const F = t3TubFlip(); if(F){ const THREE = T3.THREE, bm = T3.M.steel, g = new THREE.Group(), a = F.lk.a;
       g.position.set(a.x + F.dx*F.xb, a.y + 0.01 + F.yb, a.z + F.dz*F.xb); g.rotation.y = F.yaw;
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 12), bm); bar.rotation.x = Math.PI/2; bar.castShadow = true; g.add(bar);
@@ -3063,7 +3087,14 @@ function t3FlowStep(dt){
   T3F.items.forEach(it => {
     const d = ((T3F.t * T3F.speed + it.k * T3F.gap) % T3F.P) - T3F.Dmax;   // المسافة لنقطة التجميع
     [it.cab, it.ct, it.wm, it.box].forEach(m => m.visible = false); if(it.base) it.base.visible = false; if(it.cv) it.cv.visible = false;
-    let s = T3F.dC + d, hang = false, onBase = false;
+    let s = T3F.dC + d, hang = false, onBase = false, spin = 0;
+    // الكابينة بتقف على شاقة الدوران وتلف معاها، وبعدين تكمل وتعوّض الوقفة على السير اللي بعدها
+    let fd = 0, bOn = true, bDrop = 0, lift = 0;
+    { const TT = T3F.turn, sm = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); };
+      if(TT){ if(s < TT.c){ fd = Math.PI; spin = Math.PI; bOn = false; }
+        else if(s < TT.c + TT.H){ const u = (s - TT.c)/TT.H; fd = Math.PI; bOn = u >= 0.05; bDrop = 0.45*(1 - sm((u - 0.05)/0.4)); spin = Math.PI*(1 - sm((u - 0.5)/0.45)); s = TT.c; }
+        else { if(s < TT.c + TT.H + TT.D) s = s - TT.H*(1 - (s - TT.c - TT.H)/TT.D);
+          const f0 = TT.c + TT.r + 0.35, v = (s - f0)/TT.F; if(v < 1){ const e = sm(v); fd = Math.PI*(1 - e); lift = Math.sin(Math.PI*Math.min(1, Math.max(0, v)))*0.3; } } } }
     // الكابينة بتستنى تحت ونش الحلة لحد ما الحلة تنزل جواها
     if(HT){ if(d >= HT.dArrC) s = d < HT.rel ? HT.sQ : s - HT.H1; if(d >= HT.hStart && d < HT.end) actT = { it, x:d - HT.hStart }; }
     // الغسالة بتستنى في آخر الخط الرئيسي، الونش يرفعها ويحطها على القاعدة على سير التغليف 1
@@ -3082,7 +3113,11 @@ function t3FlowStep(dt){
       // التوب كفر بتاع الكابينة دي ماشي على السيرين بنفس سرعتها، ويوصل الخط وهي عند نص الترابيزة
       if(it.cv && T3F.tc && !hang && !onBase && s < T3F.sTop){ const u = T3F.tc.toLine ? T3F.tc.len - (T3F.sTop - s) : Math.min(T3F.tc.len, T3F.tc.len - (T3F.sTop - s));
         if(u >= 0 && (T3F.tc.toLine || u < T3F.tc.len)){ it.cv.position.copy(t3CoverAt(u)); it.cv.rotation.y = T3F.tc.yaw; it.cv.visible = true; } }
-      if(hang) it._hang = m; else place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
+      if(m.userData.base) m.userData.base(bOn, bDrop);
+      if(hang) it._hang = m; else { place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
+        if(spin) m.rotation.y += spin;
+        { const TT = T3F.turn; if(TT && Math.abs(s - TT.c) < TT.r){ const w = Math.min(1, (TT.r - Math.abs(s - TT.c))/0.15); m.position.y += Math.max(0, TT.top + 0.01 - m.position.y)*w*w*(3 - 2*w); } }
+        if(fd){ const c = 0.43, yw = m.rotation.y; m.rotation.z += fd; const ox = c*Math.sin(fd); m.position.x += Math.cos(yw)*ox; m.position.z -= Math.sin(yw)*ox; m.position.y += c*(1 - Math.cos(fd)) + lift; } }
     }
     if(it.tub){ it.tub.visible = false;
       if(HT){ if(d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0){ const F = t3TubPose(it, sT); if(F){ const a = F.lk.a; it.tub.position.set(a.x, a.y + 0.01, a.z); it.tub.rotation.set(0, F.yaw, 0); it.tub.visible = true; } else place(it.tub, T3F.tubP, sT); } } }
