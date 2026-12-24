@@ -430,6 +430,19 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .lp-dist input{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1px solid var(--glass-line);background:rgba(6,10,34,.7);font-size:15px;color:inherit}
 .lp-dist small{grid-column:1/-1;color:#FFD98A}
 .lp-act .chipbtn{padding:8px 12px;font-size:13px}
+.st-t{margin:0;font-size:20px}.st-sub{opacity:.75;font-size:13px;margin-top:4px}
+.st-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.st-list li{display:grid;grid-template-columns:26px 54px minmax(0,1fr);gap:10px;align-items:center;background:rgba(255,255,255,.07);border:1px solid var(--glass-line);border-radius:14px;padding:8px}
+.st-list li.st-empty{display:block;opacity:.7;text-align:center;padding:14px}
+.st-n{font-weight:700;text-align:center;opacity:.8}
+.st-ph{width:54px;height:54px;border-radius:10px;border:1px dashed var(--glass-line);background:rgba(255,255,255,.06) center/cover no-repeat;color:inherit;font-size:11px;cursor:pointer}
+.st-ph.big{grid-column:1/-1;width:100%;height:220px;background-size:contain}.st-tx b{display:block;font-size:14px}.st-tx small{opacity:.7;font-size:12px}
+.st-btn{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-start}.st-btn button{border:1px solid var(--glass-line);background:var(--glass);color:inherit;border-radius:9px;padding:5px 10px;font-size:12px;cursor:pointer}.st-btn button:disabled{opacity:.35}.st-btn .danger{color:#ff9a9a}
+.st-form h4{margin:14px 0 8px;font-size:14px}.st-form label{display:grid;gap:4px;font-size:12px;margin-bottom:8px}.st-form input,.st-form select,.st-form textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--glass-line);background:rgba(255,255,255,.08);color:inherit;padding:8px;font:inherit}
+.st-form select option{color:#111}.st-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.st-err{min-height:18px;font-size:13px;color:#ffd38a;margin-top:6px}
+.st-big{height:160px;border-radius:12px;background:rgba(255,255,255,.06) center/contain no-repeat;margin:8px 0}
+#edErr .cf{margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.08)}
 .chipbtn.danger,.btn.danger{color:#FF9C9C;border-color:rgba(255,120,120,.4)}
 .ly-panel h4{margin:14px 0 6px;font-size:13px;font-weight:500;color:var(--muted)}
 .lp-rels{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -678,7 +691,7 @@ const famOf = n => FAMILIES.find(f=>f.test(n));
 const secLabel = b => b.sections.length <= 2 ? b.sections.join("، ") : `${b.sections.slice(0,2).join("، ")} +${b.sections.length-2}`;
 function normBox(v){ v = String(v||"").trim(); if(!v) return ""; const m = v.match(/\d+/); return m ? "BOX-" + m[0].replace(/^0+(?=\d)/,"").padStart(2,"0") : v.toUpperCase(); }
 
-let LAYOUT = new Map(), RELS = new Map();
+let LAYOUT = new Map(), RELS = new Map(), FEAT = {}, STEPS = new Map();
 /* أقسام الرسمة اللي لسه ما اتحددتش بجزء: كودها B-01 .. */
 const isSlot = id => /^B-\d{1,3}$/.test(String(id || ""));
 const lyPart = id => parts.get(id) || (isSlot(id) && LAYOUT.has(id) ? {id, n:LAYOUT.get(id).n || "قسم", t:"", p:"", slot:true} : null);
@@ -686,7 +699,10 @@ const DIRS = {"":"مفيش", ab:"من أ إلى ب", ba:"من ب إلى أ", bot
 const DIR_FROM_TXT = Object.fromEntries(Object.entries(DIRS).map(([k,v]) => [v,k]));
 function ingestLayout(d){
   LAYOUT = new Map(); RELS = new Map();
-  (d.layout||[]).forEach(([id,x,y,l,w,r,h,z,z2,n]) => { if(parts.has(id) || isSlot(id)) LAYOUT.set(id, {n:isSlot(id) ? (n || "قسم " + +id.slice(2)) : undefined, x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10, h:+h||0, z:+z||0, z2:(z2===""||z2==null) ? null : +z2||0}); });
+  FEAT = d.features || {}; STEPS = new Map();
+  (d.steps||[]).forEach(([sid,line,ord,name,type,part,shape,pos,ph]) => { (STEPS.get(line) || STEPS.set(line, []).get(line)).push({ id:sid, line, ord:+ord||0, name:name||"", type:type||"تركيب", part:part||"", shape:shape||"من غير شكل", pos:pos === "" || pos == null ? null : +pos, ph:!!ph }); });
+  STEPS.forEach(a => a.sort((p, q) => p.ord - q.ord));
+  (d.layout||[]).forEach(([id,x,y,l,w,r,h,z,z2,n,gd]) => { if(parts.has(id) || isSlot(id)) LAYOUT.set(id, {n:isSlot(id) ? (n || "قسم " + +id.slice(2)) : undefined, x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10, h:+h||0, z:+z||0, z2:(z2===""||z2==null) ? null : +z2||0, ...(FEAT.guides ? { gd:(gd === "فيه" || gd === "مفيش") ? gd : "" } : {})}); });
   (d.rels||[]).forEach(([id,a,b,dir,notes]) => { if(parts.has(a) && parts.has(b)) RELS.set(id, {id, a, b, dir:DIR_FROM_TXT[dir] ?? "", notes:notes||"", params:[]}); });
   (d.params||[]).forEach(([rid,name,value,desc]) => { const r = RELS.get(rid); if(r) r.params.push({name, value, desc}); });
 }
@@ -1116,7 +1132,7 @@ async function post(body){
   if(!r.ok) throw new Error(r.error);
   return r;
 }
-const ERR_TXT = {no_edit:"حسابك مش مسموحله يضيف بيانات", auth:"انتهت الجلسة، سجّل دخول تاني", part_not_found:"الجزء ده مش موجود في الشيت", too_big:"الفيديو أكبر من 100 ميجا", upload_expired:"الرفع اتأخر، جرّب تاني"};
+const ERR_TXT = {no_admin:"إضافة خطوات التصنيع لمدير النظام بس", conflict:"حد تاني عدّل الخانة دي قبلك", no_edit:"حسابك مش مسموحله يضيف بيانات", auth:"انتهت الجلسة، سجّل دخول تاني", part_not_found:"الجزء ده مش موجود في الشيت", too_big:"الفيديو أكبر من 100 ميجا", upload_expired:"الرفع اتأخر، جرّب تاني"};
 async function saveEditor(){
   if(ED.busy) return;
   const o = parts.get(ED.id); if(!o) return;
@@ -1132,7 +1148,18 @@ async function saveEditor(){
   let done = 0;
   try{
     if(Object.keys(fields).length){
-      prog(0, "جاري حفظ البيانات…"); await post({action:"save", id:ED.id, fields}); done++;
+      prog(0, "جاري حفظ البيانات…");
+      const base = {}; Object.keys(fields).forEach(k => { if(k !== "video") base[k] = cur[k] || ""; });
+      const rs = await apiPost({token:SESSION.token, action:"save", id:ED.id, fields, base, force:!!ED.force});
+      if(!rs.ok && rs.error === "conflict"){
+        // حد تاني عدّل نفس الخانة: نعرض كلامه الأحدث ونسيب الحفظ لما يدوس تاني
+        const lab = {desc:"الوصف", spec:"المواصفات الفنية", asm:"ملاحظات الفك والتركيب", box:"رقم الصندوق", notes:"ملاحظات عامة"};
+        ED.force = true; ED.busy = false; $("#edSave").disabled = false; $("#edProg").hidden = true;
+        $("#edErr").innerHTML = "حد تاني عدّل الكلام ده قبلك:" + Object.entries(rs.conflicts || {}).map(([k, v]) => `<div class="cf"><b>${esc(lab[k] || k)}:</b> ${esc(v) || "(فاضي)"}</div>`).join("") + "دوس حفظ تاني لو عايز تكتب كلامك مكانه.";
+        return;
+      }
+      if(!rs.ok) throw new Error(rs.error);
+      ED.force = false; done++;
       Object.entries(fields).forEach(([k, v]) => { if(k === "video"){ o.hasVideo = true; $("#edVLink").value = ""; } else o[k] = k === "box" ? normBox(v) : v; });
     }
     for(const ref of [...ED.del]){
@@ -1652,6 +1679,78 @@ function lyStatus(s, msg){
 }
 $("#lySave").addEventListener("click", () => { if($("#lySave").dataset.s === "err") lyFlush(); });
 window.addEventListener("beforeunload", e => { if(LYQ.items.size || LYQ.removed.size || LYQ.busy){ e.preventDefault(); e.returnValue = ""; } });
+/* ================= خطوات التصنيع على كل خط ================= */
+const STEP_TYPES = ["تركيب", "فحص"], STEP_SHAPES = ["من غير شكل", "ميكانيكال", "موتور", "سير الموتور"];
+function stepImg(id){
+  const k = "st:" + id; if(imgCache.has(k)) return imgCache.get(k);
+  const p = api({action:"stepImg", token:SESSION.token, id}).then(r => { if(!r.ok) throw new Error(r.error); return `data:${r.mime};base64,${r.b64}`; });
+  imgCache.set(k, p); p.catch(() => imgCache.delete(k)); return p;
+}
+const ST = { line:null, edit:null, busy:false };
+function stepsOpen(line, keepMsg){
+  ST.line = line; const p = lyPart(line) || parts.get(line) || {}, L = STEPS.get(line) || [], ad = !!USER.admin, o = LAYOUT.get(line) || {};
+  const card = $("#card"), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${x}</option>`).join("");
+  const e = ST.edit && L.find(x => x.id === ST.edit) || null;
+  card.innerHTML = `<div class="card-hd"><button class="icon-btn" data-stx aria-label="إغلاق">${X_ICON}</button><h3 class="st-t">خطوات التصنيع</h3><div class="st-sub">${esc(p.n || line)}</div></div>
+    <div class="card-bd">
+      <ol class="st-list">${L.map((x, i) => `<li data-id="${x.id}">
+        <span class="st-n">${i + 1}</span>
+        <button class="st-ph" data-ph="${x.id}" ${x.ph ? "" : (ad ? "" : "disabled")} aria-label="الصورة">${x.ph ? "" : (ad ? "+ صورة" : "")}</button>
+        <div class="st-tx"><b>${esc(x.name)}</b><small>${esc(x.type)}${x.part ? " · " + esc(x.part) : ""}${x.shape && x.shape !== "من غير شكل" ? " · " + esc(x.shape) : ""}${x.pos != null ? " · " + x.pos + " سم" : ""}</small></div>
+        ${ad ? `<div class="st-btn"><button data-up="${x.id}" ${i ? "" : "disabled"} aria-label="لفوق">↑</button><button data-dn="${x.id}" ${i < L.length - 1 ? "" : "disabled"} aria-label="لتحت">↓</button><button data-ed="${x.id}">تعديل</button><button data-del="${x.id}" class="danger">شيل</button></div>` : ""}
+      </li>`).join("") || `<li class="st-empty">لسه مفيش خطوات على الخط ده</li>`}</ol>
+      ${ad ? `<div class="st-form">
+        <h4>${e ? "تعديل الخطوة" : "خطوة جديدة"}</h4>
+        <label><span>اسم الخطوة</span><input id="stName" value="${e ? esc(e.name) : ""}"></label>
+        <div class="st-row"><label><span>النوع</span><select id="stType">${opt(STEP_TYPES, e ? e.type : "تركيب")}</select></label>
+        <label><span>الشكل في الـ 3D</span><select id="stShape">${opt(STEP_SHAPES, e ? e.shape : "من غير شكل")}</select></label></div>
+        <div class="st-row"><label><span>الجزء اللي بيتضاف</span><input id="stPart" value="${e ? esc(e.part) : ""}"></label>
+        <label><span>المكان من أول الخط (سم)</span><input id="stPos" type="number" min="0" max="${o.l || ""}" inputmode="decimal" placeholder="بالترتيب" value="${e && e.pos != null ? e.pos : ""}"></label></div>
+        <div class="row3"><button class="chipbtn primary" id="stSave">${e ? "حفظ التعديل" : "إضافة"}</button>${e ? `<button class="chipbtn" id="stCancel">إلغاء</button>` : ""}</div>
+        <h4>كذا خطوة مرة واحدة</h4>
+        <textarea id="stBulk" rows="4" placeholder="كل سطر خطوة"></textarea>
+        <div class="row3"><button class="chipbtn" id="stBulkAdd">إضافة السطور</button></div>
+      </div>` : ""}
+      <div class="st-err" id="stErr">${keepMsg ? esc(keepMsg) : ""}</div>
+      <input type="file" accept="image/*" id="stFile" hidden>
+    </div>`;
+  $("#modal").hidden = false;
+  card.querySelector("[data-stx]").onclick = () => { $("#modal").hidden = true; ST.edit = null; };
+  card.querySelectorAll("[data-ph]").forEach(b => { const x = L.find(y => y.id === b.dataset.ph);
+    if(x && x.ph) stepImg(x.id).then(u => { b.style.backgroundImage = `url("${u}")`; }).catch(() => { b.textContent = "!"; });
+    b.onclick = () => { if(!ad){ b.classList.toggle("big"); return; } ST.ph = b.dataset.ph; $("#stFile").value = ""; $("#stFile").click(); }; });
+  if(!ad) return;
+  const run = async (msg, fn) => { if(ST.busy) return; ST.busy = true; $("#stErr").textContent = msg; try{ await fn(); await refreshData(); stepsOpen(line, ""); }catch(err){ $("#stErr").textContent = (ERR_TXT[err.message] || "ما اتحفظش [" + err.message + "]") + ". جرّب تاني."; } ST.busy = false; };
+  $("#stFile").onchange = () => { const f = $("#stFile").files[0]; if(!f) return; run("جاري رفع الصورة…", async () => { const b64 = await shrinkImage(f, 1280, 0.8); await post({action:"stepPhoto", id:ST.ph, b64, mime:"image/jpeg"}); imgCache.delete("st:" + ST.ph); }); };
+  const move = (id, d) => { const ids = L.map(x => x.id), i = ids.indexOf(id), j = i + d; if(j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; run("جاري الترتيب…", () => post({action:"stepOrder", line, ids})); };
+  card.querySelectorAll("[data-up]").forEach(b => b.onclick = () => move(b.dataset.up, -1));
+  card.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => move(b.dataset.dn, 1));
+  card.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { ST.edit = b.dataset.ed; stepsOpen(line); $("#stName").focus(); });
+  card.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const x = L.find(y => y.id === b.dataset.del); if(x && confirm(`تشيل خطوة "${x.name}"؟`)) run("جاري الشيل…", () => post({action:"stepDelete", id:x.id})); });
+  const c = $("#stCancel"); if(c) c.onclick = () => { ST.edit = null; stepsOpen(line); };
+  $("#stSave").onclick = () => { const name = $("#stName").value.trim(); if(!name){ $("#stErr").textContent = "اكتب اسم الخطوة"; return; }
+    const st = { id:ST.edit || "", line, name, type:$("#stType").value, shape:$("#stShape").value, part:$("#stPart").value.trim(), pos:$("#stPos").value.trim() };
+    run("جاري الحفظ…", async () => { await post({action:"stepSave", step:st}); ST.edit = null; }); };
+  $("#stBulkAdd").onclick = () => { const names = $("#stBulk").value.split(/\n+/).map(x => x.trim()).filter(Boolean); if(!names.length) return; run("جاري الإضافة…", () => post({action:"stepBulk", line, names})); };
+}
+// كارت الخطوة لما تدوس على علامتها في الـ 3D: اسمها وصورتها
+function t3StepCard(sid){
+  const x = [...STEPS.values()].flat().find(y => y.id === sid); if(!x) return;
+  const card = document.getElementById("t3Card"), p = lyPart(x.line) || {}, L = STEPS.get(x.line) || [];
+  card.innerHTML = `<div class="lp-hd"><div class="t"><b>${esc(x.name)}</b><span class="code">خطوة ${L.indexOf(x) + 1} · ${esc(p.n || "")}</span></div><button class="icon-btn" id="t3x" aria-label="إغلاق">${X_ICON}</button></div>
+    <div class="lp-sub">${esc(x.type)}${x.part ? " · " + esc(x.part) : ""}</div>${x.ph ? `<div class="st-big" id="t3stImg"></div>` : ""}
+    <div class="row3"><button class="chipbtn" id="t3st">كل خطوات الخط</button></div>`;
+  card.hidden = false; T3.sel.visible = false;
+  document.getElementById("t3x").onclick = () => t3Card(null);
+  document.getElementById("t3st").onclick = () => stepsOpen(x.line);
+  if(x.ph) stepImg(x.id).then(u => { const el = document.getElementById("t3stImg"); if(el) el.style.backgroundImage = `url("${u}")`; }).catch(() => {});
+}
+// مكان كل خطوة على خطها (متر من مركز السير على محوره): المكان المكتوب من أول الخط ناحية دخول المنتج، وإلا بالترتيب على طول الخط
+function stepAt(x){
+  const S = t3Seg(x.line), L = STEPS.get(x.line) || [], fl = beltFlow(x.line) || 1, i = L.indexOf(x);
+  const d = x.pos != null ? Math.min(Math.max(x.pos/100, 0), S.L) : S.L*(i + 0.5)/Math.max(1, L.length);
+  return { S, t:fl > 0 ? -S.L/2 + d : S.L/2 - d, frac:d/S.L };
+}
 function lyToast(msg){ const t = $("#lyToast"); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 3500); }
 
 async function lyAutoRelate(id){
@@ -1721,10 +1820,12 @@ function showSelPanel(id){
       <label><span>ارتفاع القطعة (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpH" value="${o.h ? fromCm(o.h) : ""}" ${ed?"":"disabled"}></label>
       <label><span>ارتفاع البداية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpZ" value="${o.z ? fromCm(o.z) : ""}" ${ed?"":"disabled"}></label>
       <label><span>ارتفاع النهاية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpZ2" placeholder="زي البداية" value="${o.z2 == null ? "" : fromCm(o.z2)}" ${ed?"":"disabled"}></label>
+      ${isConv && FEAT.guides ? `<label><span>حواجز جانبية</span><select id="lpGd" ${ed?"":"disabled"}><option value="">الافتراضي (${t3GuidesDef(id) ? "فيه" : "مفيش"})</option><option ${o.gd==="فيه"?"selected":""}>فيه</option><option ${o.gd==="مفيش"?"selected":""}>مفيش</option></select></label>` : ""}
     </div>
     <div class="lp-act">
       <button class="chipbtn" data-open="${id}">تفاصيل الجزء</button>
       <button class="chipbtn" data-dist="${id}">مسافة</button>
+      ${FEAT.steps && isConv ? `<button class="chipbtn" data-steps="${id}">خطوات التصنيع${(STEPS.get(id) || []).length ? ` (${STEPS.get(id).length})` : ""}</button>` : ""}
       ${ed?`<button class="chipbtn danger" id="lpDel">شيل من المخطط</button>`:""}
     </div>
     <h4>العلاقات (${rels.length})</h4>
@@ -1736,6 +1837,8 @@ function showSelPanel(id){
     ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpSensAdd">+ حساس</button></div>` : ""}<div id="lpSensForm"></div>` : ""}`;
   $("#lyPanel").hidden = false;
   $("#lyPanel").querySelectorAll("[data-dist]").forEach(b => b.addEventListener("click", () => distStart(id)));
+  $("#lyPanel").querySelectorAll("[data-steps]").forEach(b => b.addEventListener("click", () => stepsOpen(id)));
+  const gdS = $("#lpGd"); if(gdS && ed) gdS.addEventListener("change", () => { o.gd = gdS.value; lyQueue(id); });
   $("#lyPanel").querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => ed ? sensForm(id, RELS.get(b.dataset.sens)) : openPart(sensOf(id).find(x => x.r.id === b.dataset.sens).sid)));
   if(!ed) return;
   const sa = $("#lpSensAdd"); if(sa) sa.addEventListener("click", () => sensForm(id, null));
@@ -2114,7 +2217,7 @@ function t3StyleOf(id){
   if(/سير|PVC|التوب كفر|القاعدة|القاعده/.test(names)) return "belt";
   return "box";
 }
-function t3Sig(){ return [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir + (isSensRel(r) ? sensVal(r, SENS_D) + sensVal(r, SENS_S) : "")).join("|"); }
+function t3Sig(){ return [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2,o.gd||""].join(",")).join("|") + "#" + [...STEPS.values()].flat().map(x => [x.id,x.ord,x.shape,x.pos,x.name].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir + (isSensRel(r) ? sensVal(r, SENS_D) + sensVal(r, SENS_S) : "")).join("|"); }
 
 async function t3Show(on){
   T3.on = on;
@@ -2939,6 +3042,8 @@ function t3Pick(e){
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left)/r.width*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1), T3.cam);
   const rh = T3.relHits && ray.intersectObjects(T3.relHits, false)[0];
   if(rh){ t3Card(null); openRel(rh.object.userData.rel); return; }
+  const stp = T3.stepHits && T3.stepHits.length && ray.intersectObjects(T3.stepHits, false)[0];
+  if(stp){ t3StepCard(stp.object.userData.step); return; }
   const sh = T3.sensHits && T3.sensHits.length && ray.intersectObjects(T3.sensHits, false)[0];
   if(sh){ t3Card(null); openPart(sh.object.userData.sens); return; }
   const h = ray.intersectObjects(T3.hits, false)[0];
@@ -2958,10 +3063,11 @@ function t3Card(id, obj){
   card.innerHTML = `<div class="lp-hd"><div class="t"><b>${esc(p ? p.n : id)}</b><span class="code">${id}</span></div><button class="icon-btn" id="t3x" aria-label="إغلاق">${X_ICON}</button></div>
     ${p && p.slot ? `<div class="lp-sub">لسه مش متحدد هو أنهي جزء</div>` : `<div class="lp-sub">${esc(trailText(id))}</div>`}
     <div class="lp-dims"><div><span class="muted">الطول</span><br><b>${m(o.l)}</b></div><div><span class="muted">العرض</span><br><b>${m(o.w)}</b></div><div><span class="muted">الارتفاع</span><br><b>${H}</b></div></div>
-    <div class="row3">${p && !p.slot ? `<button class="chipbtn" data-open="${id}">تفاصيل الجزء والصور</button>` : ""}<button class="chipbtn" id="t3ly">${p && p.slot ? "حدده في Layout" : "افتحه في Layout"}</button></div>`;
+    <div class="row3">${p && !p.slot ? `<button class="chipbtn" data-open="${id}">تفاصيل الجزء والصور</button>` : ""}<button class="chipbtn" id="t3ly">${p && p.slot ? "حدده في Layout" : "افتحه في Layout"}</button>${FEAT.steps && ((o.z || 0) > 0 || (o.z2 || 0) > 0) ? `<button class="chipbtn" id="t3st">خطوات التصنيع${(STEPS.get(id) || []).length ? ` (${STEPS.get(id).length})` : ""}</button>` : ""}</div>`;
   card.hidden = false;
   document.getElementById("t3x").onclick = () => t3Card(null);
   document.getElementById("t3ly").onclick = () => { setTab("layout"); setTimeout(() => lyFocus(id), 60); };
+  const st = document.getElementById("t3st"); if(st) st.onclick = () => stepsOpen(id);
 }
 /* ---- حركة المنتج على الخطوط حسب أسهم العلاقات ---- */
 const T3F = { on:false, speed:0.6, gap:2.6, items:[], t:0 };
@@ -2973,6 +3079,7 @@ function t3Seg(id){
 // الجرايات المايلة (رامب): جزء لوحده في الـ Layout، بكر رفيع 1 سم بين جنبين، ميلها من ارتفاع البداية للنهاية. الكابينة بتنزل عليها
 function t3Ramp(){ const k = [...LAYOUT.keys()].find(i => t3LookOf(i) === "ramp"); return k ? t3Seg(k) : null; }
 // الحواجز الجانبية (الدلايل) على السير: من اختيار أيمن لو متسجل، وإلا الافتراضي: مفيش على الخط الرئيسي وسيور التوب كفر
+function t3GuidesDef(id){ return !/^الخط الرئيسي|التوب كفر/.test(((lyPart(id) || {}).n || "").trim()); }
 function t3Guides(id){
   const o = LAYOUT.get(id) || {}; if(o.gd === "فيه") return true; if(o.gd === "مفيش") return false;
   return !/^الخط الرئيسي|التوب كفر/.test(((lyPart(id) || {}).n || "").trim());
@@ -3058,6 +3165,7 @@ function t3Models(){
         [1, -1].forEach(sg => { const o = new THREE.Mesh(new THREE.BoxGeometry(L, 0.012, 0.004), U.blt); o.position.set(dx/2, -0.17, sg*(r1 + r2)/2); o.rotation.y = sg*ang; belt.add(o); }); }
       mech.visible = mot.visible = belt.visible = false; m.add(mech, mot, belt);
       m.userData.units = n => { mech.visible = n >= 1; mot.visible = n >= 2; belt.visible = n >= 2; };
+      m.userData.units3 = (a, b, c) => { mech.visible = a; mot.visible = b; belt.visible = b && c; };
       m.add(t, b, rim); return m; },
     // السلة: درام ستانلس مخرّم أصغر شوية من الحلة، وعليه حلقة اتزان بيضا من فوق
     basket: () => { const m = new THREE.Group(), B = T3F.bkR || (T3F.bkR = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 64; const q = c.getContext("2d"); q.fillStyle = "#c9cfd4"; q.fillRect(0, 0, 64, 64); q.fillStyle = "#5d646b";
@@ -3192,6 +3300,8 @@ function t3FlowBuild(){
   Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId, mergeId });
   // الحاجز اللي الحلة بتتقلب عليه: ماسورة صلب واطية على عمودين قصيرين، على الحد بين خط الحلة 1 والخط اللي بعده (من مكانهم الحي)
   T3F.flip = undefined;
+  // خطوات أيمن على خط الحلة 1 بنفس شكل اللي متحط افتراضي: مكانه هو اللي بيمشي
+  T3F.tubSt = {}; (STEPS.get(T3_TUB.line) || []).forEach(x => { if(x.shape && x.shape !== "من غير شكل" && T3F.tubSt[x.shape] == null) T3F.tubSt[x.shape] = stepAt(x).frac; });
   // شاقة الدوران على مسار الكابينة: اللفة اللي بتوصل اتجاه الكابينة قبلها باتجاهها بعدها، ولو نفس الاتجاه لفة كاملة
   T3F.turn = null;
   { const tid = [...LAYOUT.keys()].find(k => t3LookOf(k) === "turn");
@@ -3219,6 +3329,15 @@ function t3FlowBuild(){
     if(rm){ const o = LAYOUT.get(rm), sw = (o.r || 0) % 180 ? 1 : 0, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, hx = (sw ? o.w : o.l)/200, hz = (sw ? o.l : o.w)/200;
       for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s); if(Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz){ T3F.sBack = Math.max(dMain, s - 1); break; } } } }
   T3F.beams = []; T3F.beamM = null;
+  // علامات خطوات التصنيع جنب الخطوط: عمود رفيع وعليه لوحة صغيرة، ودوسة عليها تفتح الخطوة
+  T3.stepHits = [];
+  { const THREE = T3.THREE, pm = T3.M.frame, sm = T3.lookM.stepM || (T3.lookM.stepM = new THREE.MeshStandardMaterial({ color:0x2f7de1, roughness:.5 }));
+    STEPS.forEach((L, line) => { if(!LAYOUT.has(line)) return; L.forEach(x => { const { S, t } = stepAt(x), y = Math.max(S.h0, S.h1) + 0.45, side = S.o.w/200 + 0.12;
+      const g = new THREE.Group(); g.position.set(S.cx + S.ux*t - S.uz*side, 0, S.cz + S.uz*t + S.ux*side);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, y, 8), pm); post.position.y = y/2; g.add(post);
+      const sg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), sm); sg.position.y = y + 0.06; sg.rotation.y = -(S.o.r || 0)*Math.PI/180; g.add(sg);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), T3.M.hit); hit.position.y = y + 0.06; hit.userData.step = x.id; g.add(hit); T3.stepHits.push(hit);
+      T3F.group.add(g); }); }); }
   try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
   if(T3F.beams.length){ const THREE = T3.THREE, bm = new THREE.MeshBasicMaterial({ color:0xff2a2a, transparent:true, opacity:.55, depthWrite:false });
     T3F.beamM = T3F.beams.map(B => { const w = B.S.o.w/100 + 0.1, g = new THREE.Group(); g.position.set(B.x, B.y + 0.1, B.z); g.rotation.y = -(B.S.o.r || 0)*Math.PI/180;
@@ -3371,7 +3490,9 @@ function t3TubFlip(){
 function t3TubPose(it, sT){
   const W = it.tub, B = W.userData.body, F = t3TubFlip();
   if(!F){ B.position.set(0, 0, 0); B.rotation.set(0, 0, 0); B.userData.units(0); return null; }
-  const g1 = F.g1, f = (sT - g1.d0)/g1.len; B.userData.units(f >= T3_TUB.motor ? 2 : f >= T3_TUB.mech ? 1 : 0);
+  const g1 = F.g1, f = (sT - g1.d0)/g1.len, SS = T3F.tubSt || {};
+  const fm = SS["ميكانيكال"] ?? T3_TUB.mech, fo = SS["موتور"] ?? T3_TUB.motor, fb = SS["سير الموتور"] ?? fo;
+  B.userData.units3(f >= fm, f >= fo, f >= fb);
   if(sT < F.s0){ B.position.set(0, 0.52, 0); B.rotation.set(0, 0, Math.PI); return null; }
   if(sT < F.s1){
     const u = (sT - F.s0)/(F.s1 - F.s0), e = u*u*(3 - 2*u), th = Math.PI*(1 - e), ox = -F.xb, oy = 0.52 - F.yb, c = Math.cos(th - Math.PI), sn = Math.sin(th - Math.PI);
