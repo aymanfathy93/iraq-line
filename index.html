@@ -3558,6 +3558,10 @@ function t3Models(){
       mech.visible = mot.visible = belt.visible = false; m.add(mech, mot, belt);
       m.userData.units = n => { mech.visible = n >= 1; mot.visible = n >= 2; belt.visible = n >= 2; };
       m.userData.units3 = (a, b, c) => { mech.visible = a; mot.visible = b; belt.visible = b && c; };
+      // الحلة زي صورتها: حزام ضلوع عرضية تقيلة حوالين قاعدتها (جسم واحد)
+      { const M4 = (x, y, z, ry) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1)), L = [[new THREE.CylinderGeometry(0.228, 0.226, 0.11, 32, 1, true), 0xffffff, M4(0, 0.075, 0, 0)]];
+        for(let i = 0; i < 36; i++){ const a = i*Math.PI/18; L.push([new THREE.BoxGeometry(0.034, 0.1, 0.008), 0xffffff, M4(Math.cos(a)*0.24, 0.07, Math.sin(a)*0.24, -a)]); }
+        const fin = new THREE.Mesh(T3F.tubFin || (T3F.tubFin = t3StMerge(L)), pl); fin.castShadow = true; m.add(fin); }
       m.add(t, b, rim); return m; },
     // السلة: درام ستانلس مخرّم أصغر شوية من الحلة، وعليه حلقة اتزان بيضا من فوق
     basket: () => { const m = new THREE.Group(), B = T3F.bkR || (T3F.bkR = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 64; const q = c.getContext("2d"); q.fillStyle = "#c9cfd4"; q.fillRect(0, 0, 64, 64); q.fillStyle = "#5d646b";
