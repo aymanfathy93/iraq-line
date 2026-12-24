@@ -2778,8 +2778,24 @@ function t3Models(){
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.04, 28), pl); b.position.y = 0.02;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 8, 32), pl); rim.rotation.x = Math.PI/2; rim.position.y = 0.52;
       for(let i = 0; i < 10; i++){ const a = i*Math.PI/5, rb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.46, 0.012), pl); rb.position.set(Math.cos(a)*0.234, 0.27, Math.sin(a)*0.234); rb.rotation.y = -a; m.add(rb); }
-      for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rd = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.42, 6), rodM); rd.position.set(Math.cos(a)*0.26, 0.3, Math.sin(a)*0.26); m.add(rd); }
+      for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rd = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.42, 6), rodM); rd.position.set(Math.cos(a)*0.236, 0.3, Math.sin(a)*0.236); m.add(rd); }
+      // قاعدة الحلة من تحت: مقفولة، فيها ضلوع خفيفة ومحور في النص
+      for(let i = 0; i < 8; i++){ const a = i*Math.PI/4, rb = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.01, 0.012), pl); rb.position.set(Math.cos(a)*0.12, -0.004, Math.sin(a)*0.12); rb.rotation.y = -a; m.add(rb); }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.016, 20), pl); hub.position.y = -0.008; m.add(hub);
+      // الميكانيكال والموتور والسير بيتركبوا على القاعدة وهي ماشية مقلوبة على خط الحلة 1
+      const U = T3F.tubU || (T3F.tubU = { met:S({ color:0x9aa2a9, roughness:.35, metalness:.8 }), mot:S({ color:0x3a4048, roughness:.45, metalness:.5 }), blt:S({ color:0x1b1d20, roughness:.8 }),
+        hs:new THREE.CylinderGeometry(0.085, 0.095, 0.1, 20), sh:new THREE.CylinderGeometry(0.012, 0.012, 0.05, 10), pu:new THREE.CylinderGeometry(0.075, 0.075, 0.018, 24),
+        mo:new THREE.CylinderGeometry(0.055, 0.055, 0.12, 16), mp:new THREE.CylinderGeometry(0.022, 0.022, 0.02, 14) });
+      const mech = new THREE.Group(), mot = new THREE.Group(), belt = new THREE.Group(), u = (g, mt, x, y, z, p) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+      u(U.hs, U.met, 0, -0.066, 0, mech); u(U.sh, U.met, 0, -0.14, 0, mech); u(U.pu, U.met, 0, -0.17, 0, mech);
+      u(U.mo, U.mot, 0.17, -0.076, 0, mot); u(U.sh, U.met, 0.17, -0.155, 0, mot); u(U.mp, U.met, 0.17, -0.17, 0, mot);
+      { const dx = 0.17, r1 = 0.075, r2 = 0.022, L = Math.hypot(dx, r1 - r2), ang = Math.atan2(r1 - r2, dx);
+        [1, -1].forEach(sg => { const o = new THREE.Mesh(new THREE.BoxGeometry(L, 0.012, 0.004), U.blt); o.position.set(dx/2, -0.17, sg*(r1 + r2)/2); o.rotation.y = sg*ang; belt.add(o); }); }
+      mech.visible = mot.visible = belt.visible = false; m.add(mech, mot, belt);
+      m.userData.units = n => { mech.visible = n >= 1; mot.visible = n >= 2; belt.visible = n >= 2; };
       m.add(t, b, rim); return m; },
+    // الحلة اللي ماشية: جسم جوه مجموعة عشان تتقلب. على خط الحلة 1 مقلوبة على وشها (القاعدة لفوق)، وتتقلب على الحاجز وتنزل معدولة على خط الحله 2
+    tubR: () => { const w = new THREE.Group(), b = make.tub(); w.add(b); w.userData.body = b; return w; },
     // الكابينة هي نفس جسم الغسالة (ستانلس غامق، ضهرها مفتوح) من غير الغطا: التوب كفر بيتركب على الخط الرئيسي
     cab: () => make.wm({ top:false, tub:false }),
     cabtub: () => make.wm({ top:false }),
@@ -2811,7 +2827,7 @@ function t3Models(){
         // التوب كفر زي صورة الغسالة: جسم غامق سمكه 10 سم وحروفه مدورة، باب إزاز أسود لامع فيه شباك أفتح، حرف مرفوع ورا، ولوحة كنترول سودا قدام بعلامات وزرار، وتحتها خط معدن رفيع
         const R = T3F.wmR, G = R.g, a = (g, mt, x, yy, z) => { const o = new THREE.Mesh(g, mt); o.position.set(x, yy, z); o.castShadow = true; m.add(o); return o; };
         a(G.hous, R.hous, 0, y + 0.05, 0);
-        a(G.door, R.glass, 0, y + 0.106, 0.035); a(G.dwin, R.dwin, 0.02, y + 0.113, 0.035); a(G.dgl, R.shine, -(W/2 - 0.06), y + 0.113, 0.035);
+        a(G.door, R.glass, 0, y + 0.106, 0.035); a(G.dwin, R.dwin, 0.02, y + 0.113, 0.035); a(G.dgl, R.sheen || (R.sheen = new T3.THREE.MeshStandardMaterial({ color:0xdfe6ec, roughness:.05, metalness:.2, transparent:true, opacity:.14, depthWrite:false })), -(W/2 - 0.06), y + 0.113, 0.035);
         a(G.rib, R.blk, 0, y + 0.1175, W/2 - 0.04);
         a(G.pan, R.blk, 0, y + 0.107, -W/2 + 0.05);
         for(let i = 0; i < 9; i++) a(G.mark, R.ico, 0.2 - i*0.035 - (i > 5 ? 0.04 : 0), y + 0.115, -W/2 + 0.05);
@@ -2822,7 +2838,7 @@ function t3Models(){
       add(G.bot, R.blk, 0, 0.05, 0);
       if(opt.top !== false){ [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => add(G.foot, R.blk, i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06))); T3F.topOn(m, Hh); }
       // الحلة جوه (باينة من الضهر المفتوح) وصاج الضهر
-      const tub = opt.tub === false ? null : make.tub(); if(tub){ tub.position.set(0, 0.12, 0); tub.scale.setScalar(0.95); m.add(tub); }
+      const tub = opt.tub === false ? null : make.tub(); if(tub){ tub.position.set(0, 0.2 + T3_TUB.clear*0.95 - 0.08, 0); tub.scale.setScalar(0.95); tub.userData.units(2); m.add(tub); }
       const back = add(G.back, R.backM, 0, yb, W/2 - 0.005, 1);
       m.userData.back = closed => { back.visible = closed; if(tub) tub.visible = !closed; };
       m.userData.back(false);
@@ -2890,12 +2906,19 @@ function t3FlowBuild(){
   const P = Math.ceil((Dmax + main.len - dC + 2 + 4) / T3F.gap) * T3F.gap;   // +4: وقفات الونشين
   T3F.P = P; T3F.Dmax = Dmax;
   for(let k = 0; k < P / T3F.gap; k++){
-    const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tub() : null, cv:mk.cover() };
+    const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tubR() : null, cv:mk.cover() };
     [it.cab, it.ct, it.wm, it.box, it.tub, it.cv].forEach(m => { if(m){ m.visible = false; T3F.group.add(m); } });
     T3F.items.push(it);
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
   Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId, mergeId });
+  // الحاجز اللي الحلة بتتقلب عليه: ماسورة صلب واطية على عمودين قصيرين، على الحد بين خط الحلة 1 والخط اللي بعده (من مكانهم الحي)
+  T3F.flip = undefined;
+  { const F = t3TubFlip(); if(F){ const THREE = T3.THREE, bm = T3.M.steel, g = new THREE.Group(), a = F.lk.a;
+      g.position.set(a.x + F.dx*F.xb, a.y + 0.01 + F.yb, a.z + F.dz*F.xb); g.rotation.y = F.yaw;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 12), bm); bar.rotation.x = Math.PI/2; bar.castShadow = true; g.add(bar);
+      [-1, 1].forEach(sg => { const h = g.position.y, p = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, h, 10), bm); p.position.set(0, -h/2, sg*0.34); p.castShadow = true; g.add(p); });
+      T3F.group.add(g); } }
   // صاج الضهر بيتركب قبل غرفة الاختبار النهائي (من مكانها في الـ Layout)، ولو مفيش غرفة يبقى في آخر الخط الرئيسي
   { const rm = [...LAYOUT.keys()].find(k => t3LookOf(k) === "room"), mEnd = mi ? main.pos(mi) + LAYOUT.get(mi).l/100 : (isFinite(dPack) ? dPack : main.len);
     T3F.sBack = mEnd;
@@ -3008,6 +3031,29 @@ function t3HoistPose(H, x){
   for(const [du, a, b, g0, g1, sw] of steps){ if(t <= du){ const f = sm(t/du); return Object.assign({ g:g0 + (g1 - g0)*f }, lerp(a, b, f, sw ? H.pivot : null)); } t -= du; }
   return Object.assign({ g:0 }, H.hiA);
 }
+// الحلة على خط الحلة 1: مقلوبة، الميكانيكال عند ثلث الخط والموتور عند تلتينه، وبعده تتقلب على الحاجز اللي بين الخطين
+const T3_TUB = { line:"62702ddd", mech:1/3, motor:2/3, clear:0.2 };
+// القلبة: الحلة بتلف 180° حوالين الحاجز اللي على حد خط الحلة 1، وتنزل معدولة على الخط اللي بعده
+function t3TubFlip(){
+  const P = T3F.tubP; if(!P) return null; if(T3F.flip !== undefined) return T3F.flip;
+  const k = P.segs.findIndex(g => g.id === T3_TUB.line && !g.link), lk = k >= 0 && P.segs[k + 1] && P.segs[k + 1].link ? P.segs[k + 1] : null;
+  if(!lk) return T3F.flip = null;
+  const xb = 0.255, s0 = lk.d0, s1 = lk.d0 + 2*xb, yE = t3At(P, s1).y, yb = (0.52 + T3_TUB.clear + (yE - lk.a.y))/2;
+  const dx = (lk.b.x - lk.a.x)/lk.len, dz = (lk.b.z - lk.a.z)/lk.len;
+  return T3F.flip = { g1:P.segs[k], lk, xb, yb, s0, s1, dx, dz, yaw:Math.atan2(-dz, dx) };
+}
+function t3TubPose(it, sT){
+  const W = it.tub, B = W.userData.body, F = t3TubFlip();
+  if(!F){ B.position.set(0, 0, 0); B.rotation.set(0, 0, 0); B.userData.units(0); return null; }
+  const g1 = F.g1, f = (sT - g1.d0)/g1.len; B.userData.units(f >= T3_TUB.motor ? 2 : f >= T3_TUB.mech ? 1 : 0);
+  if(sT < F.s0){ B.position.set(0, 0.52, 0); B.rotation.set(0, 0, Math.PI); return null; }
+  if(sT < F.s1){
+    const u = (sT - F.s0)/(F.s1 - F.s0), e = u*u*(3 - 2*u), th = Math.PI*(1 - e), ox = -F.xb, oy = 0.52 - F.yb, c = Math.cos(th - Math.PI), sn = Math.sin(th - Math.PI);
+    B.position.set(F.xb + ox*c - oy*sn, F.yb + ox*sn + oy*c, 0); B.rotation.set(0, 0, th);
+    return F;
+  }
+  B.position.set(0, T3_TUB.clear, 0); B.rotation.set(0, 0, 0); return null;
+}
 function t3FlowStep(dt){
   if(!T3F.items.length) return;
   T3F.t += dt;
@@ -3039,7 +3085,7 @@ function t3FlowStep(dt){
       if(hang) it._hang = m; else place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
     }
     if(it.tub){ it.tub.visible = false;
-      if(HT){ if(d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0) place(it.tub, T3F.tubP, sT); } }
+      if(HT){ if(d - HT.hStart < HT.tHang0){ const sT = Math.min(T3F.dT + d, HT.sEnd); if(sT >= 0){ const F = t3TubPose(it, sT); if(F){ const a = F.lk.a; it.tub.position.set(a.x, a.y + 0.01, a.z); it.tub.rotation.set(0, F.yaw, 0); it.tub.visible = true; } else place(it.tub, T3F.tubP, sT); } } }
       else { const sT = T3F.dT + d;
         if(sT >= 0 && d < 0){
           const ss = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); };
@@ -3053,7 +3099,7 @@ function t3FlowStep(dt){
     T3F.hang(r.R, h, h.y + c.tubeL + 0.06);
     r.head.position.set(h.x, h.y, h.z);
     const jr = c.jawIn + (c.jawOut - c.jawIn)*h.g; r.jaws.forEach(j => { j.arm.scale.x = jr; j.arm.position.x = jr/2; j.pad.position.set(jr, 0, 0); });
-    if(actT && actT.it.tub && actT.x >= HT.tHang0 && actT.x < HT.tHang1){ const tb = actT.it.tub; tb.position.set(h.x, h.y - c.inTub, h.z); tb.rotation.y = 0; tb.rotation.z = 0; tb.visible = true; }
+    if(actT && actT.it.tub && actT.x >= HT.tHang0 && actT.x < HT.tHang1){ const tb = actT.it.tub, bd = tb.userData.body; if(bd){ bd.position.set(0, 0, 0); bd.rotation.set(0, 0, 0); bd.userData.units(2); } tb.position.set(h.x, h.y - c.inTub, h.z); tb.rotation.y = 0; tb.rotation.z = 0; tb.visible = true; }
   }
   if(HP){
     const h = t3HoistPose(HP, actP ? actP.x : null), r = HP.rig, c = C.pack;
