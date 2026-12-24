@@ -2731,7 +2731,7 @@ function t3FlowBuild(){
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
   Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId, mergeId });
-  // صاج الضهر بيتركب في نص غرفة الاختبار النهائي (من مكانها في الـ Layout)، ولو مفيش غرفة يبقى في آخر الخط الرئيسي
+  // صاج الضهر بيتركب قبل غرفة الاختبار النهائي (من مكانها في الـ Layout)، ولو مفيش غرفة يبقى في آخر الخط الرئيسي
   { const rm = [...LAYOUT.keys()].find(k => t3LookOf(k) === "room"), mEnd = mi ? main.pos(mi) + LAYOUT.get(mi).l/100 : (isFinite(dPack) ? dPack : main.len);
     T3F.sBack = mEnd;
     // التوب كفر والباب الإزاز بيتركبوا عند نص ترابيزة التوب كفر (من مكانها في الـ Layout)، ولو مفيش ترابيزة يبقى في أول الخط الرئيسي
@@ -2740,9 +2740,9 @@ function t3FlowBuild(){
     if(tb){ const o = LAYOUT.get(tb), cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100; let best = Infinity, sb = dMain;
       for(let s = Math.max(0, dMain - 3); s <= mEnd; s += 0.05){ const a = t3At(main, s), dd = Math.hypot(a.x - cx, a.z - cz); if(dd < best){ best = dd; sb = s; } }
       if(best <= Math.max(o.l, o.w)/100) T3F.sTop = sb; }
-    if(rm){ const o = LAYOUT.get(rm), cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100; let best = Infinity;
-      for(let s = dMain; s <= mEnd; s += 0.1){ const a = t3At(main, s), dd = Math.hypot(a.x - cx, a.z - cz); if(dd < best){ best = dd; T3F.sBack = s; } }
-      if(best > Math.max(o.l, o.w)/100) T3F.sBack = mEnd; } }
+    // صاج الضهر بيتجمع قبل ما الغسالة تدخل الغرفة بحوالي متر، فبتدخلها وضهرها مقفول
+    if(rm){ const o = LAYOUT.get(rm), sw = (o.r || 0) % 180 ? 1 : 0, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, hx = (sw ? o.w : o.l)/200, hz = (sw ? o.l : o.w)/200;
+      for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s); if(Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz){ T3F.sBack = Math.max(dMain, s - 1); break; } } } }
   try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
 }
 /* ---- الونشين: ونش الحلة (بيدخل جوه الحلة ويفتح 3 لقم) وونش التغليف (على كمرة، بيمسك الغسالة من الجنبين) ---- */
