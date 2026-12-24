@@ -2175,13 +2175,62 @@ function t3LookItem(base, look, L, Wd, hh){
     return hh;
   }
   if(look === "water"){
-    // ماكينة المياه: شاسيه مواسير فوق الخط، و3 nozzles نازلين على الغسالة
-    [-1, 1].forEach(sx => [-1, 1].forEach(sz => rod(hh, 0.03, LM.pipe, sx*(L/2 - 0.04), hh/2, sz*(Wd/2 - 0.04))));
-    [-1, 1].forEach(sz => rod(L, 0.03, LM.pipe, 0, hh - 0.03, sz*(Wd/2 - 0.04), "x")); [-1, 1].forEach(sx => rod(Wd, 0.03, LM.pipe, sx*(L/2 - 0.04), hh - 0.03, 0, "z"));
-    rod(L, 0.025, LM.pipe, 0, hh - 0.25, 0, "x");
-    for(let i = -1; i <= 1; i++){ const x = i*Math.min(0.2, L/4); rod(0.35, 0.012, LM.pipe, x, hh - 0.43, 0); rod(0.06, 0.02, LM.noz, x, hh - 0.63, 0); }
-    add(0.35, 0.45, 0.25, LM.wht, L/2 - 0.2, hh - 0.6, Wd/2 + 0.14);
-    return hh;
+    // ماكينة تغذية المياه زي صور أيمن: شاسيه رمادي على ناحية واحدة من الخط (ناحية +z)، 3 أعمدة، وأذرع فوق الخط شايلة 3 رؤوس،
+    // مواسير مياه خضرا من بره، مجرى كابلات برتقاني فوق، ولوحة كنترول خضرا فاتحة في الآخر (هي لوحه كنترول ماكينه تغذيه المياه)
+    const X = (o) => T3.lookM[o.k] || (T3.lookM[o.k] = new THREE.MeshStandardMaterial(o.m));
+    const GR = X({ k:"wGrey", m:{ color:0xb9bec3, roughness:.6, metalness:.3 } }), OR = X({ k:"wOr", m:{ color:0xe2611f, roughness:.55 } }), GN = X({ k:"wGn", m:{ color:0x1f6b3a, roughness:.45, metalness:.2 } });
+    const BR = X({ k:"wBr", m:{ color:0xb08a4a, roughness:.35, metalness:.7 } }), RD = X({ k:"wRd", m:{ color:0x6a1a1c, roughness:.4, metalness:.3 } }), HO = X({ k:"wHo", m:{ color:0xf1f1ee, roughness:.6 } });
+    const CB = X({ k:"wCab", m:{ color:0xcfd8c4, roughness:.6 } }), BK = X({ k:"wBk", m:{ color:0x1d1f22, roughness:.6 } }), DK = X({ k:"wDk", m:{ color:0x2b2f33, roughness:.4, metalness:.6 } });
+    const H = hh, cabW = Math.min(0.85, L*0.25), span = L - cabW - 0.1, x0 = -L/2 + 0.1, pitch = (span - 0.2)/2;
+    const zh = -Wd/2 + 0.4, zc = zh + 0.75, zp = zc + 0.42;   // الراس فوق نص الخط، العمود بره الخط، المواسير ورا العمود
+    const yN = Math.min(1.95, H - 1.0);   // تحت النوزل: أعلى من غطا الغسالة
+    const xs = [0, 1, 2].map(i => x0 + 0.1 + i*pitch);
+    xs.forEach((x, i) => {
+      add(0.1, H, 0.1, GR, x, H/2, zc);                                    // العمود
+      add(0.1, 0.12, zc - zh + 0.15, GR, x, H - 0.3, (zc + zh)/2);          // الدراع فوق الخط
+      add(0.22, 0.02, 0.18, GR, x, H - 0.37, zh);                           // لوح الراس
+      [-0.06, 0.06].forEach(dx => rod(H - 0.3 - (yN + 0.55), 0.012, DK, x + dx, (H - 0.3 + yN + 0.55)/2, zh));
+      rod(0.4, 0.045, LM.pipe, x, H - 0.6, zh);                              // سلندر
+      add(0.18, 0.015, 0.14, GR, x, yN + 0.55, zh);
+      add(0.11, 0.12, 0.11, BR, x, yN + 0.45, zh);                           // جسم البلف
+      rod(0.34, 0.05, i === 0 ? RD : LM.pipe, x, yN + 0.2, zh);              // النوزل
+      add(0.16, 0.01, 0.14, LM.pipe, x + 0.09, yN - 0.03, zh); rod(0.3, 0.008, LM.pipe, x + 0.09, yN - 0.02, zh, "x");   // الصينية على مجرى
+      const hose = new THREE.CatmullRomCurve3([new THREE.Vector3(x + 0.12, yN - 0.03, zh + 0.05), new THREE.Vector3(x + 0.15, yN - 0.35, zh + 0.3), new THREE.Vector3(x + 0.12, yN - 0.55, zc - 0.2), new THREE.Vector3(x + 0.08, yN - 0.75, zc - 0.05)]);
+      const ho = new THREE.Mesh(new THREE.TubeGeometry(hose, 16, 0.025, 8), HO); ho.castShadow = true; base.add(ho);
+      rod(H - 0.85, 0.035, GN, x, (H - 0.85)/2, zp);                         // ماسورة المياه الرأسية
+      rod(zp - zh, 0.03, GN, x, H - 0.85, (zp + zh)/2, "z");                 // كوع لجوه للراس
+      const el = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), GN); el.position.set(x, H - 0.85, zp); base.add(el);
+      rod(H - 0.85 - (yN + 0.5), 0.022, GN, x, (H - 0.85 + yN + 0.5)/2, zh);
+    });
+    const sp = xs[2] - xs[0], xm = (xs[0] + xs[2])/2;
+    [[0.25, 0.045], [0.75, 0.03], [1.1, 0.03]].forEach(([y, r]) => rod(sp, r, GN, xm, y, zp, "x"));
+    for(let i = 0; i < 3; i++) add(0.06, 0.09, 0.09, BK, xs[i] + pitch/2, 0.25, zp);   // محابس على الماسورة التخينة
+    add(sp + 0.1, 0.22, 0.1, GR, xm, 1.5, zc);                               // الكمرة في النص
+    for(let i = 0; i < 4; i++) add(0.16, 0.18, 0.06, i % 2 ? LM.wht : GR, xs[0] + 0.15 + i*sp/3.3, 1.5, zc + 0.08);   // علب تجميع
+    [0.6, 0.95].forEach(y => add(sp + 0.1, 0.03, 0.04, LM.alu, xm, y, zc - 0.07));
+    // مجرى الكابلات البرتقاني فوق، ونازل عند ناحية اللوحة
+    const xe = xs[2] + 0.25;
+    add(xe - xs[0] + 0.15, 0.14, 0.16, OR, (xs[0] + xe)/2 - 0.05, H - 0.07, zc);
+    add(0.16, H - 0.5, 0.16, OR, xe, (H - 0.14 + 0.36)/2, zc);
+    xs.forEach(x => add(0.02, H - 0.4, 0.02, OR, x + 0.07, (H - 0.4)/2 + 0.2, zc + 0.06));
+    // لوحة الكنترول الخضرا الفاتحة على قاعدة سودا، ووشها ناحية آخر الخط
+    const xcab = L/2 - cabW/2 - 0.02, cd = Math.min(0.5, Wd - (zc - (-Wd/2)) ), zcab = zc;
+    add(cabW, 0.45, 0.5, BK, xcab, 0.225, zcab);
+    add(cabW, 1.75, 0.5, CB, xcab, 0.45 + 0.875, zcab);
+    const YBm = T3.lookM.yb2 || (T3.lookM.yb2 = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 8; const g = c.getContext("2d"); for(let i = 0; i < 8; i++){ g.fillStyle = i % 2 ? "#1d1f22" : "#f2c21a"; g.fillRect(i*8, 0, 8, 8); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map:t, roughness:.6 }); })());
+    const fx = xcab + cabW/2 + 0.006;
+    [[0.45 + 0.04, 0.05, 0.48], [0.45 + 1.71, 0.05, 0.48]].forEach(([y, h, d]) => add(0.01, h, d, YBm, fx, y, zcab));
+    [-1, 1].forEach(sg => add(0.01, 1.7, 0.04, YBm, fx, 0.45 + 0.875, zcab + sg*0.23));
+    add(0.012, 0.14, 0.18, BK, fx, 1.55, zcab);
+    for(let i = 0; i < 5; i++) add(0.02, 0.03, 0.03, i === 2 ? M.snR : BK, fx + 0.005, 1.85, zcab - 0.16 + i*0.08);
+    add(0.02, 0.045, 0.045, M.snR, fx + 0.008, 1.2, zcab);
+    rod(0.35, 0.01, LM.pipe, xcab + cabW/2 - 0.1, 2.2 + 0.175, zcab - 0.18);
+    [0xd42a2a, 0xf2c21a, 0x2aa84a].forEach((c, i) => rod(0.06, 0.03, X({ k:"wSig" + i, m:{ color:c, roughness:.4, emissive:c, emissiveIntensity:.25 } }), xcab + cabW/2 - 0.1, 2.6 - i*0.065, zcab - 0.18));
+    // خزان المياه ورا الماكينة (مفترض، مش في الصور): خزان بسيط بغطا
+    const tz = zp + 0.38, tl = Math.min(1.6, sp + 0.2);
+    add(tl, 1.0, 0.6, LM.pipe, xm, 0.55, tz); add(tl + 0.04, 0.04, 0.64, GR, xm, 1.07, tz); add(tl, 0.05, 0.6, BK, xm, 0.025, tz);
+    rod(0.38 - 0.05, 0.03, GN, xs[1], 0.25, zp + 0.17, "z");
+    return H;
   }
   add(L, hh, Wd, M.boxm, 0, hh/2, 0); return hh;
 }
