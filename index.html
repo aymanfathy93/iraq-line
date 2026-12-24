@@ -2650,16 +2650,41 @@ function t3Models(){
       return m; },
     cabtub: () => { const m = make.cab(); const t = make.tub(); t.position.y = 0.12; t.scale.setScalar(0.95); m.add(t); return m; },
     // غسالة تحميل علوي: جسم أبيض، غطا زجاج غامق، لوحة تحكم ورا بشاشة، وقاعدة رمادي
-      wm: () => { const m = new THREE.Group(), W = 0.56, Hh = 0.86, glass = S({ color:0x2d3640, roughness:.1, metalness:.3, transparent:true, opacity:.85 }), disp = S({ color:0x0f1c2a, roughness:.2, emissive:0x2a6fd6, emissiveIntensity:.35 });
-      const b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh - 0.06, W), white); b.position.y = 0.06 + (Hh - 0.06)/2; b.castShadow = true;
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, 0.06, W - 0.04), dark); plinth.position.y = 0.03;
-      const topP = new THREE.Mesh(new THREE.BoxGeometry(W, 0.03, W), white); topP.position.y = Hh + 0.015;
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.012, 0.42), glass); lid.position.set(0.07, Hh + 0.036, 0);
-      const rimL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.01, 0.46), grey); rimL.position.set(0.07, Hh + 0.031, 0);
-      const con = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, W), white); con.position.set(-W/2 + 0.06, Hh + 0.095, 0); con.castShadow = true;
-      const scr = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.06, 0.2), disp); scr.position.set(-W/2 + 0.123, Hh + 0.1, 0);
-      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 16), grey); knob.rotation.z = Math.PI/2; knob.position.set(-W/2 + 0.125, Hh + 0.1, 0.17);
-      m.add(b, plinth, topP, rimL, lid, con, scr, knob); return m; },
+      wm: () => {
+      // الغسالة زي صورة أيمن: ستانلس رمادي غامق مصقول، غطا إزاز غامق مايل لقدام، شريط كنترول أسود، وحرف أسود ورا.
+      // القدام ناحية -z والضهر ناحية +z، فعلى الخط الرئيسي الضهر بيبص ناحية الغرفة والقدام ناحية ماكينة المياه.
+      // الضهر مفتوح والحلة باينة لحد نص غرفة الاختبار، وبعدها بيتقفل بصاج الضهر
+      const W = 0.56, Hh = 0.86, R = T3F.wmR || (T3F.wmR = (() => {
+        const c = document.createElement("canvas"); c.width = 128; c.height = 128; const q = c.getContext("2d"); q.fillStyle = "#8a9096"; q.fillRect(0, 0, 128, 128);
+        for(let i = 0; i < 500; i++){ const v = 120 + Math.random()*60 | 0; q.fillStyle = `rgba(${v},${v + 4},${v + 8},.25)`; q.fillRect(Math.random()*128, 0, 1, 128); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        const st = S({ map:t, color:0xc4c9ce, roughness:.3, metalness:.7, side:THREE.DoubleSide });
+        const B = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+        const fr = B(W, Hh - 0.04, 0.012), p = fr.attributes.position;
+        for(let i = 0; i < p.count; i++) if(p.getY(i) < 0) p.setZ(i, p.getZ(i) + 0.015);   // الوش القدامي بيضيق شوية لتحت
+        fr.computeVertexNormals();
+        return { st, glass:S({ color:0x15181c, roughness:.06, metalness:.55 }), win:S({ color:0x5d656c, roughness:.1, metalness:.4 }), shine:S({ color:0xb8c0c7, roughness:.05, metalness:.9 }),
+          blk:S({ color:0x121417, roughness:.45 }), ico:S({ color:0xd9e2ea, emissive:0x9fb6cc, emissiveIntensity:.5 }), backM:S({ color:0x4a4f55, roughness:.4, metalness:.6 }),
+          g:{ front:fr, side:B(0.012, Hh - 0.04, W), deck:B(W, 0.03, W), back:B(W - 0.02, Hh - 0.06, 0.01), bot:B(W - 0.02, 0.02, W - 0.02), foot:B(0.05, 0.04, 0.05), band:B(W, 0.05, 0.07),
+            lid:B(W - 0.01, 0.02, W - 0.1), win:B(0.3, 0.004, 0.24), gl:B(0.035, 0.004, W - 0.14), strip:B(W, 0.05, 0.05), line:B(W, 0.006, 0.004), ico:B(0.012, 0.008, 0.003),
+            knob:new THREE.CylinderGeometry(0.016, 0.016, 0.012, 14) } }; })());
+      const G = R.g, m = new THREE.Group(), add = (g, mt, x, y, z, sh) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); if(sh) o.castShadow = true; m.add(o); return o; };
+      const yb = 0.04 + (Hh - 0.04)/2;
+      add(G.front, R.st, 0, yb, -W/2 + 0.006, 1); [-1, 1].forEach(sg => add(G.side, R.st, sg*(W/2 - 0.006), yb, 0, 1));
+      add(G.bot, R.blk, 0, 0.05, 0); add(G.deck, R.st, 0, Hh + 0.015, 0, 1);
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => add(G.foot, R.blk, i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06)));
+      add(G.band, R.blk, 0, Hh + 0.055, W/2 - 0.035);
+      const lid = new THREE.Group(); lid.position.set(0, Hh + 0.045, 0.02); lid.rotation.x = -0.06; m.add(lid);
+      [[G.lid, R.glass, 0, 0, 0], [G.win, R.win, 0.02, 0.011, 0], [G.gl, R.shine, -(W/2 - 0.05), 0.011, 0]].forEach(([g, mt, x, y, z]) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); lid.add(o); });
+      add(G.strip, R.blk, 0, Hh + 0.04, -W/2 + 0.025); add(G.line, R.shine, 0, Hh + 0.01, -W/2 - 0.001);
+      for(let i = 0; i < 9; i++) add(G.ico, R.ico, 0.2 - i*0.04 - (i > 5 ? 0.04 : 0), Hh + 0.045, -W/2 - 0.001);
+      const kn = add(G.knob, R.shine, -0.07, Hh + 0.043, -W/2 - 0.003); kn.rotation.x = Math.PI/2;
+      // الحلة جوه (باينة من الضهر المفتوح) وصاج الضهر
+      const tub = make.tub(); tub.position.set(0, 0.08, 0.02); tub.scale.setScalar(0.95); m.add(tub);
+      const back = add(G.back, R.backM, 0, yb, W/2 - 0.005, 1);
+      m.userData.back = closed => { back.visible = closed; tub.visible = !closed; };
+      m.userData.back(false);
+      return m; },
     box: () => { const m = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.98, 0.62), [side, side, kraft, kraft, side, side]); b.position.y = 0.49; b.castShadow = true; m.add(b); return m; },
   };
   return T3F.models = make;
@@ -2689,6 +2714,12 @@ function t3FlowBuild(){
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
   Object.assign(T3F, { tubP:tub && mergeId ? tub : null, mainP:main, dC, dT, dPack, dMain, merge:!!mergeId, mergeId });
+  // صاج الضهر بيتركب في نص غرفة الاختبار النهائي (من مكانها في الـ Layout)، ولو مفيش غرفة يبقى في آخر الخط الرئيسي
+  { const rm = [...LAYOUT.keys()].find(k => t3LookOf(k) === "room"), mEnd = mi ? main.pos(mi) + LAYOUT.get(mi).l/100 : (isFinite(dPack) ? dPack : main.len);
+    T3F.sBack = mEnd;
+    if(rm){ const o = LAYOUT.get(rm), cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100; let best = Infinity;
+      for(let s = dMain; s <= mEnd; s += 0.1){ const a = t3At(main, s), dd = Math.hypot(a.x - cx, a.z - cz); if(dd < best){ best = dd; T3F.sBack = s; } }
+      if(best > Math.max(o.l, o.w)/100) T3F.sBack = mEnd; } }
   try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
 }
 /* ---- الونشين: ونش الحلة (بيدخل جوه الحلة ويفتح 3 لقم) وونش التغليف (على كمرة، بيمسك الغسالة من الجنبين) ---- */
@@ -2812,6 +2843,7 @@ function t3FlowStep(dt){
       else if(!T3F.merge) m = it.wm;
       else if(HT ? d < HT.ins : d < 0) m = it.cab;
       else m = (hang || onBase || s >= T3F.dMain) ? it.wm : it.ct;
+      if(m === it.wm && m.userData.back) m.userData.back(hang || onBase || s >= T3F.sBack);
       if(hang) it._hang = m; else place(m, mp, s, onBase && m !== it.box ? C.pack.baseH : 0);
     }
     if(it.tub){ it.tub.visible = false;
