@@ -2078,7 +2078,8 @@ function t3Init(){
   T3.checkTex = tex(128, 128, (g, w, h) => { g.fillStyle = "#8d9296"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(220,225,228,.55)"; g.lineWidth = 3; for(let i = -h; i < w; i += 22){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } });
   T3.hazTex = tex(128, 32, (g, w, h) => { g.fillStyle = "#f0c419"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1a1a"; for(let x = -32; x < w + 32; x += 32){ g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 32, 0); g.lineTo(x + 16, 0); g.fill(); } });
   T3.slatTex = tex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#b7bec4"); gr.addColorStop(0.5, "#d3d8dc"); gr.addColorStop(1, "#b2b9bf"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#3b4046"; g.fillRect(0, 0, 6, h); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(7, 0, 2, h); g.fillStyle = "#5d646b"; [10, h - 10].forEach(y => [70, 186].forEach(x => { g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fill(); })); });
-  T3.beltTex2 = tex(256, 64, (g, w, h) => { g.fillStyle = "#9fb3a3"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
+  // سير التوب كفر: PVC جلد أخضر ناعم
+  T3.beltTex2 = tex(256, 64, (g, w, h) => { g.fillStyle = "#15692f"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.05)"; for(let i = 0; i < w; i += 32) g.fillRect(i, 0, 2, h); g.fillStyle = "rgba(0,0,0,.06)"; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); });
   T3.beltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#2e5a4c"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
   const S = (o) => new THREE.MeshStandardMaterial(o);
   T3.M = { frame:S({color:0x8fa6b8, roughness:.55, metalness:.3}), leg:S({color:0x7d95a8, roughness:.6, metalness:.3}), steel:S({color:0xc9ced2, roughness:.22, metalness:.9}),
@@ -2091,6 +2092,7 @@ function t3Init(){
     floor:S({map:T3.floorTex, roughness:.8, metalness:.05}), outer:S({map:T3.outTex, roughness:.95}),
     aisle:new THREE.MeshBasicMaterial({color:0xf2c230}), edge:new THREE.LineBasicMaterial({color:0x5b6b7a, transparent:true, opacity:.55}) };
   { const M = T3.M; M.frame.envMapIntensity = M.roller.envMapIntensity = M.gear.envMapIntensity = 1.2; M.roller.metalness = .55; M.roller.roughness = .28; M.boxm.color.set(0xdde4ea); }
+  T3.M.beltGreen = new THREE.MeshStandardMaterial({ color:0x1b7a3e, roughness:.55, side:THREE.DoubleSide });
   T3.geo = { beam:new THREE.BoxGeometry(1,1,1), roller:new THREE.CylinderGeometry(1,1,1,14), ball:new THREE.SphereGeometry(1, 12, 8) };
   T3.sel = new THREE.Box3Helper(new THREE.Box3(), 0x1f6fd1); T3.sel.visible = false; sc.add(T3.sel);
   // نقطة السنتر اللي بنلف حواليها (زي أوتوكاد)
@@ -2236,13 +2238,14 @@ function t3Item(id, o){
     } else {
       // سير: طنبورة في الأول والآخر والسير لافف عليها
       const IW = Wd - 0.06, Lb = Lf - 0.12, r = 0.05;
-      const bt = (/التوب كفر/.test((p || {}).n || "") ? T3.beltTex2 : T3.beltTex).clone(); bt.needsUpdate = true; bt.repeat.set(Lb/0.5, 1); T3.belts.push({ t:bt, id, rep:0.5 });
-      const bm = new THREE.MeshStandardMaterial({ map:bt, roughness:.85 });
+      const pvc = /التوب كفر/.test((p || {}).n || "");
+      const bt = (pvc ? T3.beltTex2 : T3.beltTex).clone(); bt.needsUpdate = true; bt.repeat.set(Lb/0.5, 1); T3.belts.push({ t:bt, id, rep:0.5 });
+      const bm = new THREE.MeshStandardMaterial({ map:bt, roughness:pvc ? .5 : .85 }), bSolid = pvc ? M.beltGreen : M.beltSolid;
       const bTop = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.006, IW), bm); bTop.position.y = -0.003; bTop.receiveShadow = true; top.add(bTop);
-      const bBot = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.006, IW), M.beltSolid); bBot.position.y = -2*r - 0.003; top.add(bBot);
+      const bBot = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.006, IW), bSolid); bBot.position.y = -2*r - 0.003; top.add(bBot);
       [-1, 1].forEach(sg => {
         rollers.push(cyl(sg*Lb/2, -r, 0, r - 0.006, IW + 0.03));
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(r, r, IW, 22, 1, true, sg > 0 ? 0 : Math.PI, Math.PI), M.beltSolid);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(r, r, IW, 22, 1, true, sg > 0 ? 0 : Math.PI, Math.PI), bSolid);
         cap.rotation.x = Math.PI/2; cap.position.set(sg*Lb/2, -r, 0); cap.castShadow = true; top.add(cap);
       });
       for(let lx = 0.5; lx < Lb - 0.3; lx += 0.8) rollers.push(cyl(lx - Lb/2, -2*r - 0.03, 0, 0.022, IW));
