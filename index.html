@@ -2618,6 +2618,8 @@ function t3LookItem(base, look, L, Wd, hh, id){
           holes[j].push([mid - half, mid + half, top]); }); });
       // الغرفة أعلى من فتحاتها بـ 30 سم على الأقل (لو الارتفاع المكتوب في Layout أقل من كده)
       holes.flat().forEach(([, , t]) => { hh = Math.max(hh, t + 0.3); });
+      // أيمن قال الغرفة أعلى بكتير: لحد ما يكتب ارتفاعها الحقيقي، الـ 250 القديم بيترسم 350 (أي رقم تاني يكتبه هو اللي يمشي)
+      if(Math.round(me.h || 0) === 250) hh = Math.max(hh, 3.5);
       const t2 = [...LAYOUT.keys()].find(k => /اختبار/.test((lyPart(k) || {}).n || "") && /2\s*$/.test(((lyPart(k) || {}).n || "").trim()));
       if(t2){ const c = LAYOUT.get(t2), cx = c.x + c.l/2, cyy = c.y + c.w/2;
         if(cx > me.x && cx < me.x + me.l && cyy > me.y && cyy < me.y + me.w) openSide = flip*Math.sign(cyy - cy) || 0; } }
