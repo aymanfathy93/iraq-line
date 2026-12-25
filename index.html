@@ -393,7 +393,6 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 @media (max-width:860px){.t3-rel{width:150px;bottom:114px;right:10px;font-size:11px}}
 /* الموبايل: الجويستيك تحت شمال، النط تحت يمين، والخريطة والبوصلة فوق بعيد عن الصباع */
 #pg-3d:not(.t3-games) .t3-game{display:none!important}
-#t3Crew.on{background:#2563eb;border-color:#2563eb;color:#fff}.st-ops{margin:6px 0 10px;padding-inline-start:20px;display:grid;gap:4px;font-size:14px}.st-ops .linkish{background:none;border:0;color:inherit;text-align:start;padding:2px 0;cursor:pointer;font:inherit}
 #t3Acts{position:absolute;right:264px;bottom:12px;display:flex;gap:8px;z-index:3}
 .t3-top #t3Acts{display:none}
 #t3Acts .t3-walkbtn{display:none}.t3-walking #t3Acts .t3-walkbtn{display:inline-flex}#t3Crouch.on{background:#f59e0b;border-color:#f59e0b;color:#111}
@@ -612,15 +611,14 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
       <div class="t3-bar">
         <button class="chipbtn on" id="t3Walk">امشي</button>
         <button class="chipbtn" id="t3Top">لف حوالين</button>
-        <button class="chipbtn t3-walkonly" id="t3Cam">من ورا</button>
+        <button class="chipbtn t3-walkonly" id="t3Cam">منظور خارجي</button>
         <button class="chipbtn" id="t3Q">الجودة: عالية</button>
-        <button class="chipbtn" id="t3Crew">العمالة</button>
         <span class="t3-views"><button class="chipbtn" data-view="top">فوق</button><button class="chipbtn" data-view="front">قدام</button><button class="chipbtn" data-view="side">جنب</button><button class="chipbtn" data-view="iso">ISO</button><button class="chipbtn" id="t3Center" title="دبل كليك على أي حتة يخليها السنتر">سنتر</button></span>
       </div>
       <div id="t3Comp"><i><b>N</b></i></div>
       <div id="t3Joy"><i></i></div>
       <button id="t3Jump" aria-label="نط">نط</button>
-      <div id="t3Acts"><button class="chipbtn" id="t3Bike" hidden>اركب</button><button class="chipbtn t3-walkbtn t3-game" id="t3Carry">شيل</button><button class="chipbtn t3-walkbtn" id="t3Crouch">وطّي</button><button class="chipbtn t3-walkbtn t3-game" id="t3Drv">مفك</button><button class="chipbtn t3-walkbtn t3-game" id="t3Saw">منشار</button></div>
+      <div id="t3Acts"></div>
       <div class="t3-rel" id="t3Rel">
         <div class="t3-rel-hd"><b>العلاقات</b><label><input type="checkbox" id="t3Empty"> الفاضية</label></div>
         <label class="t3-rel-sz">الحجم <input type="range" id="t3Size" min="0.3" max="2" step="0.1" value="0.7"></label>
@@ -729,6 +727,9 @@ const secLabel = b => b.sections.length <= 2 ? b.sections.join("، ") : `${b.sec
 function normBox(v){ v = String(v||"").trim(); if(!v) return ""; const m = v.match(/\d+/); return m ? "BOX-" + m[0].replace(/^0+(?=\d)/,"").padStart(2,"0") : v.toUpperCase(); }
 
 let LAYOUT = new Map(), RELS = new Map(), FEAT = {}, STEPS = new Map();
+// أماكن المحطات على كل خط بس (رقم المحطة والمكان بالسم)، عشان المنتج يتبني وهو ماشي. مفيش أسماء عمليات ولا عمالة في الصفحة
+const T3_STPOS = {"62702ddd":[[1,100],[2,290],[3,480],[4,670],[5,860],[6,1050],[7,1240],[8,1430],[9,1620],[10,1810]],"f98f6d78":[[11,125]],"75592784":[[1,100],[2,300],[3,500],[4,700],[5,900]],"u2d82183":[[6,40],[7,40],[8,40],[9,40],[10,40],[12,40],[13,40]],"561aac29":[[14,200],[15,330],[16,460],[17,590],[18,720],[19,850],[20,980]],"edf847f7":[[1,95]],"69090c72":[[2,95]],"c66fce3a":[[3,35],[4,75],[5,115]],"32d7ccbb":[[6,260],[7,330],[8,400],[9,470],[29,600],[30,730],[31,860],[32,990],[33,1120],[34,1250],[35,1380],[36,1510],[37,1640],[38,1770],[39,1900],[40,2030],[41,2160],[42,2290],[43,2420],[44,4810],[45,5660],[46,5740],[51,5820],[52,5890],[53,5960],[54,6030],[55,6100],[56,6170]],"55d5fe04":[[10,35],[11,105],[12,175],[13,245],[14,315]],"51473787":[[15,32],[16,96],[17,160],[18,224],[19,288],[20,352],[21,416],[22,480],[23,544],[24,608],[25,672],[26,736],[27,800],[28,864]],"b296e25c":[[47,14],[48,42],[49,70],[50,98]],"9d297d53":[[57,100],[58,300],[59,500],[60,700]],"f15e55d6":[[61,90]]}, T3_STSHAPE = { "62702ddd":{ 2:"ميكانيكال", 4:"موتور", 6:"سير الموتور" } };
+function t3StationPos(){ const M = new Map(); Object.entries(T3_STPOS).forEach(([line, a]) => M.set(line, a.map(([n, p], i) => ({ id:line + "-" + n, line, ord:i + 1, name:"محطة " + n, type:"", part:"", shape:(T3_STSHAPE[line] || {})[n] || "من غير شكل", pos:p, ph:false })))); return M; }
 /* أقسام الرسمة اللي لسه ما اتحددتش بجزء: كودها B-01 .. */
 const isSlot = id => /^B-\d{1,3}$/.test(String(id || ""));
 const lyPart = id => parts.get(id) || (isSlot(id) && LAYOUT.has(id) ? {id, n:LAYOUT.get(id).n || "قسم", t:"", p:"", slot:true} : null);
@@ -736,9 +737,7 @@ const DIRS = {"":"مفيش", ab:"من أ إلى ب", ba:"من ب إلى أ", bot
 const DIR_FROM_TXT = Object.fromEntries(Object.entries(DIRS).map(([k,v]) => [v,k]));
 function ingestLayout(d){
   LAYOUT = new Map(); RELS = new Map();
-  FEAT = d.features || {}; STEPS = new Map();
-  (d.steps||[]).forEach(([sid,line,ord,name,type,part,shape,pos,ph]) => { (STEPS.get(line) || STEPS.set(line, []).get(line)).push({ id:sid, line, ord:+ord||0, name:name||"", type:type||"تركيب", part:part||"", shape:shape||"من غير شكل", pos:pos === "" || pos == null ? null : +pos, ph:!!ph }); });
-  STEPS.forEach(a => a.sort((p, q) => p.ord - q.ord));
+  FEAT = Object.assign({}, d.features || {}, { steps:false }); STEPS = t3StationPos();
   (d.layout||[]).forEach(([id,x,y,l,w,r,h,z,z2,n,gd]) => { if(parts.has(id) || isSlot(id)) LAYOUT.set(id, {n:isSlot(id) ? (n || "قسم " + +id.slice(2)) : undefined, x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10, h:+h||0, z:+z||0, z2:(z2===""||z2==null) ? null : +z2||0, ...(FEAT.guides ? { gd:(gd === "فيه" || gd === "مفيش") ? gd : "" } : {})}); });
   (d.rels||[]).forEach(([id,a,b,dir,notes]) => { if(parts.has(a) && parts.has(b)) RELS.set(id, {id, a, b, dir:DIR_FROM_TXT[dir] ?? "", notes:notes||"", params:[]}); });
   (d.params||[]).forEach(([rid,name,value,desc]) => { const r = RELS.get(rid); if(r) r.params.push({name, value, desc}); });
@@ -1240,7 +1239,7 @@ async function refreshData(){
   // أي تحريك في Layout لسه ما اتحفظش (أو بيتحفظ دلوقتي) يفضل زي ما هو بعد التحديث
   const keep = new Map(), gone = new Set([...LYQ.removed, ...(LYQ.flyRm || [])]);
   [...LYQ.items, ...(LYQ.fly || [])].forEach(id => { if(LAYOUT.has(id)) keep.set(id, LAYOUT.get(id)); });
-  store("iraqline_cache", d); ingest(d);
+  delete d.steps; store("iraqline_cache", d); ingest(d);
   keep.forEach((o, id) => { if(!gone.has(id) && (parts.has(id) || isSlot(id))) LAYOUT.set(id, o); });
   gone.forEach(id => LAYOUT.delete(id));
   const sel = currentBox && currentBox.id;
@@ -1717,71 +1716,6 @@ function lyStatus(s, msg){
 $("#lySave").addEventListener("click", () => { if($("#lySave").dataset.s === "err") lyFlush(); });
 window.addEventListener("beforeunload", e => { if(LYQ.items.size || LYQ.removed.size || LYQ.busy){ e.preventDefault(); e.returnValue = ""; } });
 /* ================= خطوات التصنيع على كل خط ================= */
-const STEP_TYPES = ["تركيب", "فحص"], STEP_SHAPES = ["من غير شكل", "ميكانيكال", "موتور", "سير الموتور"];
-function stepImg(id){
-  const k = "st:" + id; if(imgCache.has(k)) return imgCache.get(k);
-  const p = api({action:"stepImg", token:SESSION.token, id}).then(r => { if(!r.ok) throw new Error(r.error); return `data:${r.mime};base64,${r.b64}`; });
-  imgCache.set(k, p); p.catch(() => imgCache.delete(k)); return p;
-}
-const ST = { line:null, edit:null, busy:false };
-function stepsOpen(line, keepMsg){
-  ST.line = line; const p = lyPart(line) || parts.get(line) || {}, L = STEPS.get(line) || [], ad = !!USER.admin, o = LAYOUT.get(line) || {};
-  const card = $("#card"), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${x}</option>`).join("");
-  const e = ST.edit && L.find(x => x.id === ST.edit) || null;
-  card.innerHTML = `<div class="card-hd"><button class="icon-btn" data-stx aria-label="إغلاق">${X_ICON}</button><h3 class="st-t">خطوات التصنيع</h3><div class="st-sub">${esc(p.n || line)}</div></div>
-    <div class="card-bd">
-      <ol class="st-list">${L.map((x, i) => `<li data-id="${x.id}">
-        <span class="st-n">${i + 1}</span>
-        <button class="st-ph" data-ph="${x.id}" ${x.ph ? "" : (ad ? "" : "disabled")} aria-label="الصورة">${x.ph ? "" : (ad ? "+ صورة" : "")}</button>
-        <div class="st-tx"><b>${esc(x.name)}</b><small>${esc(x.type)}${x.part ? " · " + esc(x.part) : ""}${x.shape && x.shape !== "من غير شكل" ? " · " + esc(x.shape) : ""}${x.pos != null ? " · " + x.pos + " سم" : ""}</small></div>
-        ${ad ? `<div class="st-btn"><button data-up="${x.id}" ${i ? "" : "disabled"} aria-label="لفوق">↑</button><button data-dn="${x.id}" ${i < L.length - 1 ? "" : "disabled"} aria-label="لتحت">↓</button><button data-ed="${x.id}">تعديل</button><button data-del="${x.id}" class="danger">شيل</button></div>` : ""}
-      </li>`).join("") || `<li class="st-empty">لسه مفيش خطوات على الخط ده</li>`}</ol>
-      ${ad ? `<div class="st-form">
-        <h4>${e ? "تعديل الخطوة" : "خطوة جديدة"}</h4>
-        <label><span>اسم الخطوة</span><input id="stName" value="${e ? esc(e.name) : ""}"></label>
-        <div class="st-row"><label><span>النوع</span><select id="stType">${opt(STEP_TYPES, e ? e.type : "تركيب")}</select></label>
-        <label><span>الشكل في الـ 3D</span><select id="stShape">${opt(STEP_SHAPES, e ? e.shape : "من غير شكل")}</select></label></div>
-        <div class="st-row"><label><span>الجزء اللي بيتضاف</span><input id="stPart" value="${e ? esc(e.part) : ""}"></label>
-        <label><span>المكان من أول الخط (سم)</span><input id="stPos" type="number" min="0" max="${o.l || ""}" inputmode="decimal" placeholder="بالترتيب" value="${e && e.pos != null ? e.pos : ""}"></label></div>
-        <div class="row3"><button class="chipbtn primary" id="stSave">${e ? "حفظ التعديل" : "إضافة"}</button>${e ? `<button class="chipbtn" id="stCancel">إلغاء</button>` : ""}</div>
-        <h4>كذا خطوة مرة واحدة</h4>
-        <textarea id="stBulk" rows="4" placeholder="كل سطر خطوة"></textarea>
-        <div class="row3"><button class="chipbtn" id="stBulkAdd">إضافة السطور</button></div>
-      </div>` : ""}
-      <div class="st-err" id="stErr">${keepMsg ? esc(keepMsg) : ""}</div>
-      <input type="file" accept="image/*" id="stFile" hidden>
-    </div>`;
-  $("#modal").hidden = false;
-  card.querySelector("[data-stx]").onclick = () => { $("#modal").hidden = true; ST.edit = null; };
-  card.querySelectorAll("[data-ph]").forEach(b => { const x = L.find(y => y.id === b.dataset.ph);
-    if(x && x.ph) stepImg(x.id).then(u => { b.style.backgroundImage = `url("${u}")`; }).catch(() => { b.textContent = "!"; });
-    b.onclick = () => { if(!ad){ b.classList.toggle("big"); return; } ST.ph = b.dataset.ph; $("#stFile").value = ""; $("#stFile").click(); }; });
-  if(!ad) return;
-  const run = async (msg, fn) => { if(ST.busy) return; ST.busy = true; $("#stErr").textContent = msg; try{ await fn(); await refreshData(); stepsOpen(line, ""); }catch(err){ $("#stErr").textContent = (ERR_TXT[err.message] || "ما اتحفظش [" + err.message + "]") + ". جرّب تاني."; } ST.busy = false; };
-  $("#stFile").onchange = () => { const f = $("#stFile").files[0]; if(!f) return; run("جاري رفع الصورة…", async () => { const b64 = await shrinkImage(f, 1280, 0.8); await post({action:"stepPhoto", id:ST.ph, b64, mime:"image/jpeg"}); imgCache.delete("st:" + ST.ph); }); };
-  const move = (id, d) => { const ids = L.map(x => x.id), i = ids.indexOf(id), j = i + d; if(j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; run("جاري الترتيب…", () => post({action:"stepOrder", line, ids})); };
-  card.querySelectorAll("[data-up]").forEach(b => b.onclick = () => move(b.dataset.up, -1));
-  card.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => move(b.dataset.dn, 1));
-  card.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { ST.edit = b.dataset.ed; stepsOpen(line); $("#stName").focus(); });
-  card.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const x = L.find(y => y.id === b.dataset.del); if(x && confirm(`تشيل خطوة "${x.name}"؟`)) run("جاري الشيل…", () => post({action:"stepDelete", id:x.id})); });
-  const c = $("#stCancel"); if(c) c.onclick = () => { ST.edit = null; stepsOpen(line); };
-  $("#stSave").onclick = () => { const name = $("#stName").value.trim(); if(!name){ $("#stErr").textContent = "اكتب اسم الخطوة"; return; }
-    const st = { id:ST.edit || "", line, name, type:$("#stType").value, shape:$("#stShape").value, part:$("#stPart").value.trim(), pos:$("#stPos").value.trim() };
-    run("جاري الحفظ…", async () => { await post({action:"stepSave", step:st}); ST.edit = null; }); };
-  $("#stBulkAdd").onclick = () => { const names = $("#stBulk").value.split(/\n+/).map(x => x.trim()).filter(Boolean); if(!names.length) return; run("جاري الإضافة…", () => post({action:"stepBulk", line, names})); };
-}
-// كارت الخطوة لما تدوس على علامتها في الـ 3D: اسمها وصورتها
-function t3StepCard(sid){
-  const x = [...STEPS.values()].flat().find(y => y.id === sid); if(!x) return;
-  const card = document.getElementById("t3Card"), p = lyPart(x.line) || {}, L = STEPS.get(x.line) || [];
-  card.innerHTML = `<div class="lp-hd"><div class="t"><b>${esc(x.name)}</b><span class="code">خطوة ${L.indexOf(x) + 1} · ${esc(p.n || "")}</span></div><button class="icon-btn" id="t3x" aria-label="إغلاق">${X_ICON}</button></div>
-    <div class="lp-sub">${esc(x.type)}${x.part ? " · " + esc(x.part) : ""}</div>${x.ph ? `<div class="st-big" id="t3stImg"></div>` : ""}
-    <div class="row3"><button class="chipbtn" id="t3st">كل خطوات الخط</button></div>`;
-  card.hidden = false; T3.sel.visible = false;
-  document.getElementById("t3x").onclick = () => t3Card(null);
-  document.getElementById("t3st").onclick = () => stepsOpen(x.line);
-  if(x.ph) stepImg(x.id).then(u => { const el = document.getElementById("t3stImg"); if(el) el.style.backgroundImage = `url("${u}")`; }).catch(() => {});
-}
 // مكان كل خطوة على خطها (متر من مركز السير على محوره): المكان المكتوب من أول الخط ناحية دخول المنتج، وإلا بالترتيب على طول الخط
 function stepAt(x){
   const S = t3Seg(x.line), L = STEPS.get(x.line) || [], fl = beltFlow(x.line) || 1, i = L.indexOf(x);
@@ -1874,7 +1808,6 @@ function showSelPanel(id){
     ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpSensAdd">+ حساس</button></div>` : ""}<div id="lpSensForm"></div>` : ""}`;
   $("#lyPanel").hidden = false;
   $("#lyPanel").querySelectorAll("[data-dist]").forEach(b => b.addEventListener("click", () => distStart(id)));
-  $("#lyPanel").querySelectorAll("[data-steps]").forEach(b => b.addEventListener("click", () => stepsOpen(id)));
   const gdS = $("#lpGd"); if(gdS && ed) gdS.addEventListener("change", () => { o.gd = gdS.value; lyQueue(id); });
   $("#lyPanel").querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => ed ? sensForm(id, RELS.get(b.dataset.sens)) : openPart(sensOf(id).find(x => x.r.id === b.dataset.sens).sid)));
   if(!ed) return;
@@ -2188,10 +2121,10 @@ async function boot(){
       if(d.error === "auth"){ dropStore("iraqline_session"); SESSION = null; showLock("انتهت الجلسة، سجّل دخول تاني"); return; }
       throw new Error(d.error);
     }
-    store("iraqline_cache", d); ingest(d); enterApp(false);
+    delete d.steps; store("iraqline_cache", d); ingest(d); enterApp(false);
   }catch(err){
     const c = fetchStore("iraqline_cache");
-    if(c){ ingest(c); enterApp(true); }
+    if(c){ delete c.steps; store("iraqline_cache", c); ingest(c); enterApp(true); }
     else showLock("مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.");
   }
 }
@@ -3168,7 +3101,6 @@ function t3Ground(x, z, y){
 }
 function t3Hit(x, z, y, mv){
   if(mv && T3F.bodies) for(const b of T3F.bodies) if(Math.hypot(x - b.x, z - b.z) < (b.r || 0.5) + 0.06 && b.y + (b.h || 1) > y + 0.22 && b.y < y + (T3.wH || 1.7)) return true;
-  if(mv && T3F.crew && T3.crewOn && y < 1.5) for(const p of T3F.crew.spots) if(Math.abs(x - p.x) < 0.42 && Math.abs(z - p.z) < 0.42 && Math.hypot(x - p.x, z - p.z) < 0.42) return true;   // عمال المحطات
   const r = 0.25; for(const b of T3.cols) if(!b.conv && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > y + 0.22 && b.min.y < y + (T3.wH || 1.7)) return true;
   for(const sf of T3.surf || []){ const h = t3SurfH(sf, x, z, r); if(h != null && h > y + 0.22) return true; }
   const B = T3.bounds; return !!(B && (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1));
@@ -3356,12 +3288,11 @@ async function t3WorkerGL(W){
         const dir = p1.clone().sub(p0), len = dir.length(); dir.normalize(); const at = p0.clone().addScaledVector(dir, len*0.34);
         const rad = 0.066;
         c.scale.set(rad + 0.004, 0.035, rad + 0.004); c.position.copy(at); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); m.add(c); c.updateMatrixWorld(true); a.attach(c); }); }
-    T3.wkGL = { m, anims:g.animations }; t3CrewNear();
+    T3.wkGL = { m, anims:g.animations };
     W.root.children.forEach(c => c.visible = false);
     W.root.add(m);
     const mx = new THREE.AnimationMixer(m), A = {}; g.animations.forEach(c => A[c.name] = mx.clipAction(c));
     W.gl = { m, mx, A, cur:null };
-    t3BikeLoad();
   }catch(e){ console.error(e); }
 }
 // السكوتر الكهربا: واقف جنبه، يركبه بـ"اركب" أو Enter، ويقف على الدواسة وإيديه الاتنين على الجادون، وبنفس سرعة الموتوسيكل القديم
@@ -3425,7 +3356,7 @@ function t3BikePark(W){
 }
 function t3BikeNear(W){ const K = T3.BK; return !!(K && K.placed && W && W.gl && !W.air && Math.hypot(W.x - K.x, W.z - K.z) < 2.0); }
 // الألعاب (الموتوسيكل، الشيل، المفك والمنشار، الونش، وقفة السير والمنتج بالراجل) للأدمن بس
-function t3Games(){ return !!(typeof USER !== "undefined" && USER && USER.admin); }
+function t3Games(){ return false; }
 function t3BikeToggle(){
   if(!t3Games() && !(T3.BK && T3.BK.on)) return;
   const K = T3.BK, W = T3.WK; if(!K || !W || !W.gl || T3.mode !== "walk") return;
@@ -3547,10 +3478,6 @@ function t3Controls(){
   addEventListener("keydown", e => { if(!T3.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
     // المسافة = نط في وضع امشي: من غير ما الصفحة تنزل أو زرار عليه الفوكس يتداس
     if(e.code === "Space" && T3.mode === "walk"){ e.preventDefault(); if(!e.repeat) T3.jumpReq = true; return; }
-    if(T3.mode === "walk" && e.code === "KeyE" && t3Games()){ if(!e.repeat) T3.actReq = "carry"; return; }
-    if(T3.mode === "walk" && (e.code === "KeyF" || e.code === "KeyG") && t3Games()){ if(!e.repeat) T3.actReq = e.code === "KeyF" ? "drv" : "saw"; return; }
-    if(T3.mode === "walk" && e.code === "KeyC"){ if(!e.repeat) t3CrouchSet(!T3.crouchOn); return; }
-    if((e.code === "Enter" || e.code === "NumpadEnter") && T3.mode === "walk" && (t3Games() || (T3.BK && T3.BK.on))){ e.preventDefault(); if(!e.repeat) t3BikeToggle(); return; }
     keys[e.code] = true; }, true);
   addEventListener("keyup", e => { keys[e.code] = false; });
   addEventListener("blur", () => { for(const k in keys) keys[k] = false; });
@@ -3588,15 +3515,9 @@ function t3Controls(){
   T3.setMode = setMode;
   document.getElementById("t3Map").addEventListener("pointerdown", t3MapTap);
   document.getElementById("t3Walk").onclick = () => setMode("walk");
-  const cb = document.getElementById("t3Cam"); cb.onclick = () => { T3.eye = !T3.eye; cb.textContent = T3.eye ? "من عينه" : "من ورا"; cb.blur(); };
-  document.getElementById("t3Bike").addEventListener("click", e => { e.preventDefault(); t3BikeToggle(); e.currentTarget.blur(); });
-  document.getElementById("t3Carry").addEventListener("click", e => { e.preventDefault(); T3.actReq = "carry"; e.currentTarget.blur(); });
-  document.getElementById("t3Drv").addEventListener("click", e => { e.preventDefault(); T3.actReq = "drv"; e.currentTarget.blur(); });
-  document.getElementById("t3Saw").addEventListener("click", e => { e.preventDefault(); T3.actReq = "saw"; e.currentTarget.blur(); });
-  document.getElementById("t3Crouch").addEventListener("click", e => { e.preventDefault(); t3CrouchSet(!T3.crouchOn); e.currentTarget.blur(); });
+  const cb = document.getElementById("t3Cam"); cb.onclick = () => { T3.eye = !T3.eye; cb.textContent = T3.eye ? "منظور داخلي" : "منظور خارجي"; cb.blur(); };
   const jb = document.getElementById("t3Jump"); jb.addEventListener("pointerdown", e => { e.preventDefault(); T3.jumpReq = true; });
   document.getElementById("t3Top").onclick = () => setMode("top");
-  document.getElementById("t3Crew").onclick = e => { t3CrewShow(!T3.crewOn); e.currentTarget.blur(); };
   document.getElementById("t3Q").onclick = e => { const n = { high:"mid", mid:"low", low:"high" }[T3.qLevel || "high"]; localStorage.setItem("iraqline_q3d", n); t3Quality(n); e.target.blur(); };
 }
 function t3Pick(e){
@@ -3604,8 +3525,6 @@ function t3Pick(e){
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left)/r.width*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1), T3.cam);
   const rh = T3.relHits && ray.intersectObjects(T3.relHits, false)[0];
   if(rh){ t3Card(null); openRel(rh.object.userData.rel); return; }
-  const stp = T3.stepHits && T3.stepHits.length && ray.intersectObjects(T3.stepHits.filter(h => !h.userData.crew || T3.crewOn), false)[0];
-  if(stp){ if(stp.object.userData.crew) t3StationCard(stp.object.userData.crew); else t3StepCard(stp.object.userData.step); return; }
   const sh = T3.sensHits && T3.sensHits.length && ray.intersectObjects(T3.sensHits, false)[0];
   if(sh){ t3Card(null); openPart(sh.object.userData.sens); return; }
   const h = ray.intersectObjects(T3.hits, false)[0];
@@ -3629,7 +3548,6 @@ function t3Card(id, obj){
   card.hidden = false;
   document.getElementById("t3x").onclick = () => t3Card(null);
   document.getElementById("t3ly").onclick = () => { setTab("layout"); setTimeout(() => lyFocus(id), 60); };
-  const st = document.getElementById("t3st"); if(st) st.onclick = () => stepsOpen(id);
 }
 /* ---- حركة المنتج على الخطوط حسب أسهم العلاقات ---- */
 const T3F = { on:false, speed:0.6, gap:2.6, items:[], t:0 };
@@ -4128,17 +4046,7 @@ function t3FlowBuild(){
     if(rm){ const o = LAYOUT.get(rm), sw = (o.r || 0) % 180 ? 1 : 0, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, hx = (sw ? o.w : o.l)/200, hz = (sw ? o.l : o.w)/200;
       T3F.sOut = null; for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s), inR = Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz; if(inR && T3F.sBack == null) T3F.sBack = Math.max(dMain, s - 1); if(inR) T3F.sOut = s + 0.3; } } }
   T3F.beams = []; T3F.beamM = null;
-  // علامات خطوات التصنيع جنب الخطوط: عمود رفيع وعليه لوحة صغيرة، ودوسة عليها تفتح الخطوة
   T3.stepHits = [];
-  { const THREE = T3.THREE, pm = T3.M.frame, sm = T3.lookM.stepM || (T3.lookM.stepM = new THREE.MeshStandardMaterial({ color:0x2f7de1, roughness:.5 }));
-    STEPS.forEach((L, line) => { if(!LAYOUT.has(line)) return; const seen = new Set(); L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""), key = mm ? mm[1] : x.id; if(seen.has(key)) return; seen.add(key);
-      const { S, t } = stepAt(x), y = Math.max(S.h0, S.h1) + 0.45, side = S.o.w/200 + 0.45;
-      const g = new THREE.Group(); g.position.set(S.cx + S.ux*t - S.uz*side, 0, S.cz + S.uz*t + S.ux*side);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, y, 8), pm); post.position.y = y/2; g.add(post);
-      const sg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), sm); sg.position.y = y + 0.06; sg.rotation.y = -(S.o.r || 0)*Math.PI/180; g.add(sg);
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), T3.M.hit); hit.position.y = y + 0.06; hit.userData.step = x.id; g.add(hit); T3.stepHits.push(hit);
-      T3F.group.add(g); }); }); }
-  try{ t3CrewBuild(); }catch(e){ console.error(e); T3F.crew = null; }
   try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
   if(T3F.beams.length){ const THREE = T3.THREE, bm = new THREE.MeshBasicMaterial({ color:0xff2a2a, transparent:true, opacity:.55, depthWrite:false });
     T3F.beamM = T3F.beams.map(B => { const w = B.S.o.w/100 + 0.1, g = new THREE.Group(); g.position.set(B.x, B.y + 0.1, B.z); g.rotation.y = -(B.S.o.r || 0)*Math.PI/180;
@@ -4351,200 +4259,7 @@ function t3Queue(dt){
   T3F.items.forEach(it => { if(it.fz){ if(it.fz.kind === "floor") bodies.push({ k:"f", x:it.fz.x, y:it.fz.y, z:it.fz.z, h:it.fz.h, r:0.5*T3SZ.sx }); return; } const Q = t3ItemS(it.d); if(!Q.hang && Q.s > T3F.mainP.len + 0.3 && it.d > 0){ const m = dMin(); it.d = Math.min(-T3F.Dmax, m - T3F.gap); } });
   T3F.held = held; T3F.bodies = bodies;
 }
-/* ---- عمال المحطات: عامل واحد عند كل محطة، واقف جنب السير وبصّته للمنتج، وحركته من أسماء عمليات محطته.
-   أجسام بسيطة مكررة (رسمة واحدة لكل جزء من الجسم لكل العمال)، وعلى الجودة الخفيفة واقفين من غير حركة ---- */
-const T3CREW_SKIP = { cab:[3, 4, 5] };   // ماكينات الفريمات والدعامات مش رايحة العراق
-function t3CrewKind(names){
-  const t = names.join(" ");
-  if(/ربط|تثبيت|تربيط|تدبيس|مسمار|صامولة/.test(t)) return "screw";
-  if(/برم|كلبسة/.test(t)) return "twist";
-  if(/لصق|استيكر|لاصق/.test(t)) return "press";
-  if(/تشحيم/.test(t)) return "grease";
-  if(/فحص|تفتيش|التأكيد/.test(t)) return "inspect";
-  if(/مشغل ماكينة|تشغيل|دواسة|المكبس|ماكينة الشنبر|ونش/.test(t)) return "operate";
-  if(/قلب|رفع|استعدال|مناولة/.test(t)) return "lift";
-  return "place";
-}
-function t3CrewBuild(){
-  const THREE = T3.THREE; T3F.crew = null;
-  const byLine = new Map(); STEPS.forEach((L, line) => L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""); if(mm){ const k = line + "|" + mm[1]; if(!byLine.has(k)) byLine.set(k, { n:+mm[1], line, ids:[], names:[] }); const o = byLine.get(k); o.ids.push(x.id); o.names.push(x.name); } }));
-  const st = new Map(); byLine.forEach(o => { const k = o.n + "|" + o.line; st.set(k, o); });
-  const spots = [], used = [];
-  const add = (n, set, pt, dir, line, side) => {
-    if((T3CREW_SKIP[set] || []).includes(n)) return; const info = [...byLine.values()].find(o => o.n === n && o.line === line) || [...byLine.values()].find(o => o.n === n); if(!info) return;
-    if(spots.some(q => q.ids === info.ids)) return;   // المحطة عامل واحد بس
-    const nx = -dir.z, nz = dir.x, w = ((LAYOUT.get(line) || {}).w || 80)/200;
-    const hitAt = (x, z) => (T3.cols || []).some(b => x > b.min.x - 0.12 && x < b.max.x + 0.12 && z > b.min.z - 0.12 && z < b.max.z + 0.12 && b.max.y > 0.3);
-    let best = null; for(const off of side ? [side*(w + 0.32), side*(w + 0.6)] : [-(w + 0.3), w + 0.62, -(w + 0.6), w + 0.3]){ const x = pt.x + nx*off, z = pt.z + nz*off;
-      if(hitAt(x, z)) continue; if(used.some(u => Math.hypot(u.x - x, u.z - z) < 0.55)) continue; best = { x, z, off }; break; }
-    if(!best) return; used.push(best); const fx = -nx*Math.sign(best.off), fz = -nz*Math.sign(best.off);
-    const ops = info.names.map(nm => t3CrewKind([nm])); spots.push({ x:best.x, z:best.z, tx:pt.x, tz:pt.z, yaw:Math.atan2(fx, fz), kind:ops[0], ops, ph:Math.random()*6.28, id:info.ids[0], ids:info.ids, names:info.names, line:info.line, n }); };
-  const dirAt = (A, B) => new THREE.Vector3(B.x - A.x, 0, B.z - A.z).normalize();
-  const lineOf = (P, sv) => { let g = P.segs[P.segs.length - 1]; for(const x of P.segs) if(sv <= x.d0 + x.len){ g = x; break; } return g.id; };
-  const onPath = (P, map, set, skip) => { if(!P || !map) return; map.forEach((sv, n) => { const ln = lineOf(P, sv); if(skip && skip.includes(ln)) return; const a = t3At(P, sv), b = t3At(P, sv + 0.05); add(n, set, a, dirAt(a, b), ln); }); };
-  onPath(T3F.mainP, T3F.stMain, "wm"); onPath(T3F.mainP, T3F.stCabG, "cab"); onPath(T3F.tubP, T3F.stTub, "tub", T3F.mainP.ids);
-  // الشاقة الدوارة: محطاتها كلها في نفس المكان، فعمالها حوالين الشاقة على الجنبين
-  { const TT = T3F.turn, tid = [...LAYOUT.keys()].find(k => t3LookOf(k) === "turn"); if(TT && tid){ const ns = [...new Set((STEPS.get(tid) || []).map(x => +((/محطة\s*(\d+)/.exec(x.name || "") || [])[1])).filter(Boolean))].sort((a, b) => a - b);
-    ns.forEach((n, i) => { const k = Math.floor(i/2) - (Math.ceil(ns.length/2) - 1)/2, a = t3At(T3F.mainP, TT.c + k*0.62), b = t3At(T3F.mainP, TT.c + k*0.62 + 0.05); add(n, "cab", a, dirAt(a, b), tid, i % 2 ? 1 : -1); }); } }
-  if(T3F.tc && T3F.stCv) T3F.stCv.forEach((u, n) => { const a = t3CoverAt(u), b = t3CoverAt(Math.min(T3F.tc.len, u + 0.05)), bl = T3F.tc.bel.filter(x => T3F.tc.cum[x.i0] <= u + 1e-6).pop(); add(n, "cv", a, dirAt(a, b.distanceTo(a) > 1e-4 ? b : t3CoverAt(u - 0.05).multiplyScalar(-1).add(a.clone().multiplyScalar(2))), bl ? bl.k : null); });
-  const N = spots.length; if(!N) return;
-  const S = (c, r) => new THREE.MeshStandardMaterial({ color:c, roughness:r ?? .6 });
-  const M = { jk:S(0x1f4fc0, .55), pt:S(0x2b3550, .7), sk:S(0xe7c3a2, .6), hr:S(0x141414, .8), bt:S(0x2a2420, .7), tl:S(0x8f979e, .35) };
-  const G = { leg:new THREE.CylinderGeometry(0.075, 0.065, 0.86, 8), tor:new THREE.CylinderGeometry(0.165, 0.13, 0.56, 12), neck:new THREE.CylinderGeometry(0.045, 0.05, 0.08, 8), head:new THREE.SphereGeometry(0.1, 14, 12), hair:new THREE.SphereGeometry(0.106, 14, 8, 0, Math.PI*2, 0, Math.PI*0.5), eye:new THREE.SphereGeometry(0.011, 6, 5), belt:new THREE.CylinderGeometry(0.135, 0.135, 0.05, 12),
-    ua:new THREE.CylinderGeometry(0.052, 0.046, 0.3, 7), fa:new THREE.CylinderGeometry(0.044, 0.038, 0.28, 7), hand:new THREE.SphereGeometry(0.045, 8, 6), jS:new THREE.SphereGeometry(0.066, 10, 8), jE:new THREE.SphereGeometry(0.05, 8, 6), boot:new THREE.BoxGeometry(0.12, 0.08, 0.26), tool:new THREE.CylinderGeometry(0.022, 0.022, 0.18, 8) };
-  const CG = new THREE.Group(); CG.visible = !!T3.crewOn; T3F.group.add(CG);
-  const I = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = true; o.frustumCulled = false; CG.add(o); return o; };
-  const C = { leg:I(G.leg, M.pt, 2*N), boot:I(G.boot, M.bt, 2*N), tor:I(G.tor, M.jk, N), belt:I(G.belt, M.pt, N), neck:I(G.neck, M.sk, N), head:I(G.head, M.sk, N), eye:I(G.eye, M.hr, 2*N), hair:I(G.hair, M.hr, N), ua:I(G.ua, M.jk, 2*N), fa:I(G.fa, M.jk, 2*N), hand:I(G.hand, M.sk, 2*N), jS:I(G.jS, M.jk, 2*N), jE:I(G.jE, M.jk, 2*N), tool:I(G.tool, M.tl, N) };
-  T3F.crew = { spots, C, g:CG, t:0, done:false, near:[], tn:0, m:new THREE.Matrix4(), q:new THREE.Quaternion(), e:new THREE.Euler(), v:new THREE.Vector3(), one:new THREE.Vector3(1, 1, 1) };
-  // دوسة على العامل تفتح عملية محطته
-  spots.forEach(p => { const h = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.75, 0.5), T3.M.hit); h.position.set(p.x, 0.88, p.z); h.userData.step = p.id; h.userData.crew = p; T3F.group.add(h); (T3.stepHits = T3.stepHits || []).push(h); });
-  if(T3.crewOn){ t3CrewStep(0, true); t3CrewNear(); t3CrewBake(); }
-}
-// العمالة: مخفية من الأول في كل زيارة، والزرار بيظهرها أو يخفيها
-function t3CrewShow(on){
-  T3.crewOn = !!on; const b = document.getElementById("t3Crew"); if(b) b.classList.toggle("on", T3.crewOn);
-  const K = T3F.crew; if(!K) return; K.g.visible = T3.crewOn;
-  if(T3.crewOn){ K.spots.forEach(p => p.dirty = true); K.done = false; t3CrewStep(0, true); t3CrewNear(); t3CrewBake(); }
-}
-// دوسة على العامل: المحطة وكل عملياتها بالترتيب
-function t3StationCard(p){
-  const card = document.getElementById("t3Card"), pt = lyPart(p.line) || {};
-  card.innerHTML = `<div class="lp-hd"><div class="t"><b>محطة ${p.n}</b><span class="code">${esc(pt.n || "")} · ${p.names.length} عمليات · عامل واحد</span></div><button class="icon-btn" id="t3x" aria-label="إغلاق">${X_ICON}</button></div>
-    <ol class="st-ops">${p.names.map((nm, i) => `<li><button class="linkish" data-sid="${esc(p.ids[i])}">${esc(nm.replace(/^محطة\s*\d+\s*:\s*/, ""))}</button></li>`).join("")}</ol>
-    <div class="row3"><button class="chipbtn" id="t3st">كل خطوات الخط</button></div>`;
-  card.hidden = false; T3.sel.visible = false;
-  document.getElementById("t3x").onclick = () => t3Card(null);
-  document.getElementById("t3st").onclick = () => stepsOpen(p.line);
-  card.querySelectorAll("[data-sid]").forEach(b => b.onclick = () => t3StepCard(b.dataset.sid));
-}
-function t3CrewArm(kind, w, sn, s2){
-    let lean = 0.08, hd = 0.15, L = [-0.6, -0.5, 0, 0], Rr = [-0.6, -0.5, 0, 0], tool = false;   // [كتف, كوع, لف, ميل]
-    switch(kind){
-      case "screw": lean = 0.18; Rr = [-1.15 + 0.05*sn, -0.75, 0, 0]; L = [-0.95, -0.7, 0, 0.15]; tool = true; break;
-      case "twist": lean = 0.15; Rr = [-1.0, -1.25, 0.35*Math.sin(w*2.5), 0]; L = [-1.0, -1.25, -0.35*Math.sin(w*2.5), 0]; break;
-      case "press": lean = 0.22; Rr = [-1.05 + 0.12*sn, -0.35, 0, 0.1]; L = [-1.05 + 0.12*sn, -0.35, 0, -0.1]; break;
-      case "grease": lean = 0.18; Rr = [-1.0, -0.55, 0.45*sn, 0]; L = [-0.3, -0.2, 0, 0]; break;
-      case "inspect": lean = 0.3 + 0.05*sn; hd = 0.4; Rr = [-0.25, -0.2, 0, 0]; L = [-0.25, -0.2, 0, 0]; break;
-      case "operate": lean = 0.1; Rr = [-0.85 + 0.08*Math.max(0, Math.sin(w*1.5)), -0.5, 0, 0]; L = [-0.15, -0.15, 0, 0]; break;
-      case "lift": lean = 0.12 + 0.15*s2; Rr = [-0.5 - 0.7*s2, -0.3, 0, 0.1]; L = [-0.5 - 0.7*s2, -0.3, 0, -0.1]; break;
-      default: lean = 0.15; Rr = [-0.55 - 0.55*s2, -0.55 + 0.2*s2, 0, 0]; L = [-0.55 - 0.55*(1 - s2), -0.55 + 0.2*(1 - s2), 0, 0];
-    }
-    return { lean, hd, L, Rr, tool };
-}
-function t3CrewStep(dt, force){
-  const K = T3F.crew; if(!K || !T3.crewOn) return; const low = T3.qLevel === "low"; K.t += dt; const cp = T3.cam ? T3.cam.position : null;
-  if(K.near.length && (K.tn -= dt) <= 0){ K.tn = 0.5; t3CrewAssign(); }
-  K.near.forEach(n => { if(n.p) n.mx.update(dt); });
-  const THREE = T3.THREE, C = K.C, m = new THREE.Matrix4(), tmp = new THREE.Matrix4(), hid = K.hid || (K.hid = new THREE.Matrix4().makeTranslation(0, -60, 0).multiply(new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4)));
-  const R = (rx, ry, rz) => new THREE.Matrix4().makeRotationFromEuler(K.e.set(rx || 0, ry || 0, rz || 0, "YXZ"));
-  const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
-  K.spots.forEach((p, i) => {
-    const far = cp ? Math.hypot(cp.x - p.x, cp.z - p.z) : 0, still = low && far > 14; if(still && K.done && !force && !p.dirty) return; p.dirty = false;
-    if(p.ops && p.ops.length > 1 && !still){ const k = p.ops[Math.floor((K.t + p.ph*2)/3.5) % p.ops.length]; if(k !== p.kind){ p.kindOld = p.kind; p.kind = k; } }
-    const w = still ? p.ph : K.t*2.2 + p.ph, sn = Math.sin(w), s2 = 0.5 + 0.5*sn;
-    const { lean, hd, L, Rr, tool } = t3CrewArm(p.kind, w, sn, s2);
-    const root = p.man ? T(0, -60, 0).multiply(new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4)) : T(p.x, 0, p.z).multiply(R(0, p.yaw, 0)), aim = p.man ? T(p.x, 0, p.z).multiply(R(0, p.yaw, 0)) : null;
-    [-1, 1].forEach((sg, j) => { C.leg.setMatrixAt(2*i + j, root.clone().multiply(T(sg*0.095, 0.47, 0))); C.boot.setMatrixAt(2*i + j, root.clone().multiply(T(sg*0.095, 0.04, 0.04))); });
-    const up = root.clone().multiply(T(0, 0.9, 0)).multiply(R(lean, 0, 0));
-    C.tor.setMatrixAt(i, up.clone().multiply(T(0, 0.29, 0))); C.belt.setMatrixAt(i, up.clone().multiply(T(0, 0.02, 0))); C.neck.setMatrixAt(i, up.clone().multiply(T(0, 0.6, 0.005)));
-    const hm = up.clone().multiply(T(0, 0.7, 0.01)).multiply(R(hd, 0, 0)); C.head.setMatrixAt(i, hm.clone().multiply(new THREE.Matrix4().makeScale(0.92, 1.08, 1))); C.hair.setMatrixAt(i, hm.clone().multiply(T(0, 0.012, -0.01)).multiply(R(-0.28, 0, 0))); C.eye.setMatrixAt(2*i, hm.clone().multiply(T(-0.035, 0.01, 0.088))); C.eye.setMatrixAt(2*i + 1, hm.clone().multiply(T(0.035, 0.01, 0.088)));
-    const upA = aim ? aim.clone().multiply(T(0, 0.9, 0)).multiply(R(lean, 0, 0)) : null, tgt = [];
-    [[1, L], [-1, Rr]].forEach(([sg, a], j) => {
-      if(upA){ const s0 = upA.clone().multiply(T(sg*0.2, 0.5, 0)).multiply(R(a[0], 0, sg*(0.08 + a[3]))), e0 = s0.clone().multiply(T(0, -0.3, 0)).multiply(R(a[1], a[2], 0)), h0 = e0.clone().multiply(T(0, -0.3, 0));
-        tgt.push([new THREE.Vector3().setFromMatrixPosition(s0), new THREE.Vector3().setFromMatrixPosition(e0), new THREE.Vector3().setFromMatrixPosition(h0)]); }
-      const sh = up.clone().multiply(T(sg*0.2, 0.5, 0)).multiply(R(a[0], 0, sg*(0.08 + a[3])));
-      C.jS.setMatrixAt(2*i + j, sh);
-      C.ua.setMatrixAt(2*i + j, sh.clone().multiply(T(0, -0.15, 0)));
-      const el = sh.clone().multiply(T(0, -0.3, 0)).multiply(R(a[1], a[2], 0)); C.jE.setMatrixAt(2*i + j, el);
-      C.fa.setMatrixAt(2*i + j, el.clone().multiply(T(0, -0.14, 0)));
-      const hd2 = el.clone().multiply(T(0, -0.3, 0)); C.hand.setMatrixAt(2*i + j, hd2);
-      if(sg < 0) C.tool.setMatrixAt(i, tool && !p.man ? hd2.clone().multiply(T(0, -0.06, 0.02)).multiply(R(0, w*4, 0)) : T(0, -50, 0));
-    });
-    if(p.man) t3CrewPose(p, tgt, tool, w);
-    if(K.bk){ const BK = K.bk, f = sn >= 0 ? 0 : 1, rt = p.man ? hid : T(p.x, 0, p.z).multiply(R(0, p.yaw, 0)), ms = BK.k[p.kind];
-      if(ms){ ms[f].setMatrixAt(p.ki, rt); ms[1 - f].setMatrixAt(p.ki, hid); }
-      if(p.kindOld && p.kindOld !== p.kind && BK.k[p.kindOld]){ BK.k[p.kindOld].forEach(o => o.setMatrixAt(p.ki, hid)); p.kindOld = null; }
-      BK.logo.setMatrixAt(i, p.man ? hid : rt.clone().multiply(BK.logoM));
-      C.tool.setMatrixAt(i, tool && !p.man && BK.hand[p.kind] ? rt.clone().multiply(T(BK.hand[p.kind][f].x, BK.hand[p.kind][f].y - 0.06, BK.hand[p.kind][f].z)).multiply(R(0, w*4, 0)) : hid); }
-  });
-  if(K.bk){ Object.values(K.bk.k).forEach(ms => ms.forEach(o => o.instanceMatrix.needsUpdate = true)); K.bk.logo.instanceMatrix.needsUpdate = true; }
-  Object.values(C).forEach(o => o.instanceMatrix.needsUpdate = true); K.done = true;
-}
-// العمال الأبعد: نسخة مخففة من نفس الراجل (نفس الجاكت والبنطلون والشعر و ELARABY على ضهره)، متثبتة على وضعين لكل حركة ومتكررة
-async function t3CrewBake(){
-  const K = T3F.crew; if(!K || K.bk) return; const THREE = T3.THREE;
-  try{
-    const g = T3.wkLOD || (T3.wkLOD = await (async () => { const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
-      const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); return ld.loadAsync("models/worker-lod.glb"); })());
-    if(T3F.crew !== K) return; const m = g.scene; m.updateMatrixWorld(true);
-    const sk = []; m.traverse(o => { if(o.isSkinnedMesh || o.isMesh) sk.push(o); });
-    const B = {}; ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"].forEach(k => B[k] = m.getObjectByName(k));
-    const rest = new Map(); m.traverse(o => { if(o.isBone) rest.set(o, o.quaternion.clone()); });
-    // ألوان الخامات: من الصورة نفسها عند كل نقطة
-    const pix = new Map(), col = (mat, u, v) => { const c = new THREE.Color(1, 1, 1); if(mat.color) c.copy(mat.color); const t = mat.map; if(t && t.image){ let P = pix.get(t);
-        if(!P){ const im = t.image, cv = document.createElement("canvas"); cv.width = Math.min(256, im.width || 256); cv.height = Math.min(256, im.height || 256); const x = cv.getContext("2d", { willReadFrequently:true }); x.drawImage(im, 0, 0, cv.width, cv.height); P = { d:x.getImageData(0, 0, cv.width, cv.height).data, w:cv.width, h:cv.height }; pix.set(t, P); }
-        u = ((u % 1) + 1) % 1; v = ((v % 1) + 1) % 1; const px = Math.min(P.w - 1, u*P.w | 0), py = Math.min(P.h - 1, (t.flipY ? 1 - v : v)*P.h | 0), k = (py*P.w + px)*4;
-        c.multiply(new THREE.Color().setRGB(P.d[k]/255, P.d[k + 1]/255, P.d[k + 2]/255, THREE.SRGBColorSpace)); c.a = P.d[k + 3]/255; } else c.a = 1; return c; };
-    const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-    const aimB = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
-      const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); b.quaternion.copy(pq.multiply(q.multiply(wq))); b.updateMatrixWorld(true); };
-    const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), R = (rx, ry, rz) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0, "YXZ"));
-    const bake = (kind, w) => { rest.forEach((q, b) => b.quaternion.copy(q)); m.updateMatrixWorld(true);
-      // الرجلين مفرودين جنب بعض، والدراعين بنفس حركة المحطة
-      const sn = Math.sin(w), s2 = 0.5 + 0.5*sn, A = t3CrewArm(kind, w, sn, s2), up = T(0, 0.9, 0).multiply(R(A.lean, 0, 0));
-      [["Left", 1, A.L], ["Right", -1, A.Rr]].forEach(([sd, sg, a]) => { const s0 = up.clone().multiply(T(sg*0.2, 0.5, 0)).multiply(R(a[0], 0, sg*(0.08 + a[3]))), e0 = s0.clone().multiply(T(0, -0.3, 0)).multiply(R(a[1], a[2], 0)), h0 = e0.clone().multiply(T(0, -0.3, 0));
-        const S0 = new THREE.Vector3().setFromMatrixPosition(s0), E0 = new THREE.Vector3().setFromMatrixPosition(e0), H0 = new THREE.Vector3().setFromMatrixPosition(h0);
-        aimB(B[sd + "Arm"], B[sd + "ForeArm"], E0.clone().sub(S0)); aimB(B[sd + "ForeArm"], B[sd + "Hand"], H0.clone().sub(E0)); });
-      m.updateMatrixWorld(true); const pos = [], cl = [], idx = []; let base = 0; const v = new THREE.Vector3();
-      sk.forEach(o => { const G = o.geometry, pa = G.attributes.position, ua = G.attributes.uv, mats = Array.isArray(o.material) ? o.material : [o.material], cut = mats[0].transparent || mats[0].alphaTest > 0, al = []; if(o.isSkinnedMesh) o.skeleton.update();
-        for(let i = 0; i < pa.count; i++){ v.fromBufferAttribute(pa, i); if(o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); const c = col(mats[0], ua ? ua.getX(i) : 0, ua ? ua.getY(i) : 0); cl.push(c.r, c.g, c.b); al.push(c.a); }
-        const ix = G.index ? [...Array(G.index.count)].map((_, i) => G.index.getX(i)) : [...Array(pa.count).keys()];
-        for(let i = 0; i + 2 < ix.length; i += 3){ const a = ix[i], b = ix[i + 1], c = ix[i + 2]; if(cut && (al[a] + al[b] + al[c])/3 < 0.55) continue; idx.push(base + a, base + b, base + c); } base += pa.count; });
-      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-      return { geo, hand:B.RightHand ? wp(B.RightHand) : new THREE.Vector3(0, 1, 0.3) }; };
-    const mat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.6 }), kinds = [...new Set(K.spots.flatMap(p => p.ops || [p.kind]))], bk = { k:{}, hand:{} };
-    K.spots.forEach((p, j) => p.ki = j);
-    kinds.forEach(kind => { const sp = K.spots;
-      const fr = [Math.PI/2, -Math.PI/2].map(w => bake(kind, w)); bk.hand[kind] = fr.map(x => x.hand);
-      bk.k[kind] = fr.map(x => { const o = new THREE.InstancedMesh(x.geo, mat, sp.length); o.castShadow = true; o.frustumCulled = false; for(let j = 0; j < sp.length; j++) o.setMatrixAt(j, new THREE.Matrix4().makeTranslation(0, -60, 0).multiply(new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4))); K.g.add(o); return o; }); });
-    // ELARABY على الضهر
-    { const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.font = "800 46px Segoe UI, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("ELARABY", 128, 34);
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const lm = new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4 });
-      bk.logo = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.26, 0.065), lm, K.spots.length); bk.logo.frustumCulled = false; K.g.add(bk.logo);
-      const sp = m.getObjectByName("Spine2"); rest.forEach((q, b) => b.quaternion.copy(q)); m.updateMatrixWorld(true); const yb = sp ? wp(sp).y + 0.02 : 1.33;
-      const ray = new THREE.Raycaster(new THREE.Vector3(0, yb, -2), new THREE.Vector3(0, 0, 1)), hit = ray.intersectObjects(sk, false)[0];
-      bk.logoM = new THREE.Matrix4().makeTranslation(0, yb, hit ? hit.point.z - 0.006 : -0.16).multiply(new THREE.Matrix4().makeRotationY(Math.PI)); }
-    Object.entries(K.C).forEach(([n, o]) => { if(n !== "tool") o.visible = false; });
-    K.bk = bk; K.done = false; K.spots.forEach(p => p.dirty = true); t3CrewStep(0, true);
-  }catch(e){ console.error(e); }
-}
-// أقرب العمال للكاميرا بيبقوا نسخة من الراجل الحقيقي نفسه (نفس الجسم والجاكت)، ودراعاته بتتوجه زي حركة محطته
-async function t3CrewNear(){
-  const K = T3F.crew; if(!K || !T3.wkGL || K.near.length) return;
-  try{ const { clone } = await import("three/addons/utils/SkeletonUtils.js"), THREE = T3.THREE, n = Math.min(T3.qLevel === "low" ? 8 : 12, K.spots.length);
-    for(let i = 0; i < n; i++){ const m = clone(T3.wkGL.m); m.visible = false; K.g.add(m); const mx = new THREE.AnimationMixer(m), cl = T3.wkGL.anims.find(c => c.name === "Idle");
-      if(cl){ const a = mx.clipAction(cl); a.play(); a.time = Math.random()*2; }
-      const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.18, 8), new THREE.MeshStandardMaterial({ color:0x8f979e, roughness:.35 })); tool.visible = false; K.g.add(tool);
-      const B = {}; ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"].forEach(k => B[k] = m.getObjectByName(k));
-      K.near.push({ m, mx, B, tool, p:null }); }
-    t3CrewAssign(); }catch(e){ console.error(e); }
-}
-function t3CrewAssign(){
-  const K = T3F.crew, cp = T3.cam && T3.cam.position; if(!K || !cp) return;
-  const order = K.spots.map(p => [Math.hypot(cp.x - p.x, cp.z - p.z), p]).filter(x => x[0] < 16).sort((a, b) => a[0] - b[0]).slice(0, K.near.length).map(x => x[1]);
-  K.near.forEach(n => { if(n.p && !order.includes(n.p)){ n.p.man = null; n.p.dirty = true; n.p = null; n.m.visible = false; n.tool.visible = false; } });
-  order.forEach(p => { if(p.man) return; const n = K.near.find(x => !x.p); if(!n) return; n.p = p; p.man = n; p.dirty = true; n.m.position.set(p.x, 0, p.z); n.m.rotation.set(0, p.yaw, 0); n.m.visible = true; });
-}
-function t3CrewPose(p, tgt, tool, w){
-  const n = p.man, THREE = T3.THREE; if(!n || !tgt.length) return; n.m.updateMatrixWorld(true); n.dbg = tgt;
-  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-  const aimB = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
-    const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); b.quaternion.copy(pq.multiply(q.multiply(wq))); b.updateMatrixWorld(true); };
-  [["Left", tgt[0]], ["Right", tgt[1]]].forEach(([sd, [s0, e0, h0]]) => { aimB(n.B[sd + "Arm"], n.B[sd + "ForeArm"], e0.clone().sub(s0)); aimB(n.B[sd + "ForeArm"], n.B[sd + "Hand"], h0.clone().sub(e0)); });
-  n.tool.visible = !!tool && !!n.B.RightHand; if(n.tool.visible){ const h = wp(n.B.RightHand); n.tool.position.copy(h).add(new THREE.Vector3(0, -0.05, 0)); n.tool.rotation.set(0, w*4, 0); }
-}
 function t3FlowStep(dt){
-  try{ t3CrewStep(dt); }catch(e){}
   if(!T3F.items.length) return;
   T3F.t += dt; t3Queue(dt);
   const place = (m, P, s, dy) => { const a = t3At(P, s); m.position.set(a.x, a.y + 0.01 + (dy || 0), a.z); m.rotation.y = a.yaw; m.rotation.z = a.pitch || 0; m.visible = true; };
