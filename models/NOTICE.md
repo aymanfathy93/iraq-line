@@ -9,3 +9,4 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 
 Only the finished model is in this repo; the generator itself is not.
 
+- worker-lod.glb: a lighter copy of worker.glb (fewer polygons, small textures, no animations) used for the station workers far from the camera. Same character data and licence as worker.glb.
