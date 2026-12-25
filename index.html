@@ -620,7 +620,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
       <div id="t3Comp"><i><b>N</b></i></div>
       <div id="t3Joy"><i></i></div>
       <button id="t3Jump" aria-label="نط">نط</button>
-      <div id="t3Acts"></div>
+      <div id="t3Acts"><button class="chipbtn" id="t3Bike" hidden>اركب</button><button class="chipbtn t3-walkbtn t3-game" id="t3Carry">شيل</button><button class="chipbtn t3-walkbtn t3-game" id="t3Crouch">وطّي</button><button class="chipbtn t3-walkbtn t3-game" id="t3Drv">مفك</button><button class="chipbtn t3-walkbtn t3-game" id="t3Saw">منشار</button></div>
       <div class="t3-rel" id="t3Rel">
         <div class="t3-rel-hd"><b>العلاقات</b><label><input type="checkbox" id="t3Empty"> الفاضية</label></div>
         <label class="t3-rel-sz">الحجم <input type="range" id="t3Size" min="0.3" max="2" step="0.1" value="0.7"></label>
@@ -732,7 +732,7 @@ let LAYOUT = new Map(), RELS = new Map(), FEAT = {}, STEPS = new Map();
 // أماكن المحطات على كل خط بس (رقم المحطة والمكان بالسم)، عشان المنتج يتبني وهو ماشي. مفيش أسماء عمليات ولا عمالة في الصفحة
 const T3_STPOS = {"62702ddd":[[1,100],[2,290],[3,480],[4,670],[5,860],[6,1050],[7,1240],[8,1430],[9,1620],[10,1810]],"f98f6d78":[[11,125]],"75592784":[[1,100],[2,300],[3,500],[4,700],[5,900]],"u2d82183":[[6,40],[7,40],[8,40],[9,40],[10,40],[12,40],[13,40]],"561aac29":[[14,200],[15,330],[16,460],[17,590],[18,720],[19,850],[20,980]],"edf847f7":[[1,95]],"69090c72":[[2,95]],"c66fce3a":[[3,35],[4,75],[5,115]],"32d7ccbb":[[6,260],[7,330],[8,400],[9,470],[29,600],[30,730],[31,860],[32,990],[33,1120],[34,1250],[35,1380],[36,1510],[37,1640],[38,1770],[39,1900],[40,2030],[41,2160],[42,2290],[43,2420],[44,4810],[45,5660],[46,5740],[51,5820],[52,5890],[53,5960],[54,6030],[55,6100],[56,6170]],"55d5fe04":[[10,35],[11,105],[12,175],[13,245],[14,315]],"51473787":[[15,32],[16,96],[17,160],[18,224],[19,288],[20,352],[21,416],[22,480],[23,544],[24,608],[25,672],[26,736],[27,800],[28,864]],"b296e25c":[[47,14],[48,42],[49,70],[50,98]],"9d297d53":[[57,100],[58,300],[59,500],[60,700]],"f15e55d6":[[61,90]]}, T3_STSHAPE = { "62702ddd":{ 2:"ميكانيكال", 4:"موتور", 6:"سير الموتور" } };
 // العمليات ما بتتخزنش على الجهاز أبدًا
-function t3NoOps(d){ const c = Object.assign({}, d); delete c.steps; c.user = Object.assign({}, d.user || {}, { ops:false }); return c; }
+function t3NoOps(d){ const c = Object.assign({}, d); delete c.steps; c.user = Object.assign({}, d.user || {}, { ops:false, crew:false, games:false, scooter:false }); return c; }
 function t3StationPos(){ const M = new Map(); Object.entries(T3_STPOS).forEach(([line, a]) => M.set(line, a.map(([n, p], i) => ({ id:line + "-" + n, line, ord:i + 1, name:"محطة " + n, type:"", part:"", shape:(T3_STSHAPE[line] || {})[n] || "من غير شكل", pos:p, ph:false })))); return M; }
 /* أقسام الرسمة اللي لسه ما اتحددتش بجزء: كودها B-01 .. */
 const isSlot = id => /^B-\d{1,3}$/.test(String(id || ""));
@@ -2259,7 +2259,7 @@ function t3StyleOf(id){
   if(/سير|PVC|التوب كفر|القاعدة|القاعده/.test(names)) return "belt";
   return "box";
 }
-function t3Sig(){ return [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2,o.gd||""].join(",")).join("|") + "#" + [...STEPS.values()].flat().map(x => [x.id,x.ord,x.shape,x.pos,x.name].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir + (isSensRel(r) ? sensVal(r, SENS_D) + sensVal(r, SENS_S) : "")).join("|"); }
+function t3Sig(){ return [USER.ops, USER.crew].map(v => v ? 1 : 0).join("") + "#" + [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2,o.gd||""].join(",")).join("|") + "#" + [...STEPS.values()].flat().map(x => [x.id,x.ord,x.shape,x.pos,x.name].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir + (isSensRel(r) ? sensVal(r, SENS_D) + sensVal(r, SENS_S) : "")).join("|"); }
 
 async function t3Show(on){
   T3.on = on;
@@ -3294,13 +3294,14 @@ function t3WalkStep(dt, f, s, run){
   const W = t3Worker(), P = T3.P, cam = T3.cam, THREE = T3.THREE;
   if(!W.init){ W.x = P.x; W.z = P.z; W.y = t3Ground(P.x, P.z, 0); W.yaw = P.yaw + Math.PI; W.init = true; }
   if(T3.BK && !T3.BK.placed && !W.air) t3BikePark(W);
-  if(T3.BK && !T3.BK.on && T3.BK.placed) T3.BK.grp.visible = t3Games();   // السكوتر للأدمن بس
+  if(t3Scoot() && !T3.BK && !T3.bkLoading){ T3.bkLoading = true; t3BikeLoad(); }   // السكوتر بيتعمل بس لليوزر المسموحله
+  if(T3.BK && !T3.BK.on && T3.BK.placed) T3.BK.grp.visible = t3Scoot();
   // لو اتحبس جوه ماكينة: يتزق لأقرب أرض فاضية
   if(t3Hit(W.x, W.z, W.y)){ let ok = false; for(let r = 0.2; r < 6 && !ok; r += 0.2) for(let a = 0; a < 16 && !ok; a++){ const nx = W.x + Math.cos(a*Math.PI/8)*r, nz = W.z + Math.sin(a*Math.PI/8)*r; if(!t3Hit(nx, nz, 0)){ W.x = nx; W.z = nz; W.y = 0; W.vy = 0; ok = true; } } }
   const pg3 = document.getElementById("pg-3d"); pg3.classList.add("t3-walking"); pg3.classList.toggle("t3-games", t3Games()); const games = t3Games();
   if(!T3.crouchOn && W.crouchK > 0.5){ T3.wH = 1.72; if(t3Hit(W.x, W.z, W.y)) t3CrouchSet(true); }   // مايقفش وهو تحت حاجة
   W.crouchK = (W.crouchK || 0) + ((T3.crouchOn ? 1 : 0) - (W.crouchK || 0))*Math.min(1, dt*10); T3.wH = 1.72 - 0.6*W.crouchK;
-  if(!games){ T3.actReq = null; if(W.carry){ const it = W.carry; t3Carry(W); if(W.carry === it){ it.d = it.fz.d0; it.fz = null; W.carry = null; } } }
+  if(!games){ T3.actReq = null; if(T3.crouchOn) t3CrouchSet(false); if(W.carry){ const it = W.carry; t3Carry(W); if(W.carry === it){ it.d = it.fz.d0; it.fz = null; W.carry = null; } } }
   if(T3.actReq === "carry" && !W.down) t3Carry(W); else if((T3.actReq === "drv" || T3.actReq === "saw") && !W.down && !W.carry) t3Tool(W, T3.actReq); T3.actReq = null; t3ToolStep(W, dt); t3SayStep(W, dt);
   // الونش لو نزل عليه: يقع على ضهره ويقوم (من غير أي إصابة)
   if(games && !W.down && !W.pack && T3F.bodies) for(const b of T3F.bodies){ if(b.k !== "h" && b.k !== "g") continue; const dd = Math.hypot(W.x - b.x, W.z - b.z);
@@ -3439,9 +3440,11 @@ function t3BikePark(W){
 }
 function t3BikeNear(W){ const K = T3.BK; return !!(K && K.placed && W && W.gl && !W.air && Math.hypot(W.x - K.x, W.z - K.z) < 2.0); }
 // الألعاب (الموتوسيكل، الشيل، المفك والمنشار، الونش، وقفة السير والمنتج بالراجل) للأدمن بس
-function t3Games(){ return false; }
+// كل حاجة من دول بتتفتح لكل يوزر من شيت users على السيرفر (الأعمدة: يشوف العمليات، يشوف العمالة، الألعاب، السكوتر)
+function t3Games(){ return !!(typeof USER !== "undefined" && USER && USER.games); }
+function t3Scoot(){ return !!(typeof USER !== "undefined" && USER && USER.scooter); }
 function t3BikeToggle(){
-  if(!t3Games() && !(T3.BK && T3.BK.on)) return;
+  if(!t3Scoot() && !(T3.BK && T3.BK.on)) return;
   const K = T3.BK, W = T3.WK; if(!K || !W || !W.gl || T3.mode !== "walk") return;
   const G = W.gl, THREE = T3.THREE;
   if(!K.on){ if(!t3BikeNear(W)) return;
@@ -3501,7 +3504,7 @@ function t3BikeStep(dt, th, st){
 }
 function t3BikeUI(){
   const b = T3.bikeBtn || (T3.bikeBtn = document.getElementById("t3Bike")); if(!b) return;
-  const K = T3.BK, W = T3.WK, show = !!(K && T3.mode === "walk" && (K.on || (t3Games() && t3BikeNear(W)))), t = K && K.on ? "انزل" : "اركب";
+  const K = T3.BK, W = T3.WK, show = !!(K && T3.mode === "walk" && (K.on || (t3Scoot() && t3BikeNear(W)))), t = K && K.on ? "انزل" : "اركب";
   if(b.hidden === show) b.hidden = !show; if(b.textContent !== t) b.textContent = t;
 }
 
@@ -3561,6 +3564,10 @@ function t3Controls(){
   addEventListener("keydown", e => { if(!T3.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
     // المسافة = نط في وضع امشي: من غير ما الصفحة تنزل أو زرار عليه الفوكس يتداس
     if(e.code === "Space" && T3.mode === "walk"){ e.preventDefault(); if(!e.repeat) T3.jumpReq = true; return; }
+    if(T3.mode === "walk" && e.code === "KeyE" && t3Games()){ if(!e.repeat) T3.actReq = "carry"; return; }
+    if(T3.mode === "walk" && (e.code === "KeyF" || e.code === "KeyG") && t3Games()){ if(!e.repeat) T3.actReq = e.code === "KeyF" ? "drv" : "saw"; return; }
+    if(T3.mode === "walk" && e.code === "KeyC" && t3Games()){ if(!e.repeat) t3CrouchSet(!T3.crouchOn); return; }
+    if((e.code === "Enter" || e.code === "NumpadEnter") && T3.mode === "walk" && (t3Scoot() || (T3.BK && T3.BK.on))){ e.preventDefault(); if(!e.repeat) t3BikeToggle(); return; }
     keys[e.code] = true; }, true);
   addEventListener("keyup", e => { keys[e.code] = false; });
   addEventListener("blur", () => { for(const k in keys) keys[k] = false; });
@@ -3601,6 +3608,11 @@ function t3Controls(){
   const cb = document.getElementById("t3Cam"); cb.onclick = () => { T3.eye = !T3.eye; cb.textContent = T3.eye ? "منظور داخلي" : "منظور خارجي"; cb.blur(); };
   const jb = document.getElementById("t3Jump"); jb.addEventListener("pointerdown", e => { e.preventDefault(); T3.jumpReq = true; });
   document.getElementById("t3Top").onclick = () => setMode("top");
+  document.getElementById("t3Bike").addEventListener("click", e => { e.preventDefault(); t3BikeToggle(); e.currentTarget.blur(); });
+  document.getElementById("t3Carry").addEventListener("click", e => { e.preventDefault(); if(t3Games()) T3.actReq = "carry"; e.currentTarget.blur(); });
+  document.getElementById("t3Drv").addEventListener("click", e => { e.preventDefault(); if(t3Games()) T3.actReq = "drv"; e.currentTarget.blur(); });
+  document.getElementById("t3Saw").addEventListener("click", e => { e.preventDefault(); if(t3Games()) T3.actReq = "saw"; e.currentTarget.blur(); });
+  document.getElementById("t3Crouch").addEventListener("click", e => { e.preventDefault(); if(t3Games()) t3CrouchSet(!T3.crouchOn); e.currentTarget.blur(); });
   document.getElementById("t3Crew").onclick = e => { t3CrewShow(!T3.crewOn); e.currentTarget.blur(); };
   document.getElementById("t3Q").onclick = e => { const n = { high:"mid", mid:"low", low:"high" }[T3.qLevel || "high"]; localStorage.setItem("iraqline_q3d", n); t3Quality(n); e.target.blur(); };
 }
@@ -3609,8 +3621,8 @@ function t3Pick(e){
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left)/r.width*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1), T3.cam);
   const rh = T3.relHits && ray.intersectObjects(T3.relHits, false)[0];
   if(rh){ t3Card(null); openRel(rh.object.userData.rel); return; }
-  const stp = USER.ops && T3.stepHits && T3.stepHits.length && ray.intersectObjects(T3.stepHits.filter(h => !h.userData.crew || T3.crewOn), false)[0];
-  if(stp){ if(stp.object.userData.crew) t3StationCard(stp.object.userData.crew); else t3StepCard(stp.object.userData.step); return; }
+  const stp = T3.stepHits && T3.stepHits.length && ray.intersectObjects(T3.stepHits.filter(h => h.userData.crew ? (T3.crewOn && USER.ops) : USER.ops), false)[0];
+  if(stp){ if(stp.object.userData.crew){ if(USER.ops) t3StationCard(stp.object.userData.crew); } else t3StepCard(stp.object.userData.step); return; }
   const sh = T3.sensHits && T3.sensHits.length && ray.intersectObjects(T3.sensHits, false)[0];
   if(sh){ t3Card(null); openPart(sh.object.userData.sens); return; }
   const h = ray.intersectObjects(T3.hits, false)[0];
@@ -4144,9 +4156,10 @@ function t3FlowBuild(){
       const sg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), sm); sg.position.y = y + 0.06; sg.rotation.y = -(S.o.r || 0)*Math.PI/180; g.add(sg);
       const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), T3.M.hit); hit.position.y = y + 0.06; hit.userData.step = x.id; g.add(hit); T3.stepHits.push(hit);
       T3F.group.add(g); }); }); }
-  try{ t3CrewBuild(); }catch(e){ console.error(e); T3F.crew = null; }
   }
-  { const cb = document.getElementById("t3Crew"); if(cb){ cb.hidden = !USER.ops; if(!USER.ops) t3CrewShow(false); } }
+  // العمالة بعمودها لوحدها: من غير العمليات بتبقى عامل واقف عند كل محطة من غير أسامي ولا كارت
+  if(USER.crew){ try{ t3CrewBuild(); }catch(e){ console.error(e); T3F.crew = null; } }
+  { const cb = document.getElementById("t3Crew"); if(cb){ cb.hidden = !USER.crew; if(!USER.crew) t3CrewShow(false); } }
   try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
   if(T3F.beams.length){ const THREE = T3.THREE, bm = new THREE.MeshBasicMaterial({ color:0xff2a2a, transparent:true, opacity:.55, depthWrite:false });
     T3F.beamM = T3F.beams.map(B => { const w = B.S.o.w/100 + 0.1, g = new THREE.Group(); g.position.set(B.x, B.y + 0.1, B.z); g.rotation.y = -(B.S.o.r || 0)*Math.PI/180;
