@@ -2625,14 +2625,15 @@ function t3LookItem(base, look, L, Wd, hh, id){
         if(cx > me.x && cx < me.x + me.l && cyy > me.y && cyy < me.y + me.w) openSide = flip*Math.sign(cyy - cy) || 0; } }
     [-1, 1].forEach(sg => { if(sg !== openSide) wall(L, hh, 0, hh/2, sg*(Wd/2 - th/2), false); });
     [-1, 1].forEach((sg, j) => {
-      const xw = sg*(L/2 - th/2), hs = holes[j].map(([a, b, t]) => [Math.max(a, -Wd/2), Math.min(b, Wd/2), t]).filter(([a, b]) => b > a).sort((p, q) => p[0] - q[0]);
+      // الحيطتين الصغيرين بره حد الغرفة، فاللي جوه يقدر يوصل لحد الحد من غير ما يدخل في الصاج
+      const xw = sg*(L/2 + th/2), hs = holes[j].map(([a, b, t]) => [Math.max(a, -Wd/2), Math.min(b, Wd/2), t]).filter(([a, b]) => b > a).sort((p, q) => p[0] - q[0]);
       let z = -Wd/2; hs.forEach(([a, b, t]) => { wall(a - z, hh, xw, hh/2, (z + a)/2, true); wall(b - a, hh - t, xw, (hh + t)/2, (a + b)/2, true); z = Math.max(z, b); });
       wall(Wd/2 - z, hh, xw, hh/2, (z + Wd/2)/2, true);
     });
     // زوايا وحرف علوي بسيط
-    [-1, 1].forEach(i => [-1, 1].forEach(j => { const o = new THREE.Mesh(T3.geo.beam, TR); o.scale.set(0.07, hh, 0.07); o.position.set(i*(L/2 - 0.03), hh/2, j*(Wd/2 - 0.03)); base.add(o); }));
+    [-1, 1].forEach(i => [-1, 1].forEach(j => { const o = new THREE.Mesh(T3.geo.beam, TR); o.scale.set(0.07, hh, 0.07); o.position.set(i*(L/2 + 0.02), hh/2, j*(Wd/2 - 0.03)); base.add(o); }));
     [-1, 1].forEach(j => { if(j === openSide) return; const o = new THREE.Mesh(T3.geo.beam, TR); o.scale.set(L, 0.04, 0.07); o.position.set(0, hh - 0.02, j*(Wd/2 - 0.03)); base.add(o); });
-    [-1, 1].forEach(i => { const o = new THREE.Mesh(T3.geo.beam, TR); o.scale.set(0.07, 0.04, Wd); o.position.set(i*(L/2 - 0.03), hh - 0.02, 0); base.add(o); });
+    [-1, 1].forEach(i => { const o = new THREE.Mesh(T3.geo.beam, TR); o.scale.set(0.07, 0.04, Wd); o.position.set(i*(L/2 + 0.02), hh - 0.02, 0); base.add(o); });
     return hh;
   }
   if(look === "turn"){
