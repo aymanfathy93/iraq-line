@@ -2613,8 +2613,11 @@ function t3LookItem(base, look, L, Wd, hh, id){
       const cy = me.y + me.w/2, flip = (me.r || 0) % 360 ? -1 : 1;
       LAYOUT.forEach((c, k) => { if(k === id || !((c.z || 0) > 0 || (c.z2 || 0) > 0) || (c.r || 0) % 180 || t3LookOf(k) === "sockets") return;
         [-1, 1].forEach((sg, j) => { const xw = me.x + me.l/2 + flip*sg*me.l/2; if(xw < c.x || xw > c.x + c.l) return;
-          const mid = flip*((c.y + c.w/2) - cy)/100, half = Math.max(c.w/100, 0.7)/2 + 0.08, top = Math.max(c.z || 0, c.z2 || 0)/100 + 1.25;
-          holes[j].push([mid - half, mid + half, Math.min(top, hh - 0.1)]); }); });
+          // الفتحة على قد الغسالة وبابها مفتوح لآخره، وفوقها وعلى جنبيها 20 سم فاضيين
+          const mid = flip*((c.y + c.w/2) - cy)/100, half = Math.max(c.w/100, T3SZ.W + 0.4)/2, top = Math.max(c.z || 0, c.z2 || 0)/100 + T3SZ.H + 0.5 + 0.2;
+          holes[j].push([mid - half, mid + half, top]); }); });
+      // الغرفة أعلى من فتحاتها بـ 30 سم على الأقل (لو الارتفاع المكتوب في Layout أقل من كده)
+      holes.flat().forEach(([, , t]) => { hh = Math.max(hh, t + 0.3); });
       const t2 = [...LAYOUT.keys()].find(k => /اختبار/.test((lyPart(k) || {}).n || "") && /2\s*$/.test(((lyPart(k) || {}).n || "").trim()));
       if(t2){ const c = LAYOUT.get(t2), cx = c.x + c.l/2, cyy = c.y + c.w/2;
         if(cx > me.x && cx < me.x + me.l && cyy > me.y && cyy < me.y + me.w) openSide = flip*Math.sign(cyy - cy) || 0; } }
@@ -3019,6 +3022,10 @@ function t3EndTouch(id, ex){
 function t3LabelFit(cam){
   const L = T3.labels; if(!L || !L.length) return;
   const H = T3.renderer.domElement.clientHeight || 600, f = 2*Math.tan(cam.fov*Math.PI/360), v = new T3.THREE.Vector3(), boxes = [];
+  // الأسامي ما تظهرش تحت ولا فوق الخريطة الصغيرة، والعلاقات، والبوصلة، والزراير اللي فوق، والكارت
+  const now = performance.now(); if(!T3.uiBoxT || now - T3.uiBoxT > 400){ T3.uiBoxT = now; const cr = T3.renderer.domElement.getBoundingClientRect(), pad = 6;
+    T3.uiBox = [...document.querySelectorAll("#t3Map, .t3-rel, #t3Comp, .t3-bar > *, #t3Joy, #t3Jump, #t3Acts > *, #t3Card")].filter(e => e.offsetParent && !e.hidden).map(e => { const b = e.getBoundingClientRect(); return [b.left - cr.left - pad, b.top - cr.top - pad, b.right - cr.left + pad, b.bottom - cr.top + pad]; }).filter(b => b[2] > b[0] && b[3] > b[1]); }
+  boxes.push(...(T3.uiBox || []));
   const items = L.map(sp => { const d = sp.position.distanceTo(cam.position); return { sp, d }; }).sort((a, b) => a.d - b.d);
   items.forEach(({ sp, d }) => {
     const s0 = sp.userData.s0, px0 = s0.y/(d*f)*H, k = Math.min(40, Math.max(17, px0*1.25))/px0;   // بين 17 و40 بكسل، الأقرب أكبر
