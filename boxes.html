@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>الصناديق والكونتينرات | خط العراق</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E4EAEC;--panel:#FFFFFF;--soft:#F1F5F6;--ink:#15303A;--mut:#5A727B;--line:#CDD8DB;--sea:#0B7A75;--sea2:#D7ECEA;--alert:#C2412B;--alert2:#FBE6E1;--wood:#C9975B;
+  --h:"Alexandria","IBM Plex Sans Arabic",Tahoma,sans-serif;--b:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;--st:"Saira Stencil One","Arial Narrow",sans-serif;box-sizing:border-box;color-scheme:light}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--b);-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+h1,h2,h3{font-family:var(--h);margin:0;line-height:1.35}
+.n{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+#app{height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
+header h1{font-size:18px;font-weight:800;white-space:nowrap}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mut);text-decoration:none;font-weight:500;padding:6px 10px;border-radius:8px;border:1px solid var(--line);white-space:nowrap}
+.back:hover{color:var(--ink);background:var(--soft)}
+.back svg{width:16px;height:16px}
+nav{display:flex;gap:2px;margin-inline:auto;background:var(--soft);padding:3px;border-radius:10px}
+nav button{border:0;background:none;padding:7px 18px;border-radius:8px;font-weight:600;color:var(--mut)}
+nav button[aria-selected=true]{background:var(--ink);color:#fff}
+.tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:6px;background:#FFF3D6;color:#7A5200;white-space:nowrap}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:flex}
+/* 3D */
+.stage{flex:1;min-width:0;position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;top:0;left:0;font-weight:700;font-size:13px;background:var(--ink);color:#fff;padding:3px 10px;border-radius:6px;white-space:nowrap;transform-origin:0 0}
+.lb.g{background:#fff;color:var(--ink);border:1px solid var(--line);border-right:5px solid var(--c)}
+aside{width:372px;flex:none;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:18px}
+aside>*{flex:none}
+aside h2{font-size:15px;font-weight:700;margin-bottom:8px}
+/* scenarios */
+.scs{display:flex;flex-direction:column;gap:8px}
+.sc{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:right;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.sc:hover{border-color:#9FB3B9}
+.sc[aria-pressed=true]{border-color:var(--sea);background:#F2FAF9;box-shadow:inset -4px 0 0 var(--sea)}
+.sc b{font:700 15px/1.4 var(--h)}
+.sc .s{color:var(--mut);font-size:13.5px}
+.sc .p{font:700 19px/1.2 var(--h);align-self:center;grid-row:span 2;text-align:left}
+.sc .p small{display:block;font:500 11.5px/1.3 var(--b);color:var(--mut)}
+.sc .minis{grid-column:1/-1;display:flex;gap:4px;margin-top:7px;direction:rtl;align-items:flex-end}
+.mini{height:15px;border:1.5px solid var(--ink);border-radius:2px;overflow:hidden;display:block;background:#fff}
+.mini.hc{height:18px}.mini i{display:block;height:100%;background:var(--wood)}
+.best{display:inline-block;margin-inline-start:6px;background:var(--sea);color:#fff;font:600 12px/1 var(--b);padding:4px 8px;border-radius:5px;vertical-align:2px}
+.prog{height:3px;background:var(--line);border-radius:3px;overflow:hidden;grid-column:1/-1;margin-top:8px}.prog i{display:block;height:100%;background:var(--sea);width:0}
+.why{border:1px solid var(--line);border-radius:10px;padding:12px}
+.why svg{width:100%;height:auto;display:block}
+.sw{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;text-align:right}
+.sw .kn{width:38px;height:22px;border-radius:22px;background:#B9C7CB;position:relative;flex:none;transition:background .2s}
+.sw .kn::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:right .2s}
+.sw[aria-checked=true] .kn{background:var(--sea)}.sw[aria-checked=true] .kn::after{right:19px}
+.sw b{display:block;font-weight:600}.sw span span{color:var(--mut);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.stats{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stats div{background:#fff;padding:9px 10px;flex:1 1 30%}
+.stats dt{color:var(--mut);font-size:12.5px}.stats dd{margin:0;font:700 17px/1.3 var(--h)}
+.lst{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lst li+li{border-top:1px solid var(--line)}
+.lst button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:#fff;padding:8px 10px;text-align:right}
+.lst button:hover,.lst .on button{background:var(--sea2)}
+.lst .off{opacity:.42}
+.bn{font:400 17px/1 var(--st);min-width:38px;height:30px;display:grid;place-items:center;border-radius:4px;background:color-mix(in srgb,var(--c) 34%,#F0DDC0);border:2px solid color-mix(in srgb,var(--c) 70%,#8A6032);direction:ltr}
+.lst .t{flex:1;min-width:0}.lst .t b{display:block;font-weight:600;line-height:1.35}.lst .t span{color:var(--mut);font-size:13px}
+.lst .o{color:var(--mut);font-size:13px;font-weight:600;min-width:20px;text-align:center}
+/* step bar */
+.bar{position:absolute;inset-inline:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:780px;margin-inline:auto}
+.bar button{border:0;background:var(--ink);color:#fff;border-radius:8px;width:40px;height:40px;flex:none;display:grid;place-items:center}
+.bar button.l{background:var(--soft);color:var(--ink)}
+.bar svg{width:20px;height:20px}
+.bar input{flex:1;min-width:60px;accent-color:var(--sea);direction:rtl}
+#stTxt{min-width:210px;font-weight:600;font-size:14px;line-height:1.35}
+#stTxt small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.views{position:absolute;top:14px;inset-inline-start:14px;display:flex;gap:6px}
+.views button{border:1px solid var(--line);background:rgba(255,255,255,.95);border-radius:8px;padding:6px 12px;font-weight:600;font-size:14px}
+/* box panel */
+.big{display:flex;align-items:center;gap:14px}
+.big .bn{font-size:38px;min-width:76px;height:62px;border-width:3px}
+.big h2{font-size:18px;margin:0}
+.big p{margin:2px 0 0;color:var(--mut)}
+.x{margin-inline-start:auto;border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;display:grid;place-items:center;flex:none}
+.x svg{width:16px;height:16px}
+.frm{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.frm label{font-size:12.5px;color:var(--mut)}
+.frm input,.frm select{width:100%;margin-top:3px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;color:var(--ink);font-weight:600;font-size:16px}
+.frm input{direction:ltr;text-align:center}
+.frm .w2{grid-column:span 2}.frm .w4{grid-column:1/-1}
+.ck{display:flex!important;align-items:center;gap:8px;font-size:14px!important;color:var(--ink)!important;grid-column:span 2}
+.ck input{width:18px;height:18px;margin:0;accent-color:var(--sea)}
+.btn{border:0;background:var(--sea);color:#fff;border-radius:9px;padding:10px 18px;font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.k{background:var(--ink)}
+.fit{display:grid;gap:5px}
+.fit div{display:flex;gap:8px;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--soft)}
+.fit .no{background:var(--alert2);color:var(--alert);font-weight:600}
+.fit .ok b{color:var(--sea)}
+.note{background:#FFF3D6;color:#6B4900;border-radius:8px;padding:9px 11px;font-weight:500}
+.parts{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.parts li{padding:7px 11px}.parts li+li{border-top:1px solid var(--line)}
+.parts a{color:inherit;text-decoration:none}.parts a:hover{color:var(--sea);text-decoration:underline}
+.err{color:var(--alert);font-weight:600;min-height:1.4em}
+.fnd{display:flex;gap:8px}.fnd input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:16px}
+/* sheet */
+#v-list{overflow:auto;display:block;padding:18px}
+.sheets{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.tools{max-width:1180px;margin:0 auto 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools h2{font-size:18px;margin-inline-end:auto}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.sheet .hd{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
+.sheet .hd h3{font-size:19px;font-weight:800}
+.dr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.dr figure{margin:0}.dr figcaption{font-weight:600;font-size:13.5px;margin-bottom:4px}
+.dr svg{width:100%;height:auto;display:block;background:var(--soft)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:right;font-weight:600;color:var(--mut);border-bottom:1.5px solid var(--ink);padding:6px 8px;white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td .bn{min-width:42px;height:26px;font-size:16px;width:max-content;padding:0 8px}
+.sq{width:17px;height:17px;border:1.5px solid var(--ink);border-radius:3px;display:block}
+#gate{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:4;padding:24px;text-align:center}
+#gate p{font:600 17px/1.6 var(--h);margin:0 0 14px}
+#gate a{display:inline-block;text-decoration:none}
+@media screen and (max-width:900px){
+  #app{height:auto;min-height:100dvh}
+  header{flex-wrap:wrap;gap:8px 10px;padding:9px 12px;position:sticky;top:0}
+  header h1{font-size:16px}.tag{margin-inline-start:auto;font-size:12px;padding:3px 8px}
+  nav{order:5;width:100%;margin:0}nav button{flex:1;padding:8px 4px}
+  .view{position:static;flex-direction:column}
+  .stage{flex:none;height:50vh;min-height:330px;order:-1}
+  aside{width:auto;border:0;border-top:1px solid var(--line);overflow:visible}
+  .bar{inset-inline:8px;bottom:8px;padding:7px;gap:8px;flex-wrap:wrap}
+  #stTxt{order:5;width:100%;min-width:0;display:flex;gap:8px;font-size:13px}#stTxt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lb{font-size:10.5px;padding:1px 6px}.lb.g{border-right-width:3px}
+  .views{top:8px;inset-inline-start:8px}
+  #v-list{padding:12px}.sheet{padding:12px}.dr{grid-template-columns:1fr}
+  #gate{position:fixed}
+}
+@media print{
+  @page{size:A4 landscape;margin:9mm}
+  html,body,#app,main,.view{height:auto!important;position:static!important;overflow:visible!important;background:#fff!important}
+  header,.tools,#v-3d,#gate{display:none!important}#v-list{display:block!important;padding:0}
+  .sheets{max-width:none;gap:0;display:block}.sheet{border:0;border-radius:0;padding:0;break-after:page}.sheet:last-child{break-after:auto}
+  table{font-size:8.8pt;line-height:1.3}td{padding:1.4px 5px}th{padding:2px 5px}tr{break-inside:avoid}thead{display:table-header-group}
+  td .bn{height:15px;font-size:9.5pt;border-width:1px}.sq{width:12px;height:12px}.dr{margin-bottom:6px;gap:8px}.sheet .hd{margin-bottom:7px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="back" href="./index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>الموقع</a>
+    <h1>الصناديق والكونتينرات</h1>
+    <nav role="tablist"><button role="tab" data-v="cont" aria-selected="true">الكونتينرات</button><button role="tab" data-v="box" aria-selected="false">الصناديق</button><button role="tab" data-v="list" aria-selected="false">كشف التحميل</button></nav>
+    <span class="tag" id="wTag" hidden></span>
+  </header>
+  <main>
+    <div id="gate"><div><p id="gMsg">جاري التحميل…</p><a class="btn" id="gBtn" href="./index.html" hidden></a></div></div>
+    <section class="view" id="v-3d">
+      <aside id="side"></aside>
+      <div class="stage" id="stage"><canvas id="cv"></canvas><div id="lab"></div>
+        <div class="views"><button data-cam="iso">3D</button><button data-cam="top">من فوق</button><button data-cam="door" id="camD">من الباب</button></div>
+        <div class="bar" id="bar">
+          <button class="l" id="bPrev" aria-label="اللي قبله"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button id="bPlay" aria-label="شغّل التحميل"></button>
+          <button class="l" id="bNext" aria-label="اللي بعده"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <input type="range" id="bR" min="0" value="0" aria-label="ترتيب التحميل"><div id="stTxt"></div>
+        </div>
+      </div>
+    </section>
+    <section class="view" id="v-list" hidden></section>
+  </main>
+</div>
+<script id="packsrc">
+// محرك التعبئة: كل المقاسات بالمللي. x = من آخر الكونتينر للباب، y = العرض، z = الارتفاع
+const PACK = (() => {
+  const TYPES = {
+    "20":   { id:"20",   n:"20 قدم",        L:5820,  W:2320, H:2370, doorW:2340, doorH:2280, pay:28200, iL:5900, iW:2350, iH:2390 },
+    "40":   { id:"40",   n:"40 قدم عادي",   L:11950, W:2320, H:2370, doorW:2340, doorH:2280, pay:26700, iL:12030, iW:2350, iH:2390 },
+    "40HC": { id:"40HC", n:"40 قدم عالي",   L:11950, W:2320, H:2680, doorW:2340, doorH:2585, pay:28600, iL:12030, iW:2350, iH:2700 },
+  };
+  const SUP = 0.8;
+  function rng(s){ return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // الأوضاع المسموحة: واقف زي ما هو (لفة أفقية بس)، ولو "يتقلب" كل الأوضاع
+  function orients(b, C){
+    const a = b.tilt ? [[b.l,b.w,b.h],[b.w,b.l,b.h],[b.l,b.h,b.w],[b.h,b.l,b.w],[b.w,b.h,b.l],[b.h,b.w,b.l]] : [[b.l,b.w,b.h],[b.w,b.l,b.h]];
+    const seen = new Set(), out = [];
+    for(const [l,w,h] of a){ const k = l+","+w+","+h; if(seen.has(k)) continue; seen.add(k);
+      if(l > C.L || w > C.W || h > C.H || h > C.doorH) continue;
+      if(Math.min(l, w) > C.doorW) continue;
+      // صندوق أطول من عرض الكونتينر لازم يدخل بالطول
+      out.push([l,w,h]); }
+    return out;
+  }
+  const reason = (b, C) => {
+    if(orients(b, C).length) return "";
+    if(Math.max(b.l, b.w) > C.L && !b.tilt) return "أطول من الكونتينر";
+    if(b.h > C.doorH) return "أعلى من الباب";
+    if(Math.min(b.l, b.w) > C.doorW) return "أعرض من الباب";
+    return "مقاسه أكبر من الكونتينر";
+  };
+  function newBin(C){ return { C, p:[], vol:0, kg:0, xs:[0], ys:[0], zs:[0] }; }
+  const addU = (a, v) => { let i = 0; while(i < a.length && a[i] < v) i++; if(a[i] !== v) a.splice(i, 0, v); };
+  // أحسن مكان لصندوق جوه كونتينر: الأعمق، بعدين الأوطى
+  function place(bin, b, mode){
+    const C = bin.C, P = bin.p, n = P.length;
+    if(b.kg && bin.kg + b.kg > C.pay) return null;
+    let best = null, bs = Infinity;
+    for(const [l,w,h] of orients(b, C)){
+      for(const x of bin.xs){
+        if(x + l > C.L) break;
+        if(mode !== 1 && x * 1e4 >= bs) break;
+        for(const z of bin.zs){
+          if(z + h > C.H) break;
+          // المرشحين في العرض: لازق شمال أو لازق في حد
+          for(let yi = 0; yi <= bin.ys.length; yi++){
+            const y = yi === bin.ys.length ? C.W - w : bin.ys[yi];
+            if(y < 0 || y + w > C.W) continue;
+            const sc = mode === 1 ? (x + l) * 1e4 + z * 2 + y / 1e3 : x * 1e4 + z * 2 + y / 1e3 + (mode === 2 ? l * .3 : 0);
+            if(sc >= bs) continue;
+            let ok = true, sup = 0, bad = false;
+            for(let i = 0; i < n; i++){ const q = P[i];
+              const ox = Math.min(x + l, q.x + q.l) - Math.max(x, q.x); if(ox <= 0) continue;
+              const oy = Math.min(y + w, q.y + q.w) - Math.max(y, q.y); if(oy <= 0) continue;
+              if(z < q.z + q.h && q.z < z + h){ ok = false; break; }
+              if(q.z + q.h === z){ sup += ox * oy; if(q.b.noTop || (b.kg && q.b.kg && b.kg > q.b.kg * 1.25)) bad = true; }
+              if(z + h === q.z && b.noTop) bad = true;
+              // لازم يعرف يدخل: مفيش حاجة فوقه جاهزة ومحطوطة قبله على نفس المكان
+              if(q.z >= z + h && q.z > 0) { ok = false; break; }
+            }
+            if(!ok || bad) continue;
+            if(z > 0 && sup < SUP * l * w) continue;
+            bs = sc; best = { b, x, y, z, l, w, h };
+          }
+        }
+      }
+    }
+    return best;
+  }
+  function put(bin, r){ bin.p.push(r); bin.vol += r.l * r.w * r.h; bin.kg += r.b.kg || 0; addU(bin.xs, r.x + r.l); addU(bin.ys, r.y + r.w); addU(bin.zs, r.z + r.h); }
+  function fill(order, conts, mode, open){
+    const bins = conts.map(newBin), left = [];
+    for(const b of order){
+      let done = false;
+      for(const bin of bins){ const r = place(bin, b, mode); if(r){ put(bin, r); done = true; break; } }
+      while(!done && open){ const bin = newBin(open), r = place(bin, b, mode); if(!r) break; put(bin, r); bins.push(bin); done = true; }
+      if(!done) left.push(b);
+    }
+    return { bins, left };
+  }
+  const V = b => b.l * b.w * b.h;
+  const cap = C => C.L * C.W * C.H;
+  // ترتيب التحميل: من آخر الكونتينر للباب، ومن تحت لفوق، وكل صندوق طريقه للباب فاضي
+  function loadOrder(p){
+    const n = p.length, ov = (a, b, k, d) => Math.min(a[k] + a[d], b[k] + b[d]) - Math.max(a[k], b[k]) > 0;
+    const pre = p.map((a, i) => p.map((b, j) => j).filter(j => { if(j === i) return false; const b = p[j];
+      if(ov(a, b, "x", "l") && ov(a, b, "y", "w") && b.z + b.h <= a.z) return true;               // b تحت a
+      return ov(a, b, "y", "w") && ov(a, b, "z", "h") && b.x + b.l <= a.x; }));                     // b ورا a
+    const done = new Array(n).fill(false), out = [];
+    while(out.length < n){
+      let k = -1, ks = Infinity;
+      for(let i = 0; i < n; i++) if(!done[i] && pre[i].every(j => done[j])){ const q = p[i], s = q.x * 100 + q.z * 30 + q.y; if(s < ks){ ks = s; k = i; } }
+      if(k < 0) return null;
+      done[k] = true; out.push(p[k]);
+    }
+    return out;
+  }
+  // مراجعة مستقلة: مفيش تداخل، جوه الجدران، مسنود من تحت، وبيعدي من الباب لمكانه
+  function check(bin){
+    const C = bin.C, p = bin.p, err = [];
+    p.forEach((a, i) => {
+      if(a.x < 0 || a.y < 0 || a.z < 0 || a.x + a.l > C.L || a.y + a.w > C.W || a.z + a.h > C.H) err.push(a.b.n + " برّه الجدران");
+      if(a.h > C.doorH || Math.min(a.l, a.w) > C.doorW) err.push(a.b.n + " أكبر من الباب");
+      if([a.l, a.w, a.h].sort().join() !== [a.b.l, a.b.w, a.b.h].sort().join()) err.push(a.b.n + " مقاسه اتغير");
+      if(!a.b.tilt && a.h !== a.b.h) err.push(a.b.n + " اتقلب");
+      let sup = 0;
+      p.forEach((b, j) => { if(j === i) return;
+        const ox = Math.min(a.x + a.l, b.x + b.l) - Math.max(a.x, b.x), oy = Math.min(a.y + a.w, b.y + b.w) - Math.max(a.y, b.y), oz = Math.min(a.z + a.h, b.z + b.h) - Math.max(a.z, b.z);
+        if(ox > 0 && oy > 0 && oz > 0) err.push(a.b.n + " متداخل مع " + b.b.n);
+        if(ox > 0 && oy > 0 && b.z + b.h === a.z) sup += ox * oy; });
+      if(a.z > 0 && sup < SUP * a.l * a.w) err.push(a.b.n + " مش مسنود");
+    });
+    const o = loadOrder(p); if(!o) err.push("ترتيب التحميل مش ممكن");
+    return { err, order: o };
+  }
+  // البحث: بيبدأ من ترتيب محفوظ أو من الأكبر للأصغر، ويحسّن. نفس المدخلات = نفس النتيجة دايمًا
+  function solve(boxes, open, first, opt){
+    const R = rng(opt.seed || 7), N = opt.iters, by = new Map(boxes.map(b => [b.n, b]));
+    const fixed = first || [], need = boxes.filter(b => !orients(b, open).length);
+    const out = need.filter(b => !fixed.some(C => orients(b, C).length)), pool = boxes.filter(b => !out.includes(b));
+    const pr = b => need.includes(b) ? 1 : 0;
+    const vol = pool.reduce((s, b) => s + V(b), 0), LB = Math.max(1, fixed.length + Math.ceil((vol - fixed.reduce((s, C) => s + cap(C), 0)) / cap(open)),
+      pool.every(b => b.kg) ? Math.ceil(pool.reduce((s, b) => s + b.kg, 0) / Math.max(open.pay, ...fixed.map(C => C.pay))) : 0);
+    const arr = o => o.map((b, i) => [b, i]).sort((a, b) => pr(b[0]) - pr(a[0]) || a[1] - b[1]).map(x => x[0]);
+    const cost = r => r.bins.length * 1e3 + (r.left.length ? 1e6 : 0) + (r.bins.length ? r.bins[r.bins.length - 1].vol / 1e9 : 0);
+    const run = (o, m) => { const r = fill(arr(o), fixed, m, open); return { o, m, r, s: cost(r) }; };
+    let best = null, cur;
+    const take = c => { if(!best || c.s < best.s - 1e-9) best = c; };
+    (opt.starts || []).forEach(st => { const o = st.o.map(n => by.get(n)).filter(b => b && pool.includes(b)); pool.forEach(b => { if(!o.includes(b)) o.push(b); }); take(run(o, st.m)); });
+    if(!best || !opt.trust) for(let m = 0; m < 3; m++) take(run([...pool].sort((a, b) => V(b) - V(a) || a.n - b.n), m));
+    cur = best;
+    const total = opt.trust ? 0 : N;
+    for(let it = 0; it < total && best.r.bins.length > LB; it++){
+      let c;
+      if(R() < .1){ const f = .1 + R() * .7; c = run(pool.map(b => [b, V(b) * (1 - f + 2 * f * R())]).sort((a, b) => b[1] - a[1]).map(x => x[0]), R() * 3 | 0); }
+      else { const o = [...cur.o], k = 1 + (R() * 4 | 0); for(let i = 0; i < k; i++){ const a = R() * o.length | 0, b = R() * o.length | 0, [x] = o.splice(a, 1); o.splice(b, 0, x); } c = run(o, R() < .1 ? R() * 3 | 0 : cur.m); }
+      if(c.s < cur.s || R() < .008) cur = c;
+      take(c);
+      if(opt.tick && it % 25 === 0) opt.tick(it / total);
+    }
+    return { bins: best.r.bins, out: out.concat(best.r.left), o: best.o.map(b => b.n), m: best.m, LB };
+  }
+  // هل محتوى كونتينر يدخل في كونتينر أصغر؟
+  function shrink(bin, C, iters){
+    const R = rng(11), bs = bin.p.map(q => q.b); if(bs.some(b => !orients(b, C).length) || bin.vol > cap(C)) return null;
+    for(let i = 0; i < iters; i++){ const f = i ? .6 * R() : 0, o = bs.map(b => [b, V(b) * (1 - f + 2 * f * R())]).sort((a, b) => b[1] - a[1]).map(x => x[0]), r = fill(o, [C], i % 3); if(!r.left.length) return r.bins[0]; }
+    return null;
+  }
+  return { TYPES, rng, orients, reason, newBin, place, put, fill, V, SUP, cap, loadOrder, check, solve, shrink };
+})();
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+/* ================= البيانات ================= */
+const API_URL = "https://script.google.com/macros/s/AKfycbzmIJOD-YUg-PLFO_pEldS6sHFkb6UXFKTSBTtH4nrP7XwlKsxEHNHSYoBigHBI-cvY/exec";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS = { get:k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set:(k,v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+const num = (v, d = 1) => (+v).toLocaleString("en-US", { maximumFractionDigits:d });
+const N = v => `<span class="n">${v}</span>`;
+const LOCAL = !!window.IRAQ_BOXES;                 // نسخة من غير دخول: البيانات جوه الملف نفسه
+const SESSION = LOCAL ? null : LS.get("iraqline_session");
+const GROUPS = [
+  ["water","ماكينة المياه","#2FA3C7",/مياه|مياة/], ["cover","التوب كفر","#E8743F",/توب كفر/], ["elec","لوحات الكهرباء","#7C8A92",/لوح|محول/],
+  ["main","الخط الرئيسي","#8464C6",/الخط الرئيس/], ["pack","التغليف","#E2A020",/درافيل|شمبر|تغليف/], ["test","الاختبار","#D6587A",/اختبار/],
+  ["cab","الكابينة","#2F9E88",/كابين/], ["tub","الحلة","#3F83CC",/حل[ةه]/] ];
+const ORDER = ["tub","cab","main","cover","test","water","pack","elec"];
+const grp = b => GROUPS.find(g => g[3].test(b.belt)) || GROUPS[2];
+let BX = [], PARTS = new Map(), CAN = false, SERVER = false;
+const by = n => BX.find(b => b.n === n);
+const dims = b => N(`${num(b.l * 100, 1)} × ${num(b.w * 100, 1)} × ${num(b.h * 100, 1)}`) + " سم", dimsQ = q => dims({ l:q.l / 1000, w:q.w / 1000, h:q.h / 1000 });
+const vol = b => b.l * b.w * b.h;
+
+function take(d){
+  BX = (d.boxes || []).filter(b => b.n > 0 && b.l > 0 && b.w > 0 && b.h > 0).map(b => ({ ...b, kg:+b.kg || 0, tilt:+b.tilt || 0, top:+b.top || 0, inb:+b.inb || 0 })).sort((a, b) => a.n - b.n);
+  PARTS = new Map(); (d.parts || []).forEach(p => { const m = String(p[7] || "").match(/\d+/); if(m){ const n = +m[0]; (PARTS.get(n) || PARTS.set(n, []).get(n)).push({ id:p[0], n:p[2] }); } });
+  CAN = !!(d.user && d.user.edit);
+  if(!SERVER){ const ed = LS.get("iraqline_boxes_edits") || {}; BX.forEach(b => Object.assign(b, ed[b.n] || {})); }
+}
+function gate(msg, btn){ $("#gate").hidden = false; $("#gMsg").textContent = msg; const a = $("#gBtn"); a.hidden = !btn; if(btn) a.textContent = btn; }
+async function boot(){
+  if(LOCAL){ take(window.IRAQ_BOXES); return start(); }
+  if(!SESSION || !SESSION.token) return gate("سجّل دخول من الموقع الأول", "افتح الموقع");
+  let d = null;
+  try{ const u = new URL(API_URL); u.searchParams.set("action", "data"); u.searchParams.set("token", SESSION.token); d = await (await fetch(u)).json(); }catch(e){}
+  if(d && !d.ok && d.error === "auth") return gate("انتهت الجلسة، سجّل دخول تاني", "افتح الموقع");
+  if(d && d.ok && !(d.features && d.features.boxes)) return gate("الصفحة مستنية تحديث السكريبت بتاع الشيت", "ارجع للموقع");
+  if(d && d.ok){ SERVER = true; LS.set("iraqline_boxes_cache", { boxes:d.boxes, parts:d.parts, user:{ edit:!!(d.user && d.user.edit) } }); }
+  else { d = LS.get("iraqline_boxes_cache"); if(!d) return gate("مش قادر أوصل للسيرفر، اتأكد من النت", "ارجع للموقع"); d.user = { edit:false }; SERVER = true; }
+  take(d);
+  if(!BX.length) return gate("شيت الصناديق فاضي", "ارجع للموقع");
+  start();
+}
+
+/* ================= الحساب ================= */
+const SEEDS = {"asis":[{"o":[75,8,6,65,64,67,66,21,68,69,46,63,61,48,62,42,27,20,54,47,23,28,25,26,32,14,31,53,30,16,15,24,33,19,17,13,22,18,29,60,34,5,2,71,40,1,70,10,73,72,12,55,37,49,11,36,38,3,82,78,52,56,7,43,4,39,80,77,41,59,44,45,76,74,79,35,51,58,50,57,9,81],"m":2},{"o":[75,65,6,8,64,67,63,60,66,62,61,47,16,46,24,48,18,49,69,27,53,21,19,20,12,54,3,22,14,23,9,31,26,13,68,30,25,17,29,34,32,15,71,1,36,73,70,40,2,5,37,11,38,10,82,72,55,52,33,78,45,28,77,56,41,42,76,44,4,43,39,59,74,79,58,7,35,51,57,50,81,80],"m":2},{"o":[75,6,8,64,65,66,67,61,62,63,68,69,60,46,47,48,53,54,13,14,15,16,17,18,19,20,21,22,23,24,26,27,28,29,7,30,31,32,33,34,5,70,71,76,1,2,72,73,36,37,38,49,10,11,12,55,82,52,56,78,40,25,43,4,39,77,41,42,44,45,59,3,74,79,35,51,58,50,57,9,80,81],"m":1}],"cut":[{"o":[75,8,65,64,67,6,61,60,48,66,63,21,53,29,25,54,62,82,46,18,24,31,16,17,33,69,28,15,20,26,13,30,22,23,68,27,14,47,32,71,5,51,19,1,36,2,40,34,55,70,37,11,12,49,10,38,78,43,4,52,45,44,3,77,7,56,42,41,59,39,76,74,79,35,58,57,50,9,73,81,72,80],"m":0},{"o":[75,65,8,67,6,64,66,53,61,60,47,17,18,24,33,30,62,29,15,26,13,46,69,63,28,31,79,68,32,21,70,16,20,40,72,22,25,14,71,23,5,19,81,48,54,27,37,34,38,41,49,2,1,55,36,52,10,9,4,11,39,73,78,12,45,3,82,56,44,43,7,76,59,77,42,35,74,58,51,50,57,80],"m":2},{"o":[65,8,19,67,79,66,78,43,3,64,60,63,48,6,46,62,42,53,26,21,13,27,23,69,32,20,37,34,68,24,17,73,47,61,54,33,22,18,5,14,82,58,2,49,28,31,75,25,72,15,70,16,29,10,12,71,30,36,40,45,38,4,77,55,52,1,39,41,56,11,76,59,44,74,35,51,7,9,57,50,81,80],"m":1},{"o":[75,64,6,11,63,65,31,67,60,61,8,14,33,24,30,26,19,21,17,53,15,48,22,13,27,42,18,29,20,34,32,62,46,40,70,68,9,69,54,47,16,66,28,25,57,36,10,82,23,5,71,12,73,7,56,38,72,1,55,2,45,44,37,49,52,39,74,59,41,76,78,43,58,3,77,4,51,79,35,50,80,81],"m":0},{"o":[75,8,65,64,66,6,67,69,32,61,11,62,2,33,5,54,60,47,48,46,53,14,13,28,23,27,29,25,81,15,26,20,16,22,82,21,38,36,40,12,63,30,19,24,44,17,18,7,34,70,71,1,73,37,31,49,72,42,55,52,56,77,45,78,39,43,3,59,4,10,41,76,9,74,79,35,58,51,68,57,50,80],"m":2},{"o":[75,6,25,8,65,67,62,66,63,64,60,47,69,68,20,21,23,24,19,61,54,32,46,28,17,18,5,16,48,53,22,40,7,33,30,15,27,13,34,29,14,57,45,72,70,71,31,37,12,49,35,36,10,38,50,2,55,52,26,73,82,44,41,4,11,39,56,42,1,78,43,77,76,59,74,3,79,51,58,9,80,81],"m":2},{"o":[39,75,6,64,42,8,67,66,63,69,68,62,60,61,4,53,46,29,27,15,28,47,31,48,54,16,25,17,65,26,21,20,19,32,13,14,18,11,33,30,40,22,34,70,5,2,71,24,1,73,37,49,23,10,36,12,38,72,55,82,52,7,56,78,3,43,41,44,59,77,45,76,79,74,35,58,51,81,50,57,9,80],"m":2},{"o":[75,65,6,64,8,66,67,14,69,5,61,68,63,62,33,48,46,53,47,17,26,16,22,23,44,10,20,25,15,29,38,78,32,3,28,21,24,30,31,80,34,70,54,40,1,73,2,71,27,72,49,13,60,37,18,36,11,55,12,52,19,7,56,43,45,4,39,59,42,41,76,74,79,35,51,58,50,77,57,9,81,82],"m":2}],"std":[{"o":[24,75,25,6,64,8,66,65,67,62,68,60,61,63,5,69,31,48,53,47,54,59,14,9,20,28,19,16,17,18,22,15,46,30,32,26,29,21,3,34,13,40,1,71,70,73,37,23,72,7,10,44,36,43,33,12,38,11,55,49,82,56,78,52,77,42,39,45,76,74,79,35,51,58,41,57,27,2,4,50,80,81],"m":0},{"o":[20,8,64,65,66,67,61,32,62,39,11,63,68,57,4,9,15,41,72,75,46,53,54,16,13,6,60,42,79,18,19,24,36,21,25,26,40,28,51,29,78,30,48,31,55,33,70,23,14,47,71,1,17,2,69,76,37,38,74,10,52,7,43,73,50,49,35,77,45,59,22,3,27,56,5,58,44,12,34,82,81,80],"m":1}],"s20":[{"o":[65,8,20,64,61,60,66,67,25,30,33,22,63,6,69,18,17,34,14,19,28,47,75,31,68,26,9,48,62,16,5,13,53,27,32,70,21,45,72,73,54,23,2,15,40,46,11,38,43,78,52,49,55,1,12,24,4,10,71,44,37,36,3,56,82,77,29,42,35,59,41,7,39,74,76,79,58,51,57,50,80,81],"m":2},{"o":[75,8,66,21,67,64,61,23,3,16,30,82,27,14,33,62,24,20,32,46,6,53,15,69,19,71,48,65,26,72,2,18,63,28,10,5,38,22,12,29,13,52,54,31,34,60,39,1,47,68,73,59,43,70,17,37,11,41,25,56,40,44,78,7,4,36,42,74,77,76,49,45,58,51,35,57,79,50,55,9,81,80],"m":2}]};
+const BASE_KEY = "npebww";
+const OPT = { nest:false };
+let SC = {}, SEL = "cut", BIN = 0, STEP = 0, JOB = 0, WK = null;
+const mm = v => Math.round(v * 1000);
+// صناديق كتير بنفس المقاس، ولو نزلت كام سنتي يدخل منها دور تالت
+function cutRule(){
+  const H = PACK.TYPES["40HC"].H, m = new Map();
+  BX.forEach(b => { const k = mm(b.w) + "|" + mm(b.h) + "|" + b.belt; (m.get(k) || m.set(k, []).get(k)).push(b); });
+  let best = null;
+  m.forEach(a => { const h = mm(a[0].h), t = Math.floor(H / 3); const list = a.filter(b => b.l >= 2.5); if(list.length >= 10 && h > t && h - t <= 60 && (!best || list.length > best.list.length)) best = { list, h, to:Math.floor(t / 20) * 20 }; });
+  return best;
+}
+// صناديق صغيرة تدخل جوه أكبر صندوق في نفس المجموعة
+function nestRule(){
+  return BX.filter(b => vol(b) < .25 && !b.inb).map(b => { const f = q => BX.filter(o => o !== b && !o.inb && vol(o) > 1 && q(o)).sort((x, y) => vol(y) - vol(x) || x.n - y.n)[0];
+    const host = f(o => o.belt === b.belt) || f(o => grp(o) === grp(b)); return host ? { b, host } : null; }).filter(Boolean);
+}
+function inside(){ const m = new Map(); BX.forEach(b => { if(b.inb && by(b.inb) && !by(b.inb).inb) m.set(b.n, b.inb); }); if(OPT.nest) nestRule().forEach(x => m.set(x.b.n, x.host.n)); return m; }
+function input(cut){
+  const ins = inside(), C = cut ? cutRule() : null, set = new Set(C ? C.list.map(b => b.n) : []), kg = {};
+  ins.forEach((h, n) => { kg[h] = (kg[h] || 0) + by(n).kg; });
+  return BX.filter(b => !ins.has(b.n)).map(b => ({ n:b.n, l:mm(b.l), w:mm(b.w), h:set.has(b.n) ? C.to : mm(b.h), kg:b.kg ? b.kg + (kg[b.n] || 0) : 0, tilt:!!b.tilt, noTop:!!b.top }));
+}
+const keyOf = a => { let h = 5381; const s = a.map(b => [b.n,b.l,b.w,b.h,b.kg,+b.tilt,+b.noTop].join()).join(";"); for(let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const DEFS = [ { k:"cut" }, { k:"mix" }, { k:"asis" }, { k:"std" }, { k:"s20" } ];
+function worker(){
+  const src = $("#packsrc").textContent + `
+  onmessage = e => { const { id, k, boxes, open, first, starts, trust, iters } = e.data, T = PACK.TYPES;
+    const r = PACK.solve(boxes, T[open], first.map(x => T[x]), { iters, starts, trust, tick:p => postMessage({ id, k, p }) });
+    const small = {}; if(k === "asis" && r.bins.length > 1){ const s = PACK.shrink(r.bins[r.bins.length - 1], T["20"], 400); if(s) small.b = s; }
+    postMessage({ id, k, done:true, bins:r.bins.map(b => ({ t:b.C.id, p:PACK.check(b) })), raw:r.bins.map(b => ({ t:b.C.id, vol:b.vol, kg:b.kg, err:PACK.check(b).err, p:PACK.check(b).order || b.p })), out:r.out.map(b => b.n), small:small.b ? { t:"20", vol:small.b.vol, kg:small.b.kg, err:PACK.check(small.b).err, p:PACK.check(small.b).order } : null }); };`;
+  return new Worker(URL.createObjectURL(new Blob([src], { type:"text/javascript" })));
+}
+function calc(){
+  const id = ++JOB; (WK || []).forEach(w => w.terminate()); WK = [];
+  const C = cutRule(), base = input(false), trust = keyOf(base) === BASE_KEY;
+  SC = {}; if(!C && SEL === "cut") SEL = "mix";
+  const jobs = []; if(C) jobs.push(["cut", input(true), "40HC", []]);
+  jobs.push(["asis", base, "40HC", []], ["std", base, "40", ["40HC"]], ["s20", base, "20", ["40HC"]]);
+  jobs.forEach(j => { SC[j[0]] = { p:0 }; }); SC.mix = { p:0 };
+  const got = e => { const d = e.data; if(d.id !== JOB) return;
+    if(!d.done){ SC[d.k].p = d.p; if(d.k === "asis") SC.mix.p = d.p; const i = $(`[data-sc="${d.k}"] .prog i`); if(i) i.style.width = d.p * 100 + "%"; return; }
+    SC[d.k] = { bins:d.raw, out:d.out };
+    if(d.k === "asis"){ if(d.small) SC.mix = { bins:d.raw.slice(0, -1).concat(d.small), out:d.out }; else delete SC.mix; if(SEL === "mix" && !SC.mix) SEL = "asis"; }
+    if(d.k === SEL || (SEL === "mix" && d.k === "asis")){ BIN = 0; STEP = 1e9; draw(); }
+    side(); if(VIEW === "list") sheets(); };
+  jobs.forEach(([k, boxes, open, first]) => { const w = worker(); WK.push(w); w.onmessage = e => { got(e); if(e.data.done) w.terminate(); }; w.onerror = e => console.error("worker", e.message); const st = SEEDS[k] || []; w.postMessage({ id, k, boxes, open, first, starts:trust ? st.slice(0, 1) : st, trust, iters:k === "cut" || k === "asis" ? 900 : 350 }); });
+  side();
+}
+const cur = () => SC[SEL] && SC[SEL].bins ? SC[SEL] : null;
+const fillOf = b => b.vol / 1e9 / (PACK.TYPES[b.t].iL * PACK.TYPES[b.t].iW * PACK.TYPES[b.t].iH / 1e9);
+function countTxt(bins){ const c = {}; bins.forEach(b => { c[b.t] = (c[b.t] || 0) + 1; }); return ["40HC","40","20"].filter(t => c[t]).map(t => `${N(c[t])} × ${N(t.replace("HC", ""))} قدم${t === "40HC" ? " عالي" : t === "40" ? " عادي" : ""}`).join(" + "); }
+const lenOf = s => s.bins.reduce((x, b) => x + PACK.TYPES[b.t].iL, 0);
+function bestKey(){ return DEFS.map(d => d.k).filter(k => SC[k] && SC[k].bins && !SC[k].out.length).sort((a, b) => lenOf(SC[a]) - lenOf(SC[b]) || SC[a].bins.length - SC[b].bins.length)[0]; }
+function scTitle(k){ const C = cutRule(); return k === "cut" ? `ارتفاع ${N(num(C.to / 10))} سم للخط الرئيسي` : { mix:"المقاسات زي ما هي", asis:"زي ما هي، كله عالي", std:"40 عادي", s20:"20 قدم" }[k]; }
+const range = a => { const s = [...a].sort((x, y) => x - y), o = []; s.forEach(n => { const l = o[o.length - 1]; if(l && l[1] === n - 1) l[1] = n; else o.push([n, n]); }); return o.map(([x, y]) => x === y ? N(x) : `${N(x)} إلى ${N(y)}`).join("، "); };
+
+/* ================= الجنب ================= */
+let VIEW = "cont", BOX = null;
+const ICX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function row(b, o, on, off, q){ const g = grp(b); return `<li class="${on ? "on" : ""} ${off ? "off" : ""}"><button data-b="${b.n}">${o != null ? `<span class="o">${o}</span>` : ""}<span class="bn" style="--c:${g[2]}">${b.n}</span><span class="t"><b>${esc(b.belt)}</b><span>${esc(b.c && b.c !== b.belt ? b.c + " · " : "")}${q ? dimsQ(q) : dims(b)}</span></span></button></li>`; }
+function scCard(k){
+  const s = SC[k]; if(!s) return "";
+  if(!s.bins) return `<button class="sc" data-sc="${k}" aria-pressed="${SEL === k}"><b>${scTitle(k)}</b><span class="p"><small>بيتحسب</small></span><span class="prog"><i style="width:${s.p * 100}%"></i></span></button>`;
+  const f = s.bins.reduce((a, b) => a + b.vol, 0) / 1e9 / s.bins.reduce((a, b) => a + PACK.TYPES[b.t].iL * PACK.TYPES[b.t].iW * PACK.TYPES[b.t].iH / 1e9, 0);
+  return `<button class="sc" data-sc="${k}" aria-pressed="${SEL === k}"><b>${scTitle(k)}${bestKey() === k ? '<span class="best">الأوفر</span>' : ""}</b><span class="p">${N(s.bins.length)}<small>كونتينر</small></span><span class="s">${countTxt(s.bins)} · امتلاء ${N(Math.round(f * 100) + "%")}</span><span class="minis">${s.bins.map(b => `<span class="mini ${b.t === "40HC" ? "hc" : ""}" style="flex:0 1 ${b.t === "20" ? 30 : 62}px"><i style="width:${Math.round(fillOf(b) * 100)}%"></i></span>`).join("")}</span></button>`;
+}
+function whySvg(){
+  const C = cutRule(); if(!C) return "";
+  const T = PACK.TYPES["40HC"], s = 96 / T.iH, W = T.iW * s, bw = mm(C.list[0].w) * s, base = 124, hh = v => v * s;
+  const one = (x, h, n, ok) => { let g = `<rect x="${x}" y="${base - 96}" width="${W}" height="96" fill="#fff" stroke="#15303A" stroke-width="2.5"/>`;
+    for(let c = 0; c < 2; c++) for(let i = 0; i < n; i++) g += `<rect x="${x + 5 + c * (bw + 3)}" y="${base - 1.5 - hh(h) * (i + 1)}" width="${bw}" height="${hh(h) - .8}" fill="${!ok && i === 2 ? "#F3C1B6" : "#DDB785"}" stroke="${!ok && i === 2 ? "#C2412B" : "#8A6032"}" stroke-width="1.2"/>`; return g; };
+  const t = (x, y, s, c, w = 600, z = 13) => `<text x="${x}" y="${y}" text-anchor="middle" fill="${c}" font-size="${z}" font-weight="${w}" font-family="IBM Plex Sans Arabic,Tahoma,sans-serif">${s}</text>`;
+  return `<svg viewBox="0 0 330 178" role="img" aria-label="ثلاث أدوار بارتفاع ${C.h / 10} سم أعلى من المتاح، وبارتفاع ${C.to / 10} سم داخلة">${one(206, C.h, 3, false)}${one(40, C.to, 3, true)}
+  ${t(206 + W / 2, 145, "دلوقتي " + C.h / 10 + " سم", "#15303A", 700)}${t(206 + W / 2, 165, "3 أدوار = " + C.h * 3 / 10 + "، مش داخلة", "#C2412B")}${t(40 + W / 2, 145, "بعد التعديل " + C.to / 10 + " سم", "#15303A", 700)}${t(40 + W / 2, 165, "3 أدوار = " + C.to * 3 / 10 + "، داخلة", "#0B7A75")}
+  ${t(165, 14, "المتاح جوه الكونتينر " + T.H / 10 + " سم", "#5A727B", 500, 12.5)}</svg>`;
+}
+function wInfo(p){ const k = p.filter(q => by(q.b.n).kg).length; return { k, all:k === p.length }; }
+function side(){
+  const no = BX.filter(b => !b.kg).length; const tg = $("#wTag"); tg.hidden = !no; tg.textContent = no === BX.length ? "بالحجم بس، من غير أوزان" : `ناقص وزن ${no} صندوق`;
+  const el = $("#side"); if(BOX) return boxPanel(el); if(VIEW === "box") return boxList(el);
+  const s = cur(), C = cutRule(), nest = nestRule(), y = el.scrollTop;
+  let h = `<section><h2>السيناريوهات</h2><div class="scs">${DEFS.map(d => scCard(d.k)).join("")}</div></section>`;
+  if(C) h += `<section><h2>ارتفاع صناديق ${range(C.list.map(b => b.n))}</h2><div class="why">${whySvg()}</div></section>`;
+  if(nest.length || OPT.nest) h += `<section><h2>دمج الصناديق الصغيرة</h2><button class="sw" id="nest" role="switch" aria-checked="${OPT.nest}"><span class="kn"></span><span><b>${N(BX.length)} صندوق يبقوا ${N(BX.length - inside().size - (OPT.nest ? 0 : nest.length))}</b><span>${nest.map(x => `${N(x.b.n)} جوه ${N(x.host.n)}`).join("، ")}</span></span></button></section>`;
+  if(s){
+    const b = BIN < 0 ? null : s.bins[Math.min(BIN, s.bins.length - 1)], T = b && PACK.TYPES[b.t];
+    h += `<section><h2>الكونتينرات</h2><div class="chips"><button class="chip" data-bin="-1" aria-pressed="${BIN < 0}">الكل</button>${s.bins.map((x, i) => `<button class="chip" data-bin="${i}" aria-pressed="${BIN === i}">${N(i + 1)} · ${N(x.t.replace("HC", ""))}${x.t === "40HC" ? " عالي" : ""}</button>`).join("")}</div></section>`;
+    if(s.out.length) h += `<div class="note">مش داخلة: ${range(s.out)}</div>`;
+    const bad = s.bins.flatMap(x => x.err); if(bad.length) h += `<div class="note">${esc(bad[0])}</div>`;
+    if(b){ const w = wInfo(b.p), lay = Math.max(...b.p.map(q => q.x + q.l)) / 1000;
+      h += `<section><dl class="stats" style="margin:0 0 10px"><div><dt>الامتلاء</dt><dd>${N(Math.round(fillOf(b) * 100) + "%")}</dd></div><div><dt>الصناديق</dt><dd>${N(b.p.length)}</dd></div><div><dt>الوزن</dt><dd>${w.all ? N(num(b.kg / 1000, 1)) + " طن" : w.k ? `ناقص ${N(b.p.length - w.k)}` : "مفيش"}</dd></div>${w.all ? `<div><dt>أقصى حمولة</dt><dd>${N(num(T.pay / 1000, 1))} طن</dd></div><div><dt>مركز الثقل</dt><dd>${cg(b)}</dd></div>` : ""}<div><dt>الطول المستخدم</dt><dd>${N(num(lay, 2))} م</dd></div></dl>
+      <ol class="lst">${b.p.map((q, i) => row(by(q.b.n), i + 1, i === STEP - 1, i >= STEP, q.b)).join("")}</ol></section>`; }
+  }
+  const nt = BX.filter(b => b.notes); if(nt.length) h += `<section><h2>راجعوا مقاس الصناديق دي</h2><ul class="lst">${nt.map(b => `<li><button data-b="${b.n}"><span class="bn" style="--c:${grp(b)[2]}">${b.n}</span><span class="t"><span>${esc(b.notes)}</span></span></button></li>`).join("")}</ul></section>`;
+  el.innerHTML = h; el.scrollTop = y; barUI();
+}
+function cg(b){ const L = PACK.TYPES[b.t].iL, x = b.p.reduce((s, q) => s + (q.x + q.l / 2) * q.b.kg, 0) / b.kg / L; return Math.abs(x - .5) <= .1 ? "في النص" : x > .5 ? "ناحية الباب" : "ناحية الآخر"; }
+let FQ = "";
+function boxList(el){
+  const q = FQ.trim(), nm = s => String(s).replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+  const hit = b => !q || String(b.n) === q || nm(b.belt + " " + b.c + " " + (PARTS.get(b.n) || []).map(p => p.n + " " + p.id).join(" ")).includes(nm(q));
+  el.innerHTML = `<div class="fnd"><input id="fq" type="search" placeholder="رقم صندوق أو اسم جزء" aria-label="ابحث في الصناديق" value="${esc(FQ)}"></div><dl class="stats" style="margin:0"><div><dt>الصناديق</dt><dd>${N(BX.length)}</dd></div><div><dt>الحجم</dt><dd>${N(num(BX.reduce((s, b) => s + vol(b), 0), 0))} م³</dd></div><div><dt>الأوزان</dt><dd>${BX.filter(b => b.kg).length ? N(num(BX.reduce((s, b) => s + b.kg, 0) / 1000, 1)) + " طن" : "مفيش"}</dd></div></dl>`
+    + ORDER.map(k => { const a = BX.filter(b => grp(b)[0] === k && hit(b)); return a.length ? `<section><h2>${GROUPS.find(g => g[0] === k)[1]}</h2><ul class="lst">${a.map(b => row(b)).join("")}</ul></section>` : ""; }).join("");
+}
+function where(n){ const s = cur(); if(!s) return null; const ins = inside(); const m = ins.get(n) || n; for(let i = 0; i < s.bins.length; i++){ const k = s.bins[i].p.findIndex(q => q.b.n === m); if(k >= 0) return { bin:i, k, q:s.bins[i].p[k], host:ins.get(n) }; } return null; }
+function posTxt(bin, q){
+  const T = PACK.TYPES[bin.t], c = q.y + q.w / 2, sd = q.w > T.W * .75 ? "بالعرض" : c < T.W * .4 ? "يمين" : c > T.W * .6 ? "شمال" : "في النص";
+  const un = bin.p.filter(o => o !== q && o.z + o.h === q.z && Math.min(o.x + o.l, q.x + q.l) > Math.max(o.x, q.x) && Math.min(o.y + o.w, q.y + q.w) > Math.max(o.y, q.y)).map(o => o.b.n);
+  return { side:sd, from:q.x / 1000, on:q.z === 0 ? "على الأرض" : "فوق " + un.map(n => N(n)).join("، "), tip:q.h !== q.b.h };
+}
+function boxPanel(el){
+  const b = BOX, g = grp(b), w = where(b.n), ps = PARTS.get(b.n) || [], ins = inside(), kidsIn = [...ins].filter(([, h]) => h === b.n).map(([n]) => n);
+  const mb = { n:b.n, l:mm(b.l), w:mm(b.w), h:mm(b.h), tilt:!!b.tilt };
+  const canE = CAN || LOCAL;
+  el.innerHTML = `<div class="big"><span class="bn" style="--c:${g[2]}">${b.n}</span><div><h2>${esc(b.belt)}</h2><p>${esc(b.c && b.c !== b.belt ? b.c : "")}</p></div><button class="x" id="bx" aria-label="اقفل">${ICX}</button></div>
+  ${b.notes ? `<div class="note">${esc(b.notes)}</div>` : ""}
+  ${w ? `<section><h2>مكانه</h2><button class="sw" data-go="${w.bin}"><span><b>${w.host ? `جوه صندوق ${N(w.host)}، ` : ""}كونتينر ${N(w.bin + 1)}، رقم ${N(w.k + 1)} في التحميل</b><span>${(p => `${p.side}، ${p.on}، ${N(num(p.from, 2))} م من الآخر${p.tip ? "، واقف على جنبه" : ""}`)(posTxt(cur().bins[w.bin], w.q))}</span></span></button></section>` : ""}
+  <section><h2>المقاس والوزن</h2><form class="frm" id="frm"><label>الطول سم<input name="l" type="number" step="0.5" min="5" max="1500" value="${num(b.l * 100, 1).replace(",", "")}" ${canE ? "" : "disabled"}></label><label>العرض سم<input name="w" type="number" step="0.5" min="5" max="1500" value="${num(b.w * 100, 1).replace(",", "")}" ${canE ? "" : "disabled"}></label><label>الارتفاع سم<input name="h" type="number" step="0.5" min="5" max="1500" value="${num(b.h * 100, 1).replace(",", "")}" ${canE ? "" : "disabled"}></label><label>الوزن كجم<input name="kg" type="number" step="1" min="0" max="30000" value="${b.kg || ""}" ${canE ? "" : "disabled"}></label>
+  <label class="ck"><input type="checkbox" name="tilt" ${b.tilt ? "checked" : ""} ${canE ? "" : "disabled"}>ينفع يتقلب</label><label class="ck"><input type="checkbox" name="top" ${b.top ? "checked" : ""} ${canE ? "" : "disabled"}>مفيش حاجة فوقه</label>
+  <label class="w4">يتحط جوه صندوق<select name="inb" ${canE && !kidsIn.length ? "" : "disabled"}><option value="0">لأ، لوحده</option>${BX.filter(o => o !== b && !o.inb && vol(o) > vol(b)).map(o => `<option value="${o.n}" ${b.inb === o.n ? "selected" : ""}>${o.n} · ${esc(o.belt)}</option>`).join("")}</select></label>
+  ${canE ? `<button class="btn w2" id="sv">احفظ</button>` : ""}<span class="err ${canE ? "w2" : "w4"}" id="svE" role="status">${SERVER || LOCAL || !canE ? "" : "التعديل بيتحفظ على جهازك بس"}</span></form></section>
+  <section><h2>يدخل في</h2><div class="fit">${["40HC","40","20"].map(t => { const r = PACK.reason(mb, PACK.TYPES[t]); return `<div class="${r ? "no" : "ok"}"><span>${PACK.TYPES[t].n}</span><b>${r || "داخل"}</b></div>`; }).join("")}</div></section>
+  ${kidsIn.length ? `<section><h2>جواه كمان</h2><ul class="lst">${kidsIn.map(n => row(by(n))).join("")}</ul></section>` : ""}
+  <section><h2>الأجزاء${ps.length ? ` ${N(ps.length)}` : ""}</h2>${ps.length ? `<ul class="parts">${ps.map(p => `<li>${LOCAL ? esc(p.n) : `<a href="./index.html?id=${esc(p.id)}">${esc(p.n)}</a>`}</li>`).join("")}</ul>` : `<div class="fit"><div>لسه مفيش أجزاء متسجلة على الرقم ده</div></div>`}</section>`;
+  el.scrollTop = 0; barUI();
+}
+async function saveBox(f){
+  const b = BOX, E = $("#svE"), v = k => { const x = parseFloat(f[k].value); return isFinite(x) ? x : NaN; };
+  const nv = { l:v("l") / 100, w:v("w") / 100, h:v("h") / 100, kg:f.kg.value.trim() === "" ? 0 : v("kg"), tilt:f.tilt.checked ? 1 : 0, top:f.top.checked ? 1 : 0, inb:+f.inb.value || 0 };
+  if([nv.l, nv.w, nv.h].some(x => !(x >= .05 && x <= 15)) || !(nv.kg >= 0 && nv.kg <= 30000)){ E.textContent = "راجع الأرقام"; return; }
+  const ch = {}; Object.keys(nv).forEach(k => { nv[k] = Math.round(nv[k] * 1000) / 1000; if(nv[k] !== b[k]) ch[k] = nv[k]; });
+  if(!Object.keys(ch).length){ E.textContent = "مفيش تغيير"; return; }
+  if(SERVER){
+    $("#sv").disabled = true; E.textContent = "بيتحفظ…"; let r = null;
+    try{ r = await (await fetch(API_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify({ action:"boxSave", token:SESSION.token, items:[{ n:b.n, ...ch }] }) })).json(); }catch(e){}
+    if(!r || !r.ok){ if($("#sv")) $("#sv").disabled = false; E.textContent = r && r.error === "no_edit" ? "حسابك للعرض بس" : r && r.error === "auth" ? "سجّل دخول تاني" : "ما اتحفظش، جرّب تاني"; return; }
+    const c = LS.get("iraqline_boxes_cache"); if(c){ const o = c.boxes.find(x => x.n === b.n); if(o) Object.assign(o, ch); LS.set("iraqline_boxes_cache", c); }
+  } else { const ed = LS.get("iraqline_boxes_edits") || {}; ed[b.n] = Object.assign(ed[b.n] || {}, ch); LS.set("iraqline_boxes_edits", ed); }
+  Object.assign(b, ch); calc(); draw(); const e2 = $("#svE"); if(e2) e2.textContent = "اتحفظ";
+}
+
+/* ================= كشف التحميل ================= */
+function plan(bin, kind){
+  const T = PACK.TYPES[bin.t], W = T.iL, H = kind === "top" ? T.iW : T.iH, pad = 60, tp = 330;
+  let items = kind === "top" ? bin.p.filter(q => q.z === 0) : bin.p.filter(q => { const near = o => kind === "right" ? o.y : T.W - o.y - o.w; return !bin.p.some(o => o !== q && near(o) < near(q) && Math.min(o.x + o.l, q.x + q.l) - Math.max(o.x, q.x) > 1 && Math.min(o.z + o.h, q.z + q.h) - Math.max(o.z, q.z) > 1 && near(o) + o.w <= near(q)); });
+  // الباب ناحية الشمال في الرسمة، وآخر الكونتينر ناحية اليمين
+  const X = q => W - q.x - q.l + pad, Y = q => kind === "top" ? H - (T.iW - T.W) / 2 - q.y - q.w + pad : H - q.z - q.h + pad;
+  const lb = (x, a, t) => `<text x="${x}" y="-90" text-anchor="${a}" font-size="230" font-weight="600" font-family="IBM Plex Sans Arabic,Tahoma,sans-serif" fill="#5A727B">${t}</text>`;
+  return `<svg viewBox="0 ${-tp} ${W + pad * 2} ${H + pad * 2 + tp}" style="direction:ltr">${lb(pad, "start", "الباب")}${lb(W + pad, "end", "الآخر")}<rect x="${pad}" y="${pad}" width="${W}" height="${H}" fill="#fff" stroke="#15303A" stroke-width="36"/><rect x="${pad - 40}" y="${pad}" width="60" height="${H}" fill="#0B7A75"/>${items.map(q => { const c = grp(by(q.b.n))[2], h = kind === "top" ? q.w : q.h, fs = Math.min(420, h * .55, q.l * .6); return `<g><rect x="${X(q)}" y="${Y(q)}" width="${q.l}" height="${h}" fill="${c}" fill-opacity=".3" stroke="#15303A" stroke-width="14"/><text x="${X(q) + q.l / 2}" y="${Y(q) + h / 2 + fs * .36}" text-anchor="middle" font-size="${fs}" font-weight="700" font-family="IBM Plex Sans Arabic,Tahoma,sans-serif" fill="#15303A">${q.b.n}</text></g>`; }).join("")}</svg>`;
+}
+function sheets(){
+  const s = cur(), v = $("#v-list");
+  if(!s){ v.innerHTML = '<div class="sheets"><div class="sheet">بيتحسب…</div></div>'; return; }
+  const W = BX.some(b => b.kg), ins = inside();
+  v.innerHTML = `<div class="tools"><h2>${scTitle(SEL)}: ${countTxt(s.bins)}</h2><button class="btn k" id="prn">اطبع</button></div><div class="sheets">${s.bins.map((bin, i) => {
+    const T = PACK.TYPES[bin.t], w = wInfo(bin.p);
+    return `<article class="sheet"><div class="hd"><h3>كونتينر ${N(i + 1)} من ${N(s.bins.length)}</h3><span>${T.n}</span><span>${N(bin.p.length)} صندوق</span><span>امتلاء ${N(Math.round(fillOf(bin) * 100) + "%")}</span><span>${w.all ? N(num(bin.kg / 1000, 1)) + " طن" : "محسوب بالحجم، الوزن لسه مش موجود"}</span></div>
+    <div class="dr"><figure><figcaption>الأرضية من فوق</figcaption>${plan(bin, "top")}</figure><figure><figcaption>الجنب اليمين</figcaption>${plan(bin, "right")}</figure><figure><figcaption>الجنب الشمال</figcaption>${plan(bin, "left")}</figure></div>
+    <div class="tw"><table><thead><tr><th>الترتيب</th><th>الصندوق</th><th>السير</th><th>المحتوى</th><th>المقاس سم</th>${W ? "<th>الوزن كجم</th>" : ""}<th>المكان</th><th>المسافة من الآخر</th><th>على إيه</th><th>اتحمّل</th></tr></thead><tbody>${bin.p.map((q, k) => { const b = by(q.b.n), p = posTxt(bin, q), kd = [...ins].filter(([, h]) => h === b.n).map(([n]) => n);
+      return `<tr><td>${N(k + 1)}</td><td><span class="bn" style="--c:${grp(b)[2]}">${b.n}</span></td><td>${esc(b.belt)}</td><td>${esc(b.c)}${kd.length ? ` + جواه ${kd.map(n => N(n)).join("، ")}` : ""}</td><td>${N(`${num(q.b.l / 10)} × ${num(q.b.w / 10)} × ${num(q.b.h / 10)}`)}</td>${W ? `<td>${b.kg ? N(num(b.kg, 0)) : ""}</td>` : ""}<td>${p.side}${p.tip ? "، واقف على جنبه" : ""}</td><td>${N(num(p.from, 2))} م</td><td>${p.on}</td><td><span class="sq"></span></td></tr>`; }).join("")}</tbody></table></div></article>`; }).join("")}</div>`;
+}
+/* ================= 3D ================= */
+const G3 = { dirty:true };
+const WOOD = new THREE.Color("#E3C296"), mix = (c, k) => new THREE.Color(c).lerp(WOOD, k);
+function tex(draw, w = 512, h = 512){ const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+function rnd(s){ return PACK.rng(s); }
+function init3(){
+  const cv = $("#cv"), R = new THREE.WebGLRenderer({ canvas:cv, antialias:true, alpha:false });
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
+  const S = new THREE.Scene(); S.background = new THREE.Color("#E4EAEC"); S.fog = new THREE.Fog("#E4EAEC", 60, 150);
+  const cam = new THREE.PerspectiveCamera(38, 1, .1, 400), ctl = new OrbitControls(cam, cv);
+  ctl.enableDamping = true; ctl.dampingFactor = .12; ctl.maxPolarAngle = Math.PI * .495; ctl.minDistance = 1.5; ctl.maxDistance = 120; ctl.addEventListener("change", () => G3.dirty = true);
+  S.add(new THREE.HemisphereLight("#FFFFFF", "#B9C4C6", 2.1));
+  const sun = new THREE.DirectionalLight("#FFF6E6", 2.2); sun.position.set(14, 26, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; S.add(sun, sun.target);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color:"#D3DCDE" })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+  const planks = tex((g, w, h) => { const q = rnd(3); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); for(let i = 0; i < 4; i++){ const y = i * h / 4, v = 232 + q() * 20 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.fillRect(0, y, w, h / 4); g.strokeStyle = "rgba(120,80,40,.13)"; g.lineWidth = 1.3; for(let k = 0; k < 7; k++){ const yy = y + 8 + q() * (h / 4 - 16); g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(w * .3, yy + q() * 9 - 4, w * .6, yy + q() * 9 - 4, w, yy); g.stroke(); } g.fillStyle = "rgba(80,48,20,.55)"; g.fillRect(0, y, w, 4); } });
+  const corr = tex((g, w, h) => { const n = 8; for(let i = 0; i < n; i++){ const x = i * w / n, s = w / n; g.fillStyle = "#FFFFFF"; g.fillRect(x, 0, s * .4, h); g.fillStyle = "#D9DEDF"; g.fillRect(x + s * .4, 0, s * .12, h); g.fillStyle = "#E9EDED"; g.fillRect(x + s * .52, 0, s * .36, h); g.fillStyle = "#F7F9F9"; g.fillRect(x + s * .88, 0, s * .12, h); } }, 512, 64);
+  // أرقام الصناديق، كل رقم في خانة
+  const AC = 10, AR = Math.ceil((Math.max(...BX.map(b => b.n)) + 1) / AC);
+  const nums = tex((g, w, h) => { const cw = w / AC, ch = h / AR; g.clearRect(0, 0, w, h); g.fillStyle = "#2B1B0C"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${ch * .82}px "Saira Stencil One","Arial Narrow",Arial,sans-serif`; BX.forEach(b => g.fillText(b.n, (b.n % AC + .5) * cw, (Math.floor(b.n / AC) + .54) * ch)); }, 2048, Math.round(2048 / AC / 1.5) * AR);
+  Object.assign(G3, { R, S, cam, ctl, sun, planks, corr, nums, AC, AR, batM:new THREE.MeshLambertMaterial({ color:"#B78A54" }), numM:new THREE.MeshBasicMaterial({ map:nums, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 }), pm:new Map(), root:new THREE.Group(), geo:new Map(), ray:new THREE.Raycaster() });
+  S.add(G3.root);
+  new ResizeObserver(size3).observe($("#stage")); size3();
+  let dn = null; cv.addEventListener("pointerdown", e => { dn = [e.clientX, e.clientY]; }); cv.addEventListener("pointerup", e => { if(dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 6) pick(e); dn = null; });
+  requestAnimationFrame(loop);
+}
+function size3(){ const r = $("#stage").getBoundingClientRect(); if(!r.width || !r.height) return; G3.R.setSize(r.width, r.height, false); G3.cam.aspect = r.width / r.height; G3.cam.updateProjectionMatrix(); G3.dirty = true; if(G3.fit) frame(G3.fit, 0); }
+function pick(e){
+  const r = $("#cv").getBoundingClientRect(); G3.ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), G3.cam);
+  const h = G3.ray.intersectObjects(G3.root.children, true).find(x => { let o = x.object; while(o && !o.userData.n) o = o.parent; return o && o.visible && o.userData.n; });
+  if(!h){ return; } let o = h.object; while(!o.userData.n) o = o.parent; openBox(o.userData.n);
+}
+const plankMat = c => G3.pm.get(c) || G3.pm.set(c, new THREE.MeshLambertMaterial({ color:mix(c, .38), map:G3.planks })).get(c);
+function boxGeo(l, h, w, u = 1.1){ const g = new THREE.BoxGeometry(l, h, w), uv = g.attributes.uv, d = [[w, h], [w, h], [l, w], [l, w], [l, h], [l, h]]; for(let f = 0; f < 6; f++) for(let i = 0; i < 4; i++){ const k = f * 4 + i; uv.setXY(k, uv.getX(k) * d[f][0] / u, uv.getY(k) * d[f][1] / u); } return g; }
+// صندوق خشب: ألواح وبراويز ورقم على كل وش. كله جوه المقاس بالظبط
+function crate(n, l, h, w, c){
+  const k = [l, h, w].map(v => v.toFixed(3)).join(); let g = G3.geo.get(k);
+  if(!g){
+    const e = .012, t = Math.min(.09, Math.min(l, w, h) * .16), d = .014, A = [];
+    const add = (x, y, z, a, b, cc) => { const q = new THREE.BoxGeometry(a, b, cc); q.translate(x, y, z); A.push(q); };
+    const L = l - e, H = h - e, W = w - e;
+    for(const s of [-1, 1]){ // وشوش الطول
+      const z = s * (W / 2 - d / 2);
+      add(0, H / 2 - t / 2, z, L, t, d); add(0, -H / 2 + t / 2, z, L, t, d); for(const x of [-1, 1]) add(x * (L / 2 - t / 2), 0, z, t, H - 2 * t, d);
+      if(l > 2) for(const x of l > 4 ? [-L / 4, 0, L / 4] : [0]) if(!(l <= 4) || true) add(l > 4 ? x : -L * .28, 0, z, t * .8, H - 2 * t, d);
+      const x = s * (L / 2 - d / 2); add(x, H / 2 - t / 2, 0, d, t, W - 2 * d); add(x, -H / 2 + t / 2, 0, d, t, W - 2 * d); for(const y of [-1, 1]) add(x, 0, y * (W / 2 - d - t / 2), d, H - 2 * t, t);
+      const y = H / 2 - d / 2; add(0, y, s * (W / 2 - d - t / 2), L - 2 * d, d, t); add(s * (L / 2 - d - t / 2), y, 0, t, d, W - 2 * d - 2 * t);
+    }
+    g = { bat:mergeGeometries(A), pl:boxGeo(L - 2 * d, H - 2 * d, W - 2 * d) }; G3.geo.set(k, g);
+  }
+  const o = new THREE.Group(); o.userData = { n, l, h, w };
+  const p = new THREE.Mesh(g.pl, plankMat(c)), b = new THREE.Mesh(g.bat, G3.batM); p.castShadow = p.receiveShadow = b.receiveShadow = true; o.add(p, b);
+  // الأرقام
+  const Q = [], f = (a, b2) => { const s = Math.min(a * .62 / 1.5, b2 * .5, .62); return [s * 1.5, s]; }, u0 = n % G3.AC / G3.AC, v1 = 1 - Math.floor(n / G3.AC) / G3.AR, du = 1 / G3.AC, dv = 1 / G3.AR;
+  const face = (a, b2, fn) => { const [x, y] = f(a, b2), q = new THREE.PlaneGeometry(x, y), uv = q.attributes.uv; for(let i = 0; i < 4; i++) uv.setXY(i, u0 + uv.getX(i) * du, v1 - (1 - uv.getY(i)) * dv); fn(q); Q.push(q); };
+  const y = .006, dz = w / 2 - .018 + y, dx = l / 2 - .018 + y;
+  const off = l > 4 ? l / 8 : l > 2 ? l * .1 : 0;
+  face(l > 2 ? l * .5 : l, h, q => q.translate(off, 0, dz)); face(l > 2 ? l * .5 : l, h, q => { q.rotateY(Math.PI); q.translate(off, 0, -dz); });
+  face(w, h, q => { q.rotateY(Math.PI / 2); q.translate(dx, 0, 0); }); face(w, h, q => { q.rotateY(-Math.PI / 2); q.translate(-dx, 0, 0); });
+  face(l, w, q => { q.rotateX(-Math.PI / 2); q.translate(0, h / 2 - .018 + y, 0); });
+  const m = new THREE.Mesh(mergeGeometries(Q), G3.numM); m.renderOrder = 2; o.add(m); o.userData.p = p; o.userData.b = b; o.userData.m = m;
+  return o;
+}
+function clear3(){ const keep = new Set([...G3.geo.values()].flatMap(g => [g.bat, g.pl])); G3.root.traverse(o => { if(o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); }); G3.root.clear(); $("#lab").innerHTML = ""; G3.lab = []; G3.cr = new Map(); G3.anim = null; }
+function label(html, x, y, z, cls = "", c = ""){ const d = document.createElement("div"); d.className = "lb " + cls; d.innerHTML = html; if(c) d.style.setProperty("--c", c); $("#lab").append(d); G3.lab.push({ d, p:new THREE.Vector3(x, y, z) }); }
+function container(t){
+  const T = PACK.TYPES[t], L = T.iL / 1000, W = T.iW / 1000, H = T.iH / 1000, g = new THREE.Group(), f = .15, sea = "#2A8F8A";
+  const wall = new THREE.Mesh(boxGeo(L, H, W, 1.9), [0, 1, 2, 3, 4, 5].map(i => i === 1 || i > 3 ? new THREE.MeshLambertMaterial({ color:"#6DBDB6", map:G3.corr, side:THREE.BackSide, transparent:true, opacity:.9 }) : new THREE.MeshBasicMaterial({ visible:false })));
+  wall.position.set(L / 2, f + H / 2, 0); wall.receiveShadow = true; g.add(wall);
+  const fl = new THREE.Mesh(boxGeo(L, f - .02, W, 1.2), new THREE.MeshLambertMaterial({ color:"#C09A6B", map:G3.planks })); fl.position.set(L / 2, (f - .02) / 2 + .01, 0); fl.receiveShadow = true; g.add(fl);
+  const A = [], p = .07, add = (x, y, z, a, b, c) => { const q = new THREE.BoxGeometry(a, b, c); q.translate(x, y, z); A.push(q); };
+  for(const z of [-1, 1]){ const zz = z * (W / 2 + p / 2); add(L / 2, f + H + p / 2, zz, L + 2 * p, p, p); add(L / 2, f / 2, zz, L + 2 * p, f, p); add(-p / 2, (f + H) / 2, zz, p, f + H, p); add(L + p / 2, (f + H) / 2, zz, p, f + H, p); }
+  for(const x of [-p / 2, L + p / 2]){ add(x, f + H + p / 2, 0, p, p, W); add(x, f / 2, 0, p, f, W); }
+  const m = new THREE.Mesh(mergeGeometries(A), new THREE.MeshLambertMaterial({ color:sea })); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  return g;
+}
+const colOf = b => grp(b)[2];
+function drawCont(refit){
+  clear3(); const s = cur(); if(!s){ G3.dirty = true; return; }
+  if(BIN >= s.bins.length) BIN = 0;
+  const idx = BIN < 0 ? s.bins.map((_, i) => i) : [BIN], pitch = 4.6, box = new THREE.Box3();
+  G3.seq = [];
+  idx.forEach((bi, k) => {
+    const bin = s.bins[bi], T = PACK.TYPES[bin.t], z0 = (k - (idx.length - 1) / 2) * pitch, L = T.iL / 1000, W = T.iW / 1000, dy = (T.iW - T.W) / 2000, g = container(bin.t);
+    g.position.set(-L / 2, 0, z0); G3.root.add(g);
+    if(idx.length > 1) label(`كونتينر ${N(bi + 1)}`, L / 2, 3.15, z0);
+    bin.p.forEach((q, i) => { const b = by(q.b.n), o = crate(q.b.n, q.l / 1000, q.h / 1000, q.w / 1000, colOf(b));
+      const to = new THREE.Vector3(-L / 2 + (q.x + q.l / 2) / 1000 + .02, .15 + (q.z + q.h / 2) / 1000, z0 - W / 2 + dy + (q.y + q.w / 2) / 1000);
+      o.position.copy(to); G3.root.add(o); G3.cr.set(q.b.n, o); G3.seq.push({ o, to, bi, i, q, door:L / 2 }); });
+    box.expandByPoint(new THREE.Vector3(-L / 2, 0, z0 - W / 2)); box.expandByPoint(new THREE.Vector3(L / 2 + (idx.length > 1 ? .4 : 1), 3, z0 + W / 2));
+  });
+  STEP = Math.min(STEP, G3.seq.length); showStep(); if(refit !== false) frame({ box, a:idx.length > 3 ? [.55, .85, 1] : [.62, .5, 1] });
+}
+function drawBoxes(refit){
+  clear3(); const gap = .42, maxW = innerWidth <= 900 ? 24 : 30, rows = [{ x:0, l:0, g:[] }], box = new THREE.Box3(); let z = 0;
+  // كل مجموعة جنب بعضها، والمجموعات بتكمل على نفس الصف طول ما فيه مكان
+  ORDER.forEach(k => { let a = BX.filter(b => grp(b)[0] === k), first = true; while(a.length){ let r = rows[rows.length - 1]; const w = b => Math.min(b.w, b.l) + gap, all = a.reduce((s, b) => s + w(b), 0);
+      if(r.x > 0 && r.x + 1.4 + Math.min(all, maxW * .5) > maxW){ r = { x:0, l:0, g:[] }; rows.push(r); }
+      const x0 = r.x ? r.x + 1.4 : 0; let x = x0; const p = []; while(a.length && x + w(a[0]) <= maxW + .01){ const b = a.shift(); p.push([b, x + w(b) / 2]); x += w(b); r.l = Math.max(r.l, b.l, b.w); }
+      r.g.push({ k, p, x0, x1:x, first }); r.x = x; first = false; } });
+  const tot = Math.max(...rows.map(r => r.x));
+  rows.forEach(r => { r.g.forEach(q => { const g = GROUPS.find(t => t[0] === q.k); q.p.forEach(([b, x]) => { const L = Math.max(b.l, b.w), W = Math.min(b.l, b.w), o = crate(b.n, L, b.h, W, colOf(b)); o.rotation.y = Math.PI / 2; o.position.set(tot / 2 - x, b.h / 2, z + r.l - L / 2); G3.root.add(o); G3.cr.set(b.n, o); });
+      if(q.first) label(g[1], tot / 2 - (q.x0 + q.x1) / 2, .05, z + r.l + .75, "g", g[2]); }); z += r.l + 1.9; });
+  z -= .7; G3.root.children.forEach(o => { o.position.z -= z / 2; }); G3.lab.forEach(l => { l.p.z -= z / 2; });
+  // شخص للمقارنة
+  const man = new THREE.Group(), mt = new THREE.MeshLambertMaterial({ color:"#15303A" }), ad = (g, x, y) => { const m = new THREE.Mesh(g, mt); m.position.set(x, y, 0); m.castShadow = true; man.add(m); };
+  ad(new THREE.SphereGeometry(.115, 20, 14), 0, 1.635); ad(new THREE.CapsuleGeometry(.17, .38, 6, 16), 0, 1.17); for(const s of [-1, 1]){ ad(new THREE.CapsuleGeometry(.075, .68, 4, 12), s * .1, .42); ad(new THREE.CapsuleGeometry(.05, .52, 4, 10), s * .25, 1.1); }
+  const mr = rows[rows.length - 1], mx = Math.max(tot / 2 - mr.x - 1.3, -tot / 2 + .2); man.position.set(mx, 0, z / 2 - 2.4); G3.root.add(man); label(`${N("175")} سم`, mx, 2.15, z / 2 - 2.4, "g", "#15303A");
+  box.set(new THREE.Vector3(-tot / 2 - .2, 0, -z / 2), new THREE.Vector3(tot / 2 + .2, 1.6, z / 2)); if(refit !== false) frame({ box, a:[-.1, .82, 1] });
+}
+// محتوى الصندوق: شكل تقريبي للنوع بمقاس جوه الصندوق
+function content(b, l, h, w){
+  const g = new THREE.Group(), t = b.belt + " " + b.c, M = c => new THREE.MeshLambertMaterial({ color:c }), L = l * .9, H = h * .84, W = w * .84;
+  const bx = (c, x, y, z, a, e, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, e, d), M(c)); m.position.set(x, y, z); g.add(m); return m; }, cy = (c, x, y, z, r, len, ax = "x") => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 22), M(c)); if(ax === "x") m.rotation.z = Math.PI / 2; if(ax === "z") m.rotation.x = Math.PI / 2; m.position.set(x, y, z); g.add(m); };
+  const BL = "#2560AD", ST = "#AEB9BE", bot = -H / 2;
+  const motor = (x, z, r, len) => { cy(BL, x, bot + r, z, r, len * .62); bx("#3A4A52", x + len * .38, bot + r, z, len * .24, r * 1.7, r * 1.7); cy(ST, x + len * .53, bot + r, z, r * .22, len * .12); };
+  const frameB = (y, hh, legs, roll) => { for(const z of [-1, 1]) bx(BL, 0, y + hh - .07, z * (W / 2 - .025), L, .13, .045); const n = Math.max(3, Math.round(L / (roll ? .16 : .22))); for(let i = 0; i < n; i++){ const x = -L / 2 + (i + .5) * L / n; roll ? cy(ST, x, y + hh - .05, 0, .035, W - .1, "z") : bx("#C9A25F", x, y + hh - .04, 0, L / n * .82, .03, W - .1); } if(legs) for(const x of L > 4 ? [-L * .42, 0, L * .42] : [-L * .38, L * .38]) for(const z of [-1, 1]) bx(BL, x, y + (hh - .13) / 2, z * (W / 2 - .05), .07, hh - .13, .07); };
+  if(/لوح/.test(t)) { bx("#DDE2E4", 0, 0, 0, L, H, W); bx("#7C8A92", L * .36, H / 2 + .004, 0, .05, .02, W * .5); }
+  else if(/محول/.test(t)) { bx("#2B3438", 0, 0, 0, L, H, W); for(let i = 0; i < 6; i++) bx("#59666C", -L * .3 + i * L * .12, 0, W / 2 + .004, L * .05, H * .7, .01); }
+  else if(/طلمب/.test(b.c)) for(const z of [-1, 0, 1]) { const r = Math.min(H * .3, W * .13); cy("#2F7FB8", -L * .12, bot + r + .05, z * W * .32, r, L * .5); cy("#33454C", L * .28, bot + r + .05, z * W * .32, r * 1.3, L * .16); }
+  else if(/تانك/.test(b.c)) { bx(ST, 0, bot + .015, 0, L, .03, W); for(const z of [-1, 1]) bx(ST, 0, 0, z * (W / 2 - .01), L, H, .02); for(const x of [-1, 1]) bx(ST, x * (L / 2 - .01), 0, 0, .02, H, W); }
+  else if(/مواسير/.test(b.c)) { const r = .06, n = Math.floor(W / (r * 2.2)); for(let i = 0; i < n; i++) for(let j = 0; j < 3; j++) cy(j % 2 ? "#8FA3AB" : "#B8C5CA", (i % 2 ? .05 : -.05), bot + r + j * r * 2.05, -W / 2 + r + i * (W - 2 * r) / (n - 1), r, L * .94); }
+  else if(/مات?ور|موتور/.test(b.c)) { const n = +(b.c.match(/\d/) || [1])[0]; for(let i = 0; i < n; i++) motor(-L * .05, n === 1 ? 0 : (i - .5) * W * .5, Math.min(H * .36, W * (n === 1 ? .3 : .2)), L * .8); }
+  else if(/أكس/.test(b.c)) for(const z of [-1, 1]) { cy(ST, 0, bot + H * .38, z * W * .22, .03, L * .95); for(const x of [-1, 1]) cy("#59666C", x * L * .3, bot + H * .38, z * W * .22, H * .3, .05); }
+  else if(/كات?ينه?ة?$|^الكاتين/.test(b.c)) { const n = Math.floor(H / .1); for(let j = 0; j < n; j++) for(let i = 0; i < 9; i++) bx(j % 2 ? "#B9C3C7" : "#8E9BA1", -L / 2 + (i + .5) * L / 9, bot + .05 + j * .1, 0, L / 10, .05, W * .95); }
+  else if(/غرفة/.test(b.belt)) { const n = Math.floor(H / .09); for(let j = 0; j < n; j++) bx(j % 2 ? "#F0C93E" : "#E6BC2C", 0, bot + .045 + j * .09, 0, L, .08, W); }
+  else if(/شمبر/.test(b.belt)) { const c = "#E9EDEE"; for(const x of [-1, 1]) bx(c, x * (L / 2 - .12), 0, 0, .24, H, W * .8); bx(c, 0, H / 2 - .12, 0, L, .24, W * .8); bx(c, 0, bot + .3, 0, L, .5, W * .9); }
+  else if(/مي[اآ]/.test(b.belt)) { for(const z of [-1, 1]) for(const x of [-1, 0, 1]) bx(BL, x * (L / 2 - .06), 0, z * (W / 2 - .06), .1, H, .1); for(const y of [-1, 1]) for(const z of [-1, 1]) bx(BL, 0, y * (H / 2 - .05), z * (W / 2 - .06), L, .1, .1); }
+  else if(/شاقة/.test(t)) { frameB(bot, H * .55, true, false); bx("#C9D2D6", 0, bot + H * .58, 0, L * .95, .04, W * .95); }
+  else if(/رجل|رجول|ارجل|شداد/.test(b.c) && !/شاسيه/.test(b.c)) { const n = Math.floor(W / .14), m = Math.max(1, Math.floor(H / .2)); for(let j = 0; j < m; j++) for(let i = 0; i < n; i++) bx((i + j) % 3 ? BL : ST, 0, bot + .06 + j * .19, -W / 2 + .06 + i * (W - .12) / Math.max(1, n - 1), L * .94, .08, .08); }
+  else { const k = (b.c.match(/&/g) || []).length + 1, roll = /درافيل/.test(b.belt); if(k > 1) for(let i = 0; i < k; i++) frameB(bot + i * H / k, H / k * .9, false, roll); else frameB(bot, H, true, roll); }
+  g.traverse(m => { if(m.isMesh) m.castShadow = true; }); return g;
+}
+function openIn3(n){
+  if(G3.open){ const o = G3.open; o.remove(o.userData.in); o.userData.m.visible = true; o.userData.p.material = o.userData.pm; o.userData.b.material = G3.batM; o.userData.p.castShadow = true; G3.open = null; }
+  const o = n && G3.cr && G3.cr.get(n); if(!o) { G3.dirty = true; return; }
+  const u = o.userData; u.pm = u.p.material; u.p.material = u.pm.clone(); Object.assign(u.p.material, { transparent:true, opacity:.16, depthWrite:false }); u.p.castShadow = false; u.m.visible = false;
+  u.b.material = G3.batM.clone(); u.b.material.color.set(colOf(by(n)));
+  const b = by(n), c = content(b, Math.max(u.l, u.w), u.h, Math.min(u.l, u.w)); if(u.w > u.l) c.rotation.y = Math.PI / 2; u.in = c; o.add(c); G3.open = o; G3.dirty = true;
+}
+function frame(f, ms = 650){
+  G3.fit = f; const c = f.box.getCenter(new THREE.Vector3()), P = []; for(let i = 0; i < 8; i++) P.push(new THREE.Vector3(i & 1 ? f.box.max.x : f.box.min.x, i & 2 ? f.box.max.y : f.box.min.y, i & 4 ? f.box.max.z : f.box.min.z));
+  const dir = new THREE.Vector3(...f.a).normalize(), tv = Math.tan(G3.cam.fov * Math.PI / 360), th = tv * G3.cam.aspect, zf = dir.clone().negate(), xr = new THREE.Vector3().crossVectors(zf, Math.abs(dir.y) > .99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0)).normalize(), yu = new THREE.Vector3().crossVectors(xr, zf);
+  let d = 0; P.forEach(p => { const v = p.clone().sub(c), z = v.dot(zf); d = Math.max(d, Math.abs(v.dot(xr)) / th - z, Math.abs(v.dot(yu)) / (tv * .86) - z); });
+  const to = c.clone().addScaledVector(dir, d * 1.06); c.y -= d * .02; G3.sun.position.copy(c).add(new THREE.Vector3(12, 26, 16)); G3.sun.target.position.copy(c); const r = f.box.getSize(new THREE.Vector3()).length() / 2 + 3, s = G3.sun.shadow.camera; s.left = s.bottom = -r; s.right = s.top = r; s.near = 1; s.far = 90; s.updateProjectionMatrix();
+  if(!ms || matchMedia("(prefers-reduced-motion: reduce)").matches){ G3.cam.position.copy(to); G3.ctl.target.copy(c); G3.ctl.update(); G3.dirty = true; return; }
+  G3.fly = { t0:performance.now(), ms, p0:G3.cam.position.clone(), p1:to, c0:G3.ctl.target.clone(), c1:c };
+}
+const ease = t => 1 - Math.pow(1 - t, 3);
+function loop(now){
+  requestAnimationFrame(loop);
+  if(G3.fly){ const k = Math.min(1, (now - G3.fly.t0) / G3.fly.ms), e = ease(k); G3.cam.position.lerpVectors(G3.fly.p0, G3.fly.p1, e); G3.ctl.target.lerpVectors(G3.fly.c0, G3.fly.c1, e); if(k >= 1) G3.fly = null; G3.dirty = true; }
+  if(G3.anim){ const a = G3.anim, k = Math.min(1, (now - a.t0) / a.ms), e = ease(k); a.s.o.position.set(a.x0 + (a.s.to.x - a.x0) * e, a.s.to.y, a.s.to.z); if(k >= 1) G3.anim = null; G3.dirty = true; }
+  if(PLAY && !G3.anim && now > PLAY){ if(STEP >= G3.seq.length) stop(); else { step(STEP + 1, true); PLAY = now + 520; } }
+  G3.ctl.update(); if(!G3.dirty) return; G3.dirty = false;
+  G3.R.render(G3.S, G3.cam);
+  const r = $("#cv").getBoundingClientRect(), v = new THREE.Vector3(); (G3.lab || []).forEach(l => { v.copy(l.p).project(G3.cam); const on = v.z < 1; l.d.style.display = on ? "" : "none"; if(on) l.d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px) translate(-50%,-50%)`; });
+}
+/* الترتيب خطوة خطوة */
+let PLAY = 0;
+const PL = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>', PS = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+function showStep(){ G3.seq.forEach((s, i) => { s.o.visible = i < STEP; s.o.position.copy(s.to); }); G3.anim = null; G3.dirty = true; }
+function step(n, fly){ STEP = Math.max(0, Math.min(n, G3.seq.length)); showStep(); if(fly && STEP){ const s = G3.seq[STEP - 1]; G3.anim = { s, t0:performance.now(), ms:460, x0:s.door + 1.6 + s.q.l / 2000 }; } markList(); barUI(); }
+function markList(){ if(BOX || BIN < 0) return; $$("#side ol.lst li").forEach((li, i) => { li.classList.toggle("on", i === STEP - 1); li.classList.toggle("off", i >= STEP); }); }
+function stop(){ PLAY = 0; barUI(); }
+function barUI(){
+  const on = VIEW === "cont" && !!cur() && !!G3.seq; $("#bar").hidden = !on; if(!on) return;
+  $("#bR").max = G3.seq.length; $("#bR").value = STEP; $("#bPlay").innerHTML = PLAY ? PS : PL; $("#bPlay").setAttribute("aria-label", PLAY ? "وقّف" : "شغّل التحميل");
+  const s = G3.seq[STEP - 1], b = s && by(s.q.b.n); $("#stTxt").innerHTML = s ? `${N(STEP)} من ${N(G3.seq.length)} · صندوق ${N(b.n)}<small>${esc(b.belt)}${BIN < 0 ? ` · كونتينر ${N(s.bi + 1)}` : ""}</small>` : "الكونتينر فاضي";
+}
+function draw(refit){ if(!G3.R) return; if(VIEW === "box") drawBoxes(refit); else drawCont(refit); if(BOX) openIn3(BOX.n); barUI(); }
+function openBox(n){
+  stop(); const first = !BOX; if(first) G3.keepY = $("#side").scrollTop; BOX = by(n); if(!BOX) return;
+  if(VIEW === "cont"){ const w = where(n); if(w){ if(BIN >= 0 && w.bin !== BIN){ BIN = w.bin; STEP = 1e9; draw(); } else { const i = G3.seq.findIndex(s => s.q.b.n === w.q.b.n); if(i >= STEP) step(i + 1); } } }
+  side(); openIn3(n);
+  if(VIEW === "box"){ const o = G3.cr.get(n); if(o){ const p = o.position, u = o.userData, L = Math.max(u.l, 1.6); frame({ box:new THREE.Box3(new THREE.Vector3(p.x - u.w / 2 - .5, 0, p.z - L / 2 - .3), new THREE.Vector3(p.x + u.w / 2 + .5, u.h + .5, p.z + L / 2 + .3)), a:[.75, .75, 1] }); } }
+  if(innerWidth <= 900) $("#stage").scrollIntoView({ block:"start", behavior:"smooth" });
+}
+function closeBox(){ BOX = null; openIn3(0); side(); $("#side").scrollTop = G3.keepY || 0; if(VIEW === "box") draw(); }
+function view(v){
+  stop(); VIEW = v; BOX = null; $$("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); $("#v-3d").hidden = v === "list"; $("#v-list").hidden = v !== "list"; $("#camD").hidden = v === "box";
+  if(v === "list") sheets(); else { size3(); side(); $("#side").scrollTop = 0; draw(); }
+  history.replaceState(null, "", v === "cont" ? location.pathname + location.search : "#" + v);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("button,[data-b]"); if(!t) return;
+  if(t.dataset.v) return view(t.dataset.v);
+  if(t.dataset.sc){ if(!SC[t.dataset.sc]) return; stop(); SEL = t.dataset.sc; BIN = 0; STEP = 1e9; side(); draw(); return; }
+  if(t.dataset.bin){ stop(); BIN = +t.dataset.bin; STEP = 1e9; draw(); side(); return; }
+  if(t.dataset.b) return openBox(+t.dataset.b);
+  if(t.dataset.go){ const n = BOX.n, w = where(n); view("cont"); BIN = w.bin; STEP = 1e9; draw(); openBox(n); return; }
+  if(t.dataset.cam){ const f = G3.fit; if(f) frame({ box:f.box, a:{ top:[0, 1, .001], door:[1, .32, .12], iso:VIEW === "box" ? [-.1, .82, 1] : [.62, .5, 1] }[t.dataset.cam] }); return; }
+  if(t.id === "nest"){ OPT.nest = !OPT.nest; calc(); return; }
+  if(t.id === "bx") return closeBox();
+  if(t.id === "prn") return window.print();
+  if(t.id === "bPlay"){ if(PLAY) return stop(); if(STEP >= G3.seq.length) step(0); PLAY = 1; barUI(); return; }
+  if(t.id === "bNext"){ stop(); return step(STEP + 1, true); }
+  if(t.id === "bPrev"){ stop(); return step(STEP - 1); }
+});
+document.addEventListener("submit", e => { if(e.target.id === "frm"){ e.preventDefault(); saveBox(e.target.elements); } });
+document.addEventListener("input", e => { if(e.target.id === "bR"){ stop(); step(+e.target.value); } if(e.target.id === "fq"){ FQ = e.target.value; const p = e.target.selectionStart; boxList($("#side")); const q = $("#fq"); q.focus(); q.setSelectionRange(p, p); } });
+async function start(){
+  try{ await Promise.race([Promise.all([document.fonts.load('80px "Saira Stencil One"', "0123456789")]), new Promise(r => setTimeout(r, 2500))]); }catch(e){}
+  $("#gate").hidden = true; init3(); calc(); const h = location.hash.slice(1); view(["box", "list"].includes(h) ? h : "cont");
+}
+boot();
+</script>
+</body>
+</html>

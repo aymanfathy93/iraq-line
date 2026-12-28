@@ -59,6 +59,8 @@ button,input{font:inherit;color:inherit}
 .tabs{display:flex;gap:4px;padding:4px;margin-inline:auto;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line)}
 .tabs button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:7px 16px;border-radius:10px;cursor:pointer;color:var(--muted);font-weight:500}
 .tabs button svg{width:18px;height:18px}
+.tabs a{display:flex;align-items:center;gap:8px;padding:7px 16px;border-radius:10px;color:var(--muted);font-weight:500;text-decoration:none}.tabs a svg{width:18px;height:18px}
+.cont-link{display:none}
 .tabs button[aria-selected="true"]{background:rgba(255,181,71,.16);color:var(--ink)}
 .icon-btn{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--glass-line);background:var(--glass);cursor:pointer;flex:none}
 .icon-btn svg{width:21px;height:21px}
@@ -71,6 +73,8 @@ button,input{font:inherit;color:inherit}
   .top .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;border-width:1px 0 0;background:rgba(8,12,36,.96);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;z-index:8}
   .tabs button{flex-direction:column;gap:2px;font-size:12px;padding:6px 10px;flex:1}
   .tabs button svg{width:22px;height:22px}
+  .tabs a{display:none}
+  .cont-link{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;color:var(--ink);text-decoration:none;font-weight:500}.cont-link svg{width:20px;height:20px}
   .top .brand{margin-inline-end:auto}
   .pages{margin-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
@@ -544,6 +548,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
     <div class="brand"><span class="wordmark">ELARABY</span><span class="sep"></span><span class="ttl">شحنة خط العراق</span></div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="ship" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>الصناديق</button>
+      <a href="./boxes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M7 6v12M11 6v12M15 6v12M18.5 6v12"/></svg>الكونتينرات</a>
       <button role="tab" data-tab="tree" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="19" cy="12" r="2"/><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M17 12H8M14 12c-2 0-2-7-6-7M14 12c-2 0-2 7-6 7"/></svg>الشجرة</button>
       <button role="tab" data-tab="layout" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7"/><rect x="11" y="4" width="10" height="4"/><rect x="3" y="11" width="13" height="9"/><path d="M16 14h5v6h-5"/></svg>Layout</button>
       <button role="tab" data-tab="3d" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>3D</button>
@@ -563,6 +568,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
           <input id="bq" type="search" placeholder="ابحث باسم الجزء أو الكود" aria-label="ابحث عن جزء">
           <button class="icon-btn" id="bqScan" aria-label="مسح QR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></button>
         </div>
+        <a class="chipbtn cont-link" href="./boxes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M7 6v12M11 6v12M15 6v12M18.5 6v12"/></svg>الصناديق والكونتينرات</a>
         <div class="bq-msg" id="bqMsg" role="status"></div>
         <div class="boxes" id="boxes"></div>
       </div>
