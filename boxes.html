@@ -645,10 +645,6 @@ function drawBoxes(refit){
   rows.forEach(r => { r.g.forEach(q => { const g = GROUPS.find(t => t[0] === q.k); q.p.forEach(([b, x]) => { const L = Math.max(b.l, b.w), W = Math.min(b.l, b.w), o = crate(b.n, L, b.h, W, colOf(b)); o.rotation.y = Math.PI / 2; o.position.set(tot / 2 - x, b.h / 2, z + r.l - L / 2); G3.root.add(o); G3.cr.set(b.n, o); });
       if(q.first) label(g[1], tot / 2 - (q.x0 + q.x1) / 2, .05, z + r.l + .75, "g", g[2]); }); z += r.l + 1.9; });
   z -= .7; G3.root.children.forEach(o => { o.position.z -= z / 2; }); G3.lab.forEach(l => { l.p.z -= z / 2; });
-  // شخص للمقارنة
-  const man = new THREE.Group(), mt = new THREE.MeshLambertMaterial({ color:"#15303A" }), ad = (g, x, y) => { const m = new THREE.Mesh(g, mt); m.position.set(x, y, 0); m.castShadow = true; man.add(m); };
-  ad(new THREE.SphereGeometry(.115, 20, 14), 0, 1.635); ad(new THREE.CapsuleGeometry(.17, .38, 6, 16), 0, 1.17); for(const s of [-1, 1]){ ad(new THREE.CapsuleGeometry(.075, .68, 4, 12), s * .1, .42); ad(new THREE.CapsuleGeometry(.05, .52, 4, 10), s * .25, 1.1); }
-  const mr = rows[rows.length - 1], mx = Math.max(tot / 2 - mr.x - 1.3, -tot / 2 + .2); man.position.set(mx, 0, z / 2 - 2.4); G3.root.add(man); label(`${N("175")} سم`, mx, 2.15, z / 2 - 2.4, "g", "#15303A");
   box.set(new THREE.Vector3(-tot / 2 - .2, 0, -z / 2), new THREE.Vector3(tot / 2 + .2, 1.6, z / 2)); if(refit !== false) frame({ box, a:[-.1, .82, 1] });
 }
 // محتوى الصندوق: شكل تقريبي للنوع بمقاس جوه الصندوق
