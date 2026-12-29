@@ -397,7 +397,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 @media (max-width:860px){.t3-rel{width:150px;bottom:114px;right:10px;font-size:11px}}
 /* الموبايل: الجويستيك تحت شمال، النط تحت يمين، والخريطة والبوصلة فوق بعيد عن الصباع */
 #pg-3d:not(.t3-games) .t3-game{display:none!important}
-#t3Crew.on{background:#2563eb;border-color:#2563eb;color:#fff}.st-ops{margin:6px 0 10px;padding-inline-start:20px;display:grid;gap:4px;font-size:14px}.st-ops .linkish{background:none;border:0;color:inherit;text-align:start;padding:2px 0;cursor:pointer;font:inherit}
+#t3Crew.on,#t3Pins.on{background:#2563eb;border-color:#2563eb;color:#fff}.st-ops{margin:6px 0 10px;padding-inline-start:20px;display:grid;gap:4px;font-size:14px}.st-ops .linkish{background:none;border:0;color:inherit;text-align:start;padding:2px 0;cursor:pointer;font:inherit}
 #t3Acts{position:absolute;right:264px;bottom:12px;display:flex;gap:8px;z-index:3}
 .t3-top #t3Acts{display:none}
 #t3Acts .t3-walkbtn{display:none}.t3-walking #t3Acts .t3-walkbtn{display:inline-flex}#t3Crouch.on{background:#f59e0b;border-color:#f59e0b;color:#111}
@@ -493,6 +493,9 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .sf .row>*{flex:1}
 .sf .hint{font-size:12px;opacity:.8}
 .sf svg{width:100%;height:auto;direction:ltr;background:rgba(150,162,220,.06);border-radius:10px}
+.sf .sfh{margin:4px 0 0;font-size:13px}
+.sf .sfc{align-items:end}
+.sf .sfc .icon-btn{flex:0 0 auto}
 .lp-rels button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(150,162,220,.05);cursor:pointer;text-align:start}
 .lp-rels button:hover{border-color:var(--gold)}
 .lp-rels small{color:var(--muted);font-size:12px}
@@ -602,6 +605,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
           <div class="sugg" id="lysugg" hidden><ul class="rows" id="lysuggList"></ul></div>
         </div>
         <button class="btn" id="lyAdd" hidden>+ إضافة جزء</button>
+        <button class="btn ghost" id="lyDevs" hidden>أجهزة من غير مكان</button>
         <select id="lyUnit" aria-label="وحدة القياس"><option value="mm">مم</option><option value="cm">سم</option><option value="m">متر</option></select>
         <button class="chipbtn" id="lyFit">عرض الكل</button>
         <button class="chipbtn" id="lyGroup" title="أو اسحب وانت دايس Shift عشان المرتبطين يتحركوا معاه">تحريك المرتبطين</button>
@@ -621,6 +625,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
         <button class="chipbtn t3-walkonly" id="t3Cam">منظور خارجي</button>
         <button class="chipbtn" id="t3Q">الجودة: عالية</button>
         <button class="chipbtn" id="t3Crew" hidden>العمالة</button>
+        <button class="chipbtn" id="t3Pins" hidden>علامات المحطات</button>
         <span class="t3-views"><button class="chipbtn" data-view="top">فوق</button><button class="chipbtn" data-view="front">قدام</button><button class="chipbtn" data-view="side">جنب</button><button class="chipbtn" data-view="iso">ISO</button><button class="chipbtn" id="t3Center" title="دبل كليك على أي حتة يخليها السنتر">سنتر</button></span>
       </div>
       <div id="t3Comp"><i><b>N</b></i></div>
@@ -751,7 +756,7 @@ function ingestLayout(d){
   const OPS = !!((d.user || {}).ops && Array.isArray(d.steps)); FEAT = Object.assign({}, d.features || {}, { steps:OPS && !!(d.features || {}).steps });
   if(OPS){ STEPS = new Map(); d.steps.forEach(([sid,line,ord,name,type,part,shape,pos,ph]) => { (STEPS.get(line) || STEPS.set(line, []).get(line)).push({ id:sid, line, ord:+ord||0, name:name||"", type:type||"تركيب", part:part||"", shape:shape||"من غير شكل", pos:pos === "" || pos == null ? null : +pos, ph:!!ph }); });
     STEPS.forEach(a => a.sort((p, q) => p.ord - q.ord)); } else STEPS = t3StationPos();
-  (d.layout||[]).forEach(([id,x,y,l,w,r,h,z,z2,n,gd]) => { if(parts.has(id) || isSlot(id)) LAYOUT.set(id, {n:isSlot(id) ? (n || "قسم " + +id.slice(2)) : undefined, x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10, h:+h||0, z:+z||0, z2:(z2===""||z2==null) ? null : +z2||0, ...(FEAT.guides ? { gd:(gd === "فيه" || gd === "مفيش") ? gd : "" } : {})}); });
+  (d.layout||[]).forEach(([id,x,y,l,w,r,h,z,z2,n,gd,ty,mo]) => { if(parts.has(id) || isSlot(id)) LAYOUT.set(id, {n:isSlot(id) ? (n || "قسم " + +id.slice(2)) : undefined, x:+x||0, y:+y||0, l:+l||100, w:+w||100, r:Math.round((((+r||0)%360)+360)%360*10)/10, h:+h||0, z:+z||0, z2:(z2===""||z2==null) ? null : +z2||0, ...(FEAT.guides ? { gd:(gd === "فيه" || gd === "مفيش") ? gd : "" } : {}), ...(FEAT.types ? { ty:T3_TYPES[ty] ? ty : "", mo:T3_MOTOR.includes(mo) ? mo : "" } : {})}); });
   (d.rels||[]).forEach(([id,a,b,dir,notes]) => { if(parts.has(a) && parts.has(b)) RELS.set(id, {id, a, b, dir:DIR_FROM_TXT[dir] ?? "", notes:notes||"", params:[]}); });
   (d.params||[]).forEach(([rid,name,value,desc]) => { const r = RELS.get(rid); if(r) r.params.push({name, value, desc}); });
 }
@@ -1444,6 +1449,39 @@ function sensOf(beltId){
   }).filter(x => parts.has(x.sid));
 }
 const SENS_RE = /حساس|PHS|PH\d|فوتو|ليمت|LS\d|SQ\d/i;
+/* الأجهزة: الحساسات ومفاتيح الإيقاف وأبراج الإشارة والفنارات وبوكسات التشغيل والموتورات. مكان كل جهاز علاقة بينه وبين القطعة اللي راكب عليها
+   (نفس بارامترات الحساس: البعد والناحية)، ومعاها اختياري ارتفاعه وشكله. وعلاقة تانية بينه وبين السير اللي بيوقفه أو بيشغله */
+/* قوالب الأنواع: السير أو الماكينة لما يتحدد نوعها بتترسم في الـ 3D بشكل النوع ده، واللي من غير نوع شكله من اسمه زي الأول.
+   st = شكل السير، lk = شكل الماكينة، والمقاسات بتتحط لوحدها في فورم الإضافة لو فاضية */
+const T3_TYPES = {
+  "Slat Conveyor":{ st:"slat", conv:1, w:70, z:70 }, "Tub Chain Conveyor":{ st:"tub3", conv:1, w:60, z:60 }, "PVC Belt Conveyor":{ st:"belt", conv:1, w:60, z:85 },
+  "Roller Conveyor":{ st:"roller", conv:1, w:70, z:60 }, "Chain Transfer (Cross)":{ st:"transfer", conv:1, l:120, w:70, z:60 }, "Turntable":{ lk:"turn", l:150, w:150, z:60 }, "Ramp":{ lk:"ramp", l:120, w:70, z:10 },
+  "Control Panel":{ lk:"panel", l:80, w:40, h:200 }, "Water Panel":{ lk:"wpanel", l:60, w:40, h:145 }, "Transformer":{ lk:"trafo", l:100, w:80, h:150 }, "Strapping Machine":{ lk:"strap", l:65, w:200, h:250 },
+  "Test Room":{ lk:"room", l:400, w:300, h:350 }, "Feed Table":{ lk:"feed", l:120, w:80, h:90 }, "Socket Test Line":{ lk:"sockets", w:60, z:90 }, "Water Feeding Machine":{ lk:"water", l:300, w:150, h:220 }, "Box":{ l:100, w:100, h:100 } };
+const T3_MOTOR = ["Motorized", "Non-motorized"];
+const tyOpts = cur => `<optgroup label="Conveyors">${Object.keys(T3_TYPES).filter(k => T3_TYPES[k].conv || k === "Turntable" || k === "Ramp").map(k => `<option ${k === cur ? "selected" : ""}>${k}</option>`).join("")}</optgroup><optgroup label="Machines">${Object.keys(T3_TYPES).filter(k => !T3_TYPES[k].conv && k !== "Turntable" && k !== "Ramp").map(k => `<option ${k === cur ? "selected" : ""}>${k}</option>`).join("")}</optgroup>`;
+const DEV_H = "ارتفاع الجهاز من الأرض (سم)", DEV_K = "شكل الجهاز", DEV_CTRL = "شغل الجهاز";
+const DEV_KINDS = { photo:"حساس فوتوسيل", limit:"حساس أبيض براس بني", lever:"ليمت سويتش بدراع", prox:"حساس اقتراب صغير", stop:"مفتاح إيقاف", box:"بوكس تشغيل", tower:"برج إشارة", lamp:"فنار", motor:"موتور + جيربوكس" };
+const DEV_ACTS = ["بيوقف", "بيشغل"];
+const DEV_RE = /حساس|PHS|PH\d|فوتو|ليمت|LS\d|SQ\d|مفتاح|إيقاف|ايقاف|OP\d|برج|فنار|RL\d|لوح[ةه] تشغيل|بوكس|موتور/i, DEV_NOT = /كابل|كفر|قاعد[ةه]|ترس/;
+const isDev = p => !!(p && DEV_RE.test(p.n || "") && !DEV_NOT.test(p.n || ""));
+const isCtrlRel = r => sensVal(r, DEV_CTRL) != null;
+function devKindOf(sid, rel){
+  const k = rel && sensVal(rel, DEV_K), byLabel = k && Object.keys(DEV_KINDS).find(x => DEV_KINDS[x] === k); if(byLabel) return byLabel;
+  if(T3_SENS_LOOK[sid]) return T3_SENS_LOOK[sid];
+  const n = ((parts.get(sid) || {}).n || "");
+  if(/موتور/.test(n)) return "motor"; if(/برج/.test(n)) return "tower"; if(/فنار|RL\d/.test(n)) return "lamp";
+  if(/لوح[ةه] تشغيل|بوكس/.test(n)) return "box"; if(/مفتاح|إيقاف|ايقاف|OP\d/.test(n)) return "stop";
+  if(/ماجنت|اقتراب|SQ\d/.test(n)) return "prox"; if(/ليمت|LS\d/.test(n)) return "lever"; return "photo";
+}
+// الأجهزة اللي السيرفر بيتحكم فيها: علاقات "شغل الجهاز" بتاعة جهاز
+const ctrlOf = sid => [...RELS.values()].filter(r => isCtrlRel(r) && (r.a === sid || r.b === sid)).map(r => ({ r, t:r.a === sid ? r.b : r.a, act:sensVal(r, DEV_CTRL) }));
+// الأجهزة اللي لسه ملهاش مكان: كل جهاز في الشجرة من غير علاقة مكان، ما عدا صف المجموعة اللي اتقسم لصفوف
+function devsUnplaced(){
+  const placed = new Set([...RELS.values()].filter(isSensRel).flatMap(r => [r.a, r.b]));
+  return [...parts.values()].filter(p => isDev(p) && !LAYOUT.has(p.id) && !placed.has(p.id) && !(kids.get(p.id) || []).some(k => isDev(parts.get(k))));
+}
+function devHost(id){ for(let p = parts.get(id); p; p = parts.get(p.p)){ if(p.id !== id && LAYOUT.has(p.id)) return p.id; } return null; }
 const SENS_D_DESC = "البداية = طرف النقطة السماوي في Layout", SENS_S_DESC = "وانت باصص من طرف النقطة السماوي للطرف التاني";
 // اتجاه المنتج على السير من أسهم العلاقات: 1 داخل من طرف النقطة السماوي، -1 خارج منه، 0 مش معروف
 function beltFlow(id){
@@ -1456,6 +1494,7 @@ const flowEnds = fl => fl > 0 ? ["دخول المنتج", "خروج المنتج
 function buildLayout(){
   $("#lyUnit").value = LY_UNIT;
   $("#lyAdd").hidden = !USER.edit;
+  lyDevCount(); if(!$("#lyDevs").dataset.on){ $("#lyDevs").dataset.on = "1"; $("#lyDevs").addEventListener("click", showDevList); }
   if(typeof d3 === "undefined") return;
   if(!LY.built){
     LY.built = true;
@@ -1857,7 +1896,7 @@ function lySelect(id){ distEnd(); LY.sel = id; LY.mode = "sel"; lyMarkSel(); sho
 function showSelPanel(id){
   const o = LAYOUT.get(id), p = lyPart(id); if(!o || !p) return closeLyPanel();
   if(p.slot) return showSlotPanel(id);
-  const rels = relsOf(id).filter(r => !isSensRel(r)), ed = USER.edit, u = UNITS[LY_UNIT].n, isConv = (o.z || 0) > 0 || (o.z2 || 0) > 0, sens = isConv ? sensOf(id).sort((a, b) => a.d - b.d) : [], fl = isConv ? beltFlow(id) : 0;
+  const rels = relsOf(id).filter(r => !isSensRel(r)), ed = USER.edit, u = UNITS[LY_UNIT].n, isConv = (o.z || 0) > 0 || (o.z2 || 0) > 0, sens = sensOf(id).sort((a, b) => a.d - b.d), fl = isConv ? beltFlow(id) : 0;
   $("#lyPanel").innerHTML = `
     <div class="lp-hd"><span class="dot ${tyOf(p)[1]}"></span><div class="t"><b>${esc(p.n)}</b><span class="code">${p.id}</span></div><button class="icon-btn" data-lyclose aria-label="إغلاق">${X_ICON}</button></div>
     <div class="lp-sub">${esc(trailText(id))}</div>
@@ -1869,6 +1908,8 @@ function showSelPanel(id){
       <label><span>ارتفاع القطعة (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpH" value="${o.h ? fromCm(o.h) : ""}" ${ed?"":"disabled"}></label>
       <label><span>ارتفاع البداية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpZ" value="${o.z ? fromCm(o.z) : ""}" ${ed?"":"disabled"}></label>
       <label><span>ارتفاع النهاية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="lpZ2" placeholder="زي البداية" value="${o.z2 == null ? "" : fromCm(o.z2)}" ${ed?"":"disabled"}></label>
+      ${FEAT.types ? `<label><span>النوع (شكله في الـ 3D)</span><select id="lpTy" ${ed?"":"disabled"}><option value="">من اسمه</option>${tyOpts(o.ty)}</select></label>` : ""}
+      ${FEAT.types && (isConv || (T3_TYPES[o.ty] || {}).conv) ? `<label><span>الموتور</span><select id="lpMo" ${ed?"":"disabled"}><option value="">زي ما هو</option>${T3_MOTOR.map(m => `<option ${m === o.mo ? "selected" : ""}>${m}</option>`).join("")}</select></label>` : ""}
       ${isConv && FEAT.guides ? `<label><span>حواجز جانبية</span><select id="lpGd" ${ed?"":"disabled"}><option value="">الافتراضي (${t3GuidesDef(id) ? "فيه" : "مفيش"})</option><option ${o.gd==="فيه"?"selected":""}>فيه</option><option ${o.gd==="مفيش"?"selected":""}>مفيش</option></select></label>` : ""}
     </div>
     <div class="lp-act">
@@ -1879,14 +1920,16 @@ function showSelPanel(id){
     </div>
     <h4>العلاقات (${rels.length})</h4>
     <ul class="lp-rels">${rels.map(r => { const other = parts.get(r.a === id ? r.b : r.a);
-      return `<li><button data-rel="${r.id}"><span class="nm">${esc(other ? other.n : "")}</span><small>${esc(DIRS[r.dir])}${r.params.length ? " · " + r.params.map(x => esc(x.name)).join("، ") : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش علاقات</li>`}</ul>
-    ${isConv ? `<h4>الحساسات (${sens.length})</h4>
-    <ul class="lp-rels">${sens.map(x => { const [nS, nE] = flowEnds(fl), sd = x.side*(fl < 0 ? -1 : 1);
-      return `<li><button data-sens="${x.r.id}"><span class="nm">${esc((parts.get(x.sid) || {}).n || x.sid)}</span><small>${Math.round(x.d*10)/10} سم من ${nS} · ${Math.round((o.l - x.d)*10)/10} سم من ${nE} · ${sd > 0 ? "يمين" : "شمال"}${fl ? " مع اتجاه المنتج" : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش حساسات متحطة</li>`}</ul>
-    ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpSensAdd">+ حساس</button></div>` : ""}<div id="lpSensForm"></div>` : ""}`;
+      return `<li><button data-rel="${r.id}"><span class="nm">${esc(other ? other.n : "")}</span><small>${isCtrlRel(r) ? esc(sensVal(r, DEV_CTRL)) + " السير ده" : esc(DIRS[r.dir]) + (r.params.length ? " · " + r.params.map(x => esc(x.name)).join("، ") : "")}</small></button></li>`; }).join("") || `<li class="empty">مفيش علاقات</li>`}</ul>
+    <h4>الأجهزة (${sens.length})</h4>
+    <ul class="lp-rels">${sens.map(x => { const [nS, nE] = flowEnds(fl), sd = x.side*(fl < 0 ? -1 : 1), hv = parseFloat(sensVal(x.r, DEV_H)), ct = ctrlOf(x.sid);
+      return `<li><button data-sens="${x.r.id}"><span class="nm">${esc((parts.get(x.sid) || {}).n || x.sid)}</span><small>${DEV_KINDS[devKindOf(x.sid, x.r)]} · ${Math.round(x.d*10)/10} سم من ${nS} · ${Math.round((o.l - x.d)*10)/10} سم من ${nE} · ${sd > 0 ? "يمين" : "شمال"}${fl ? " مع اتجاه المنتج" : ""}${hv >= 0 ? ` · ارتفاعه ${hv} سم` : ""}${ct.length ? " · " + ct.map(c => c.act + " " + esc((lyPart(c.t) || {}).n || c.t)).join("، ") : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش أجهزة متحطة</li>`}</ul>
+    ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpSensAdd">+ جهاز</button></div>` : ""}<div id="lpSensForm"></div>`;
   $("#lyPanel").hidden = false;
   $("#lyPanel").querySelectorAll("[data-dist]").forEach(b => b.addEventListener("click", () => distStart(id)));
   const gdS = $("#lpGd"); if(gdS && ed) gdS.addEventListener("change", () => { o.gd = gdS.value; lyQueue(id); });
+  const tyS = $("#lpTy"); if(tyS && ed) tyS.addEventListener("change", () => { o.ty = tyS.value; lyQueue(id); showSelPanel(id); });
+  const moS = $("#lpMo"); if(moS && ed) moS.addEventListener("change", () => { o.mo = moS.value; lyQueue(id); });
   $("#lyPanel").querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => ed ? sensForm(id, RELS.get(b.dataset.sens)) : openPart(sensOf(id).find(x => x.r.id === b.dataset.sens).sid)));
   if(!ed) return;
   const sa = $("#lpSensAdd"); if(sa) sa.addEventListener("click", () => sensForm(id, null));
@@ -1900,34 +1943,47 @@ function showSelPanel(id){
   $("#lpRotR").addEventListener("click", () => setAng((o.r || 0) + 90));
   $("#lpDel").addEventListener("click", () => {
     const b = $("#lpDel");
-    const sensR = sensOf(id).map(x => x.r).filter(r => r.b === id), also = [rels.length ? `${rels.length} علاقة` : "", sensR.length ? `${sensR.length} مكان حساس` : ""].filter(Boolean);
+    const sensR = sensOf(id).map(x => x.r).filter(r => r.b === id), also = [rels.length ? `${rels.length} علاقة` : "", sensR.length ? `${sensR.length} مكان جهاز` : ""].filter(Boolean);
     if(b.dataset.c !== "1"){ b.dataset.c = "1"; b.textContent = also.length ? `تأكيد: هيتشال هو و${also.join(" و")}` : "تأكيد الشيل"; return; }
     LAYOUT.delete(id); lyQueueRemove(id);
     [...rels, ...sensR].forEach(r => { RELS.delete(r.id); post({action:"relDelete", id:r.id}).catch(err => lyToast("العلاقة ما اتمسحتش [" + err.message + "]")); });
     closeLyPanel(); renderLayout();
   });
 }
-/* إضافة أو تعديل مكان حساس على سير */
+/* إضافة أو تعديل مكان جهاز على قطعة في الـ Layout (سير أو لوحة أو ماكينة) */
 // المتسجل في الشيت: البعد من طرف النقطة السماوي، والناحية وانت باصص منه للطرف التاني. الفورم بيعرضهم بدخول وخروج المنتج
-function sensForm(beltId, rel){
+function sensForm(beltId, rel, pre){
   const o = LAYOUT.get(beltId), box = $("#lpSensForm"); if(!o || !box) return;
-  const cur = rel ? sensOf(beltId).find(x => x.r.id === rel.id) : null;
-  const under = descendants(beltId).map(k => parts.get(k)).filter(p => p && SENS_RE.test(p.n));
-  const others = [...parts.values()].filter(p => SENS_RE.test(p.n) && !under.includes(p));
-  const opt = p => `<option value="${p.id}" ${cur && cur.sid === p.id ? "selected" : ""}>${esc(p.n)} · ${p.id}</option>`;
-  const L = Math.round(o.l*10)/10, fl = beltFlow(beltId), [nS, nE] = flowEnds(fl), flip = fl < 0 ? -1 : 1;
+  const cur = rel ? sensOf(beltId).find(x => x.r.id === rel.id) : null, sel0 = cur ? cur.sid : pre || "";
+  const placed = new Set([...RELS.values()].filter(isSensRel).flatMap(r => [r.a, r.b]));
+  const under = descendants(beltId).map(k => parts.get(k)).filter(p => isDev(p) && !(kids.get(p.id) || []).some(k => isDev(parts.get(k))));
+  const free = devsUnplaced().filter(p => !under.includes(p)), others = [...parts.values()].filter(p => isDev(p) && !LAYOUT.has(p.id) && !under.includes(p) && !free.includes(p));
+  const opt = p => `<option value="${p.id}" ${sel0 === p.id ? "selected" : ""}>${esc(p.n)}${placed.has(p.id) && (!cur || cur.sid !== p.id) ? " (متحط)" : ""} · ${p.id}</option>`;
+  const L = Math.round(o.l*10)/10, fl = beltFlow(beltId), [nS, nE] = flowEnds(fl), flip = fl < 0 ? -1 : 1, isConv = (o.z || 0) > 0 || (o.z2 || 0) > 0;
   const from0 = fl > 0 ? "e" : "s";   // الفريق بيقيس من طرف خروج المنتج
-  const sd0 = cur ? cur.side*flip : 1;
+  const sd0 = cur ? cur.side*flip : 1, h0 = rel ? sensVal(rel, DEV_H) || "" : "", k0 = rel ? sensVal(rel, DEV_K) || "" : "";
+  const convs = [...LAYOUT.keys()].filter(k => { const q = LAYOUT.get(k); return ((q.z || 0) > 0 || (q.z2 || 0) > 0) && lyPart(k); }).sort((a, b) => (lyPart(a).n || "").localeCompare(lyPart(b).n || "", "ar"));
+  const ctrlRow = (t, act) => `<div class="row sfc"><label><span>السير</span><select class="sfcT"><option value="">اختار</option>${convs.map(k => `<option value="${k}" ${k === t ? "selected" : ""}>${esc(lyPart(k).n)}</option>`).join("")}</select></label>
+      <label><span>بيعمل إيه</span><select class="sfcA">${DEV_ACTS.map(a => `<option ${a === act ? "selected" : ""}>${a}</option>`).join("")}</select></label><button class="icon-btn sfcX" aria-label="شيل السطر">${X_ICON}</button></div>`;
   box.innerHTML = `<div class="sf">
-    <label><span>الحساس</span><select id="sfId"><option value="">اختار الحساس</option>${under.length ? `<optgroup label="تحت السير ده">${under.map(opt).join("")}</optgroup>` : ""}<optgroup label="حساسات تانية">${others.map(opt).join("")}</optgroup></select></label>
+    <label><span>الجهاز</span><select id="sfId"><option value="">اختار الجهاز</option>${under.length ? `<optgroup label="تحت القطعة دي">${under.map(opt).join("")}</optgroup>` : ""}${free.length ? `<optgroup label="لسه من غير مكان">${free.map(opt).join("")}</optgroup>` : ""}${others.length ? `<optgroup label="أجهزة تانية">${others.map(opt).join("")}</optgroup>` : ""}</select></label>
+    <label><span>شكله في الـ 3D</span><select id="sfK"><option value="">من اسمه</option>${Object.values(DEV_KINDS).map(v => `<option ${v === k0 ? "selected" : ""}>${v}</option>`).join("")}</select></label>
     <div class="row"><label><span>البعد (سم)</span><input type="number" inputmode="decimal" min="0" max="${L}" step="any" id="sfD" value="${cur ? Math.round((from0 === "s" ? cur.d : L - cur.d)*10)/10 : ""}"></label>
       <label><span>من</span><select id="sfFrom"><option value="s" ${from0 === "s" ? "selected" : ""}>${nS}</option><option value="e" ${from0 === "e" ? "selected" : ""}>${nE}</option></select></label></div>
-    <label><span>${fl ? "ناحية السير (وانت ماشي مع المنتج)" : "ناحية السير (وانت باصص من النقطة السماوي للطرف التاني)"}</span><select id="sfSide"><option value="يمين" ${sd0 > 0 ? "selected" : ""}>يمين</option><option value="شمال" ${sd0 < 0 ? "selected" : ""}>شمال</option></select></label>
+    <div class="row"><label><span>${fl ? "الناحية (وانت ماشي مع المنتج)" : "الناحية (وانت باصص من النقطة السماوي للطرف التاني)"}</span><select id="sfSide"><option value="يمين" ${sd0 > 0 ? "selected" : ""}>يمين</option><option value="شمال" ${sd0 < 0 ? "selected" : ""}>شمال</option></select></label>
+      <label><span>ارتفاعه من الأرض (سم)</span><input type="number" inputmode="decimal" min="0" step="any" id="sfH" placeholder="تلقائي" value="${esc(h0)}"></label></div>
     <svg id="sfPic" viewBox="0 0 320 132"></svg>
     <div class="hint" id="sfHint"></div>
+    <h5 class="sfh">بيوقف أو بيشغل إيه</h5>
+    <div id="sfCtrl"></div>
+    <div class="lp-act"><button class="chipbtn" id="sfCAdd">+ سير</button></div>
     <div class="err" id="sfErr"></div>
-    <div class="lp-act"><button class="chipbtn" id="sfSave">حفظ</button>${rel ? `<button class="chipbtn danger" id="sfDel">شيل الحساس</button>` : ""}<button class="chipbtn" id="sfCancel">إلغاء</button></div>
+    <div class="lp-act"><button class="chipbtn" id="sfSave">حفظ</button>${rel ? `<button class="chipbtn danger" id="sfDel">شيل الجهاز من هنا</button>` : ""}<button class="chipbtn" id="sfCancel">إلغاء</button></div>
   </div>`;
+  const fillCtrl = sid => { const c = sid ? ctrlOf(sid) : []; $("#sfCtrl").innerHTML = c.map(x => ctrlRow(x.t, x.act)).join("") || (sid && !cur && isConv ? ctrlRow(beltId, "بيوقف") : ""); };
+  fillCtrl(sel0);
+  $("#sfCAdd").addEventListener("click", () => $("#sfCtrl").insertAdjacentHTML("beforeend", ctrlRow(isConv ? beltId : "", "بيوقف")));
+  $("#sfCtrl").addEventListener("click", e => { const x = e.target.closest(".sfcX"); if(x) x.closest(".sfc").remove(); });
   const fromStart = () => { const v = parseFloat($("#sfD").value); if(!(v >= 0)) return null; return $("#sfFrom").value === "s" ? v : L - v; };
   const sideStored = () => ($("#sfSide").value === "شمال" ? -1 : 1)*flip;
   const draw = () => {
@@ -1941,42 +1997,68 @@ function sensForm(beltId, rel){
       <text x="${x0}" y="${yc + 64}" font-size="13" fill="currentColor" direction="ltr" text-anchor="start">${nS}</text>
       <text x="${x1}" y="${yc + 64}" font-size="13" fill="currentColor" direction="ltr" text-anchor="end">${nE}</text>
       ${mx == null ? "" : `<rect x="${mx - 7}" y="${my - 6}" width="14" height="12" rx="2" fill="#15171a" stroke="#fff"/><circle cx="${mx}" cy="${my - side*2}" r="3" fill="#e0242b"/>`}`;
-    const noDir = fl ? "" : " مفيش اتجاه للمنتج متسجل على السير ده، فالطرفين باسم النقطة السماوي.";
-    $("#sfHint").textContent = (d == null ? `طول السير ${L} سم.` : (d < 0 || d > L) ? `البعد لازم يكون بين 0 و ${L} سم.` : `يعني ${Math.round(d*10)/10} سم من ${nS} و ${Math.round((L - d)*10)/10} سم من ${nE}.`) + noDir;
+    const noDir = fl ? "" : isConv ? " مفيش اتجاه للمنتج متسجل على السير ده، فالطرفين باسم النقطة السماوي." : " الطرفين باسم النقطة السماوي.";
+    $("#sfHint").textContent = (d == null ? `طول القطعة ${L} سم.` : (d < 0 || d > L) ? `البعد لازم يكون بين 0 و ${L} سم.` : `يعني ${Math.round(d*10)/10} سم من ${nS} و ${Math.round((L - d)*10)/10} سم من ${nE}.`) + noDir;
   };
   ["sfD", "sfFrom", "sfSide"].forEach(k => { $("#" + k).addEventListener("input", draw); $("#" + k).addEventListener("change", draw); });
-  $("#sfId").addEventListener("change", () => { $("#sfSave").dataset.c = ""; $("#sfErr").textContent = ""; });
+  $("#sfId").addEventListener("change", () => { $("#sfSave").dataset.c = ""; $("#sfErr").textContent = ""; fillCtrl($("#sfId").value); });
   draw();
   $("#sfCancel").addEventListener("click", () => box.innerHTML = "");
   $("#sfSave").addEventListener("click", async () => {
-    const sv = $("#sfSave"), sid = $("#sfId").value, d = fromStart();
-    if(!sid){ $("#sfErr").textContent = "اختار الحساس"; return; }
+    const sv = $("#sfSave"), sid = $("#sfId").value, d = fromStart(), hv = $("#sfH").value.trim(), kv = $("#sfK").value;
+    if(!sid){ $("#sfErr").textContent = "اختار الجهاز"; return; }
     if(d == null || d < 0 || d > L){ $("#sfErr").textContent = `اكتب بعد بين 0 و ${L} سم`; return; }
+    if(hv !== "" && !(parseFloat(hv) >= 0)){ $("#sfErr").textContent = "الارتفاع لازم يكون رقم"; return; }
+    const want = [...$("#sfCtrl").querySelectorAll(".sfc")].map(r => ({ t:r.querySelector(".sfcT").value, act:r.querySelector(".sfcA").value })).filter(x => x.t && x.t !== sid);
     const same = rel && (rel.a === sid || rel.b === sid);
-    const placed = [...RELS.values()].filter(r => isSensRel(r) && r.a === sid && (!rel || r.id !== rel.id));
-    if(placed.some(r => r.b === beltId)){ $("#sfErr").textContent = "الحساس ده متحط على السير ده بالفعل، دوس عليه من القايمة عشان تعدل مكانه"; return; }
-    if(placed.length && sv.dataset.c !== "1"){
+    const placedR = [...RELS.values()].filter(r => isSensRel(r) && r.a === sid && (!rel || r.id !== rel.id));
+    if(placedR.some(r => r.b === beltId)){ $("#sfErr").textContent = "الجهاز ده متحط على القطعة دي بالفعل، دوس عليه من القايمة عشان تعدل مكانه"; return; }
+    if(placedR.length && sv.dataset.c !== "1"){
       sv.dataset.c = "1"; sv.textContent = "انقله هنا";
-      $("#sfErr").textContent = `الحساس ده متحط على ${placed.map(r => (lyPart(r.b) || {}).n || r.b).join(" و")}. لو حفظت هيتنقل من هناك للسير ده.`; return;
+      $("#sfErr").textContent = `الجهاز ده متحط على ${placedR.map(r => (lyPart(r.b) || {}).n || r.b).join(" و")}. لو حفظت هيتنقل من هناك للقطعة دي.`; return;
     }
-    const keep = rel ? rel.params.filter(p => ![SENS_D, SENS_S].includes((p.name || "").trim())) : [];
-    const nr = { id:same ? rel.id : "", a:sid, b:beltId, dir:"", notes:same ? rel.notes : "", params:[{ name:SENS_D, value:String(Math.round(d*10)/10), desc:SENS_D_DESC }, { name:SENS_S, value:sideStored() < 0 ? "شمال" : "يمين", desc:SENS_S_DESC }, ...keep] };
+    const keep = rel ? rel.params.filter(p => ![SENS_D, SENS_S, DEV_H, DEV_K].includes((p.name || "").trim())) : [];
+    const nr = { id:same ? rel.id : "", a:sid, b:beltId, dir:"", notes:same ? rel.notes : "", params:[{ name:SENS_D, value:String(Math.round(d*10)/10), desc:SENS_D_DESC }, { name:SENS_S, value:sideStored() < 0 ? "شمال" : "يمين", desc:SENS_S_DESC },
+      ...(hv !== "" ? [{ name:DEV_H, value:String(parseFloat(hv)), desc:"من الأرض لنص الجهاز، فاضي = تلقائي" }] : []), ...(kv ? [{ name:DEV_K, value:kv, desc:"شكله في الـ 3D، فاضي = من اسمه" }] : []), ...keep] };
     sv.disabled = true; $("#sfErr").textContent = "";
     try{
       // المكان الجديد يتحفظ الأول، وبعدها بس يتشال القديم، عشان لو الحفظ وقع المكان القديم يفضل
       const res = await post({action:"relSave", rel:nr}); nr.id = res.id || nr.id; RELS.set(nr.id, nr);
     }catch(err){ $("#sfErr").textContent = "ما اتحفظش، والمكان القديم زي ما هو [" + err.message + "]"; sv.disabled = false; return; }
-    const old = [...(rel && !same ? [rel] : []), ...placed];
     let bad = 0;
-    for(const r of old){ try{ await post({action:"relDelete", id:r.id}); RELS.delete(r.id); }catch(err){ bad++; } }
-    renderLayout(); showSelPanel(beltId);
-    lyToast(bad ? "اتحفظ المكان الجديد، بس المكان القديم ما اتشالش. جرّب تشيله تاني" : "اتحفظ مكان الحساس");
+    for(const r of [...(rel && !same ? [rel] : []), ...placedR]){ try{ await post({action:"relDelete", id:r.id}); RELS.delete(r.id); }catch(err){ bad++; } }
+    // بيوقف أو بيشغل إيه: علاقة لكل سير، واللي اتشال من الفورم بيتشال
+    const have = ctrlOf(sid);
+    for(const w of want){ const ex = have.find(h => h.t === w.t); if(ex && ex.act === w.act) continue;
+      const cr = { id:ex ? ex.r.id : "", a:sid, b:w.t, dir:"", notes:ex ? ex.r.notes : "", params:[{ name:DEV_CTRL, value:w.act, desc:"الجهاز " + w.act + " السير ده" }] };
+      try{ const res = await post({action:"relSave", rel:cr}); cr.id = res.id || cr.id; RELS.set(cr.id, cr); }catch(err){ bad++; } }
+    for(const h of have.filter(h => !want.some(w => w.t === h.t))){ try{ await post({action:"relDelete", id:h.r.id}); RELS.delete(h.r.id); }catch(err){ bad++; } }
+    renderLayout(); showSelPanel(beltId); lyDevCount();
+    lyToast(bad ? "اتحفظ مكان الجهاز، بس حاجة من العلاقات ما اتحفظتش. جرّب تاني" : "اتحفظ مكان الجهاز");
   });
   const del = $("#sfDel"); if(del) del.addEventListener("click", async () => {
     if(del.dataset.c !== "1"){ del.dataset.c = "1"; del.textContent = "تأكيد الشيل"; return; }
-    try{ await post({action:"relDelete", id:rel.id}); RELS.delete(rel.id); renderLayout(); showSelPanel(beltId); lyToast("اتشال الحساس"); }
+    try{ await post({action:"relDelete", id:rel.id}); RELS.delete(rel.id); renderLayout(); showSelPanel(beltId); lyDevCount(); lyToast("اتشال مكان الجهاز، والجهاز نفسه في قاعدة البيانات زي ما هو"); }
     catch(err){ $("#sfErr").textContent = "ما اتشالش [" + err.message + "]"; }
   });
+}
+/* الأجهزة اللي لسه ملهاش مكان: زرار في الـ Layout بعددها، وقايمة متقسمة على القطعة اللي هي تحتها */
+function lyDevCount(){ const b = $("#lyDevs"); if(!b) return; const n = devsUnplaced().length; b.textContent = `أجهزة من غير مكان (${n})`; b.hidden = !n; }
+function showDevList(){
+  distEnd(); LY.sel = null; LY.mode = "devs"; lyMarkSel();
+  const list = devsUnplaced(), by = new Map(); list.forEach(p => { const h = devHost(p.id) || ""; if(!by.has(h)) by.set(h, []); by.get(h).push(p); });
+  const hs = [...by.keys()].sort((a, b) => !a ? 1 : !b ? -1 : ((lyPart(a) || {}).n || "").localeCompare((lyPart(b) || {}).n || "", "ar"));
+  $("#lyPanel").innerHTML = `
+    <div class="lp-hd"><span class="dot" style="background:#FFD166"></span><div class="t"><b>أجهزة لسه من غير مكان</b><span class="code">${list.length}</span></div><button class="icon-btn" data-lyclose aria-label="إغلاق">${X_ICON}</button></div>
+    <div class="lp-sub">الجهاز بيترسم في الـ 3D بعد ما مكانه يتكتب: البعد من طرف القطعة، والناحية، والارتفاع لو مش على السير نفسه</div>
+    ${hs.map(h => `<h4>${h ? "على " + esc(lyPart(h).n) : "تحت حاجة مش في المخطط"} (${by.get(h).length})</h4>
+    <ul class="lp-rels">${by.get(h).map(p => `<li><button data-dv="${p.id}" data-host="${h}"><span class="nm">${esc(p.n)}</span><small>${DEV_KINDS[devKindOf(p.id)]} · ${p.id}</small></button></li>`).join("")}</ul>`).join("") || `<p class="empty">كل الأجهزة ليها مكان</p>`}`;
+  $("#lyPanel").hidden = false;
+  $("#lyPanel").querySelectorAll("[data-dv]").forEach(b => b.addEventListener("click", () => {
+    const sid = b.dataset.dv, h = b.dataset.host;
+    if(!USER.edit || !h){ openPart(sid); return; }
+    lySelect(h); sensForm(h, null, sid); const f = $("#lpSensForm"); if(f) f.scrollIntoView({ block:"nearest" });
+  }));
 }
 /* قسم من الرسمة: مقاساته + تحديده بجزء */
 function showSlotPanel(id){
@@ -2052,15 +2134,18 @@ function pickToAdd(id){
       <label><span>ارتفاع القطعة (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laH"></label>
       <label><span>ارتفاع البداية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laZ"></label>
       <label><span>ارتفاع النهاية من الأرض (${u})</span><input type="number" inputmode="decimal" min="0" step="any" id="laZ2" placeholder="زي البداية"></label>
+      ${FEAT.types ? `<label><span>النوع</span><select id="laTy"><option value="">من اسمه</option>${tyOpts("")}</select></label><label><span>الموتور</span><select id="laMo"><option value="">زي ما هو</option>${T3_MOTOR.map(m => `<option>${m}</option>`).join("")}</select></label>` : ""}
     </div>
     <div class="err" id="laErr"></div>
     <button class="btn" id="laGo">حطّه في المخطط</button>`;
   $("#laL").focus();
+  // القالب بيملا المقاسات الفاضية بس
+  const laTy = $("#laTy"); if(laTy) laTy.addEventListener("change", () => { const T = T3_TYPES[laTy.value]; if(!T) return; [["laL", T.l], ["laW", T.w], ["laH", T.h], ["laZ", T.z]].forEach(([k, v]) => { const el = $("#" + k); if(v != null && el.value.trim() === "") el.value = fromCm(v); }); });
   $("#laGo").addEventListener("click", () => {
     const l = toCm($("#laL").value), w = toCm($("#laW").value);
     if(!(l > 0 && w > 0)){ $("#laErr").textContent = "اكتب الطول والعرض"; return; }
     const c = lyViewCenter();
-    LAYOUT.set(id, {x:Math.round(c.x - l/2), y:Math.round(c.y - w/2), l, w, r:0, h:Math.max(0, toCm($("#laH").value)), z:Math.max(0, toCm($("#laZ").value)), z2:$("#laZ2").value.trim() === "" ? null : Math.max(0, toCm($("#laZ2").value))});
+    LAYOUT.set(id, {x:Math.round(c.x - l/2), y:Math.round(c.y - w/2), l, w, r:0, h:Math.max(0, toCm($("#laH").value)), z:Math.max(0, toCm($("#laZ").value)), z2:$("#laZ2").value.trim() === "" ? null : Math.max(0, toCm($("#laZ2").value)), ...(FEAT.types ? { ty:$("#laTy").value, mo:$("#laMo").value } : {})});
     renderLayout(); lyQueue(id); lySelect(id);
   });
 }
@@ -2242,6 +2327,7 @@ const T3_PART_STYLE = { edb50a6f:"transfer" };   // سير التغليف 5: ا�
 const T3_SENS_LOOK = { ce64fc85:"limit" };   // PHS10 على الخط الرئيسي
 // شكل الماكينات والحاجات اللي مش سيور، من اسمها (الغرفة والمحولات والشنبر أقسام من غير كود في الشيت)
 function t3LookOf(id){
+  const ty = T3_TYPES[(LAYOUT.get(id) || {}).ty]; if(ty) return ty.lk || null;
   const n = ((lyPart(id) || {}).n || (LAYOUT.get(id) || {}).n || "").trim();
   if(/رامب|جراي/.test(n)) return "ramp";
   if(/شاق[ةه] دوران/.test(n)) return "turn";
@@ -2256,6 +2342,7 @@ function t3LookOf(id){
   return null;
 }
 function t3StyleOf(id){
+  const ty = T3_TYPES[(LAYOUT.get(id) || {}).ty]; if(ty) return ty.st || "box";
   if(isSlot(id)) return t3LookOf(id) ? "box" : (T3_SLOT_STYLE[+id.slice(2)] || "belt");
   if(T3_PART_STYLE[id]) return T3_PART_STYLE[id];
   const names = pathOf(id).map(x => x.n).join(" ");
@@ -2265,7 +2352,7 @@ function t3StyleOf(id){
   if(/سير|PVC|التوب كفر|القاعدة|القاعده/.test(names)) return "belt";
   return "box";
 }
-function t3Sig(){ return [USER.ops, USER.crew].map(v => v ? 1 : 0).join("") + "#" + [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2,o.gd||""].join(",")).join("|") + "#" + [...STEPS.values()].flat().map(x => [x.id,x.ord,x.shape,x.pos,x.name].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir + (isSensRel(r) ? sensVal(r, SENS_D) + sensVal(r, SENS_S) : "")).join("|"); }
+function t3Sig(){ return [USER.ops, USER.crew].map(v => v ? 1 : 0).join("") + "#" + [...LAYOUT.entries()].map(([id,o]) => [id,o.x,o.y,o.l,o.w,o.r,o.h,o.z,o.z2,o.gd||"",o.ty||"",o.mo||""].join(",")).join("|") + "#" + [...STEPS.values()].flat().map(x => [x.id,x.ord,x.shape,x.pos,x.name].join(",")).join("|") + "#" + [...RELS.values()].map(r => r.a + r.b + r.dir + (isSensRel(r) ? [SENS_D, SENS_S, DEV_H, DEV_K].map(n => sensVal(r, n)).join(",") : "")).join("|"); }
 
 async function t3Show(on){
   T3.on = on;
@@ -2817,6 +2904,88 @@ function t3LookItem(base, look, L, Wd, hh, id){
   }
   add(L, hh, Wd, M.boxm, 0, hh/2, 0); return hh;
 }
+// شكل الجهاز في الـ 3D. الإطار: X على طول القطعة، Z لبره ناحية الجهاز (sg)، Y لفوق.
+// c: { sg, up: ناحية دخول المنتج على X، belt: راكب على سير، side: نص عرض الشاسيه أو القطعة، top: سطح السير أو سقف الماكينة، floor: الأرض، hy: الارتفاع اللي اتكتب (فاضي = تلقائي)، chH: عمق الشاسيه }
+function t3DevMesh(kind, c){
+  const THREE = T3.THREE, M = T3.M, G = T3.geo, sg = c.sg, grp = new THREE.Group();
+  const D = T3.devM || (T3.devM = { yel:new THREE.MeshStandardMaterial({ color:0xf2c21b, roughness:.45 }), red:new THREE.MeshStandardMaterial({ color:0xd1191f, roughness:.35, emissive:0x400000 }),
+    grey:new THREE.MeshStandardMaterial({ color:0xb9bec3, roughness:.5 }), white:new THREE.MeshStandardMaterial({ color:0xeef0f2, roughness:.45 }), dark:new THREE.MeshStandardMaterial({ color:0x24282c, roughness:.5 }),
+    steel:new THREE.MeshStandardMaterial({ color:0x9aa2a9, roughness:.35, metalness:.75 }), lred:new THREE.MeshStandardMaterial({ color:0xff2a22, roughness:.3, emissive:0xb00a06, emissiveIntensity:.8 }),
+    lyel:new THREE.MeshStandardMaterial({ color:0xffc21a, roughness:.3, emissive:0x6a4a00, emissiveIntensity:.5 }), lgrn:new THREE.MeshStandardMaterial({ color:0x2fc24a, roughness:.3, emissive:0x0d5a1a, emissiveIntensity:.6 }) });
+  const bx = (m, w, h, d, x, y, z) => { const o = new THREE.Mesh(G.beam, m); o.scale.set(w, h, d); o.position.set(x, y, z); grp.add(o); return o; };
+  const cy = (m, r, h, x, y, z, rx, rz) => { const o = new THREE.Mesh(G.roller, m); o.scale.set(r, h, r); o.position.set(x, y, z); if(rx) o.rotation.x = rx; if(rz) o.rotation.z = rz; grp.add(o); return o; };
+  const post = (m, z, y0, y1, w) => { if(y1 - y0 > 0.02) bx(m, w || 0.05, y1 - y0, w || 0.05, 0, (y0 + y1)/2, z); };
+  const out = c.side + 0.05, hy = c.hy;
+  let hit = [0.2, 0.16, 0.16, 0, 0.03, sg*out];
+  if(kind === "photo"){
+    // جسم أسود وعدسة حمرا على كابولي أبيض (زي صور الخط)
+    const y = hy ?? 0, z = c.belt ? sg*out : sg*(c.side + 0.04);
+    bx(M.snW, 0.085, 0.006, 0.08, 0, y - 0.004, z - sg*0.01); bx(M.snW, 0.085, 0.07, 0.006, 0, y + 0.03, z + sg*0.03);
+    bx(M.snB, 0.07, 0.06, 0.05, 0, y + 0.035, z - sg*0.005); bx(M.snR, 0.04, 0.04, 0.004, 0, y + 0.035, z - sg*0.032);
+    cy(M.snW, 0.009, 0.14, 0.09, y, z + sg*0.01, 0, Math.PI/2);
+    if(c.yelBox){ bx(M.yelBox, 0.12, 0.1, 0.11, 0.015, y + 0.045, z + sg*0.012); }
+    hit = [0.2, 0.16, 0.16, 0, y + 0.03, z];
+  } else if(kind === "limit"){
+    // جسم أبيض وراس بني ناحية دخول المنتج، وكابل أبيض ملفوف بسوستة (زي صورة PHS10)
+    const y = (hy ?? c.top + 0.004), z = c.belt ? sg*(c.side - 0.02) : sg*(c.side + 0.03), up = c.up;
+    bx(M.snW, 0.15, 0.03, 0.045, 0, y + 0.015, z); bx(M.snHead, 0.05, 0.06, 0.05, up*0.055, y + 0.06, z);
+    cy(M.snW, 0.009, 0.12, -up*0.01, y + 0.04, z + sg*0.035, 0, Math.PI/2);
+    for(let k = 0; k < 5; k++) cy(M.snB, 0.0105, 0.004, up*(0.04 - k*0.024), y + 0.04, z + sg*0.035, 0, Math.PI/2);
+    hit = [0.2, 0.14, 0.16, 0, y + 0.04, z + sg*0.03];
+  } else if(kind === "lever"){
+    // ليمت سويتش بدراع وبكرة: جسم رمادي على جنب الشاسيه، والدراع طالع لفوق ناحية المنتج
+    const y = hy ?? (c.top - 0.06), z = sg*(c.side + 0.04);
+    bx(D.grey, 0.05, 0.09, 0.045, 0, y, z); bx(D.dark, 0.035, 0.02, 0.035, 0, y + 0.055, z);
+    const arm = bx(D.steel, 0.012, 0.09, 0.008, 0, y + 0.1, z - sg*0.01); arm.rotation.x = -sg*0.35;
+    cy(D.dark, 0.016, 0.014, 0, y + 0.145, z - sg*0.03, Math.PI/2);
+    hit = [0.12, 0.22, 0.12, 0, y + 0.05, z];
+  } else if(kind === "prox"){
+    // حساس اقتراب صغير: أسطوانة معدن بطرف برتقاني على كابولي
+    const y = hy ?? (c.top - 0.03), z = sg*(c.side + 0.03);
+    bx(D.grey, 0.04, 0.004, 0.05, 0, y - 0.015, z); cy(D.steel, 0.012, 0.06, 0, y + 0.01, z, Math.PI/2); cy(D.yel, 0.0125, 0.01, 0, y + 0.01, z - sg*0.035, Math.PI/2);
+    hit = [0.1, 0.1, 0.12, 0, y, z];
+  } else if(kind === "stop"){
+    // مفتاح إيقاف: علبة صفرا وزرار طوارئ أحمر لفوق، على عمود لوحده جنب الخط (زي صورة OP3)، أو على الارتفاع اللي اتكتب
+    const y = hy ?? (c.floor + 1.05), z = sg*(c.side + 0.28);
+    post(D.grey, z, c.floor, y - 0.045, 0.045); bx(D.grey, 0.1, 0.012, 0.1, 0, c.floor + 0.006, z);
+    bx(D.grey, 0.08, 0.07, 0.08, 0, y, z); bx(D.yel, 0.085, 0.015, 0.085, 0, y + 0.042, z);
+    cy(D.dark, 0.012, 0.02, 0, y + 0.058, z); cy(D.red, 0.026, 0.022, 0, y + 0.078, z);
+    hit = [0.16, 0.2, 0.16, 0, y + 0.03, z];
+  } else if(kind === "box"){
+    // بوكس تشغيل رمادي فاتح: زرار إيقاف أحمر واتنين سلكتور، على شاسيه السير ووشه لبره (زي صورة التغليف)
+    const y = hy ?? (c.top - 0.08), z = sg*(c.side + 0.06);
+    if(hy != null) post(D.grey, z + sg*0.03, c.floor, y - 0.11, 0.045);
+    bx(D.white, 0.12, 0.22, 0.08, 0, y, z);
+    [0.07, 0, -0.07].forEach((dy, k) => { if(k === 0){ cy(D.red, 0.019, 0.02, 0, y + dy, z + sg*0.05, Math.PI/2); } else { cy(D.dark, 0.016, 0.016, 0, y + dy, z + sg*0.048, Math.PI/2); bx(D.white, 0.006, 0.024, 0.01, 0, y + dy, z + sg*0.058); } });
+    hit = [0.16, 0.26, 0.14, 0, y, z];
+  } else if(kind === "tower"){
+    // برج إشارة: أحمر وأصفر وأخضر فوق قاعدة بيضا، على عمود أبيض فوق سقف اللوحة
+    const y = hy ?? (c.belt ? c.top + 0.3 : c.top + 0.25), z = c.belt ? sg*(c.side + 0.06) : 0;
+    post(D.white, z, c.belt ? c.top - 0.05 : c.top, y - 0.08, 0.03);
+    cy(D.white, 0.035, 0.05, 0, y - 0.055, z); [D.lgrn, D.lyel, D.lred].forEach((m, k) => cy(m, 0.032, 0.05, 0, y + k*0.052, z)); cy(D.white, 0.033, 0.012, 0, y + 0.13, z);
+    hit = [0.12, 0.3, 0.12, 0, y + 0.04, z];
+  } else if(kind === "lamp"){
+    // فنار أحمر متعلق تحت كابولي على عمود أبيض جنب الخط
+    const y = hy ?? (c.floor + 2.2), z = sg*(c.side + 0.3);
+    post(D.white, z, c.floor, y + 0.12, 0.07); bx(D.white, 0.04, 0.03, 0.28, 0, y + 0.1, z - sg*0.14);
+    cy(D.dark, 0.03, 0.04, 0, y + 0.065, z - sg*0.26); cy(D.lred, 0.045, 0.09, 0, y, z - sg*0.26);
+    hit = [0.16, 0.24, 0.36, 0, y + 0.04, z - sg*0.14];
+  } else if(kind === "motor"){
+    // موتور + جيربوكس أزرق متعلق برة الشاسيه من الناحية اللي اتكتبت
+    const y = hy ?? (c.belt ? Math.max(c.top - (c.chH || 0.13) - 0.12, c.floor + 0.12) : c.floor + 0.3), z = sg*(c.side + 0.12);
+    bx(M.motor, 0.16, 0.16, 0.16, 0, y, z); cy(M.motor, 0.075, 0.26, -c.up*0.21, y, z, 0, Math.PI/2); cy(M.motor, 0.068, 0.05, -c.up*0.36, y, z, 0, Math.PI/2);
+    hit = [0.6, 0.2, 0.2, -c.up*0.15, y, z];
+  }
+  grp.traverse(m => { if(m.isMesh) m.castShadow = true; });
+  const h = new THREE.Mesh(new THREE.BoxGeometry(hit[0], hit[1], hit[2]), M.hit); h.position.set(hit[3], hit[4], hit[5]); h.userData.sens = c.sid; grp.add(h); T3.sensHits.push(h);
+  return grp;
+}
+// الأجهزة على لوحة أو ماكينة (مش سير): البعد على طولها، والناحية على وشها، والبرج فوق سقفها
+function t3DevsOn(base, id, L, Wd, hh){
+  sensOf(id).forEach(sn => { const kind = devKindOf(sn.sid, sn.r), hv = parseFloat(sensVal(sn.r, DEV_H)), x = -L/2 + Math.min(Math.max(sn.d/100, 0.02), L - 0.02);
+    const g = t3DevMesh(kind, { sg:sn.side, up:1, belt:false, side:Wd/2, top:hh, floor:0, hy:hv >= 0 ? hv/100 : (kind === "tower" ? null : kind === "photo" || kind === "prox" || kind === "lever" ? Math.min(1, hh*0.6) : null), sid:sn.sid });
+    g.position.x = x; base.add(g); });
+}
 function t3Item(id, o){
   const THREE = T3.THREE, M = T3.M, G = T3.geo;
   const L = Math.max(o.l, 1) / 100, Wd = Math.max(o.w, 1) / 100;
@@ -2922,35 +3091,13 @@ function t3Item(id, o){
       // مجرى كابلات تحت الشاسيه
       if(Lf > 1) tray.push(box(0, rim - chH - 0.05, sideZ - 0.12, Lf*0.92, 0.035, 0.14));
     }
-    // الحساسات في أماكنها المحفوظة (جسم أسود وعدسة حمرا على كابولي أبيض، زي صور الخط)
-    const flw = sensOf(id).some(sn => T3_SENS_LOOK[sn.sid]) ? beltFlow(id) : 0;
-    sensOf(id).forEach(sn => {
-      const x = -L/2 + Math.min(Math.max(sn.d/100, 0.03), L - 0.03), sg = sn.side, zs = sg*(sideZ + 0.05);
-      if(T3_SENS_LOOK[sn.sid] === "limit"){
-        // حساس بجسم أبيض مكتوب عليه رقمه، وراس بني ناحية دخول المنتج، وكابل أبيض ملفوف بسوستة طالع لبره (زي صورته)
-        const grp = new THREE.Group(); grp.position.set(x, rim + 0.004, sg*(sideZ - 0.02));
-        const up = flw ? -flw : 1;   // ناحية دخول المنتج على محور السير
-        const bd = new THREE.Mesh(G.beam, M.snW); bd.scale.set(0.15, 0.03, 0.045); bd.position.set(0, 0.015, 0);
-        const hd = new THREE.Mesh(G.beam, M.snHead); hd.scale.set(0.05, 0.06, 0.05); hd.position.set(up*0.055, 0.06, 0);
-        // الكابل ماشي جنب الجسم من بره، من الراس ناحية خروج المنتج
-        const cb = new THREE.Mesh(G.roller, M.snW); cb.scale.set(0.009, 0.12, 0.009); cb.rotation.z = Math.PI/2; cb.position.set(-up*0.01, 0.04, sg*0.035);
-        grp.add(bd, hd, cb);
-        for(let k = 0; k < 5; k++){ const rg = new THREE.Mesh(G.roller, M.snB); rg.scale.set(0.0105, 0.004, 0.0105); rg.rotation.z = Math.PI/2; rg.position.set(up*(0.04 - k*0.024), 0.04, sg*0.035); grp.add(rg); }
-        const hit = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.16), M.hit); hit.position.set(0, 0.04, sg*0.03); hit.userData.sens = sn.sid; grp.add(hit); T3.sensHits.push(hit);
-        grp.traverse(m => { if(m.isMesh && m !== hit) m.castShadow = true; });
-        top.add(grp); return;
-      }
-      const grp = new THREE.Group(); grp.position.set(x, 0, zs);
-      const pl1 = new THREE.Mesh(G.beam, M.snW); pl1.scale.set(0.085, 0.006, 0.08); pl1.position.set(0, -0.004, -sg*0.01);
-      const pl2 = new THREE.Mesh(G.beam, M.snW); pl2.scale.set(0.085, 0.07, 0.006); pl2.position.set(0, 0.03, sg*0.03);
-      const bd = new THREE.Mesh(G.beam, M.snB); bd.scale.set(0.07, 0.06, 0.05); bd.position.set(0, 0.035, -sg*0.005);
-      const ln = new THREE.Mesh(G.beam, M.snR); ln.scale.set(0.04, 0.04, 0.004); ln.position.set(0, 0.035, -sg*0.032);
-      const cb = new THREE.Mesh(G.roller, M.snW); cb.scale.set(0.009, 0.14, 0.009); cb.rotation.z = Math.PI/2; cb.position.set(0.09, 0, sg*0.01);
-      grp.add(pl1, pl2, bd, ln, cb);
-      if(sn.sid === "93319a8b"){ const yb = new THREE.Mesh(G.beam, M.yelBox); yb.scale.set(0.12, 0.1, 0.11); yb.position.set(0.015, 0.045, sg*0.012); grp.add(yb); }
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.16), M.hit); hit.position.set(0, 0.03, 0); hit.userData.sens = sn.sid; grp.add(hit); T3.sensHits.push(hit);
-      grp.traverse(m => { if(m.isMesh && m !== hit) m.castShadow = true; });
-      top.add(grp);
+    // الأجهزة في أماكنها المحفوظة (الحساسات ومفاتيح الإيقاف والأبراج والفنارات والبوكسات)، والموتورات في مكانها تحت مع الموتور
+    const devs = sensOf(id), flw = devs.length ? beltFlow(id) : 0, motPl = [];
+    devs.forEach(sn => {
+      const kind = devKindOf(sn.sid, sn.r), x = -L/2 + Math.min(Math.max(sn.d/100, 0.03), L - 0.03), hb = hAt(x + L/2), hv = parseFloat(sensVal(sn.r, DEV_H));
+      if(kind === "motor"){ motPl.push({ x, sg:sn.side, hv, sid:sn.sid }); return; }
+      const g = t3DevMesh(kind, { sg:sn.side, up:flw ? -flw : 1, belt:true, side:sideZ, top:rim, floor:-hb, hy:hv >= 0 ? hv/100 - hb : null, chH, sid:sn.sid, yelBox:sn.sid === "93319a8b" });
+      g.position.x = x; top.add(g);
     });
     // الرجول بقواعد، وكمرات ربط
     const nLeg = Math.max(2, Math.round(Lf/1.5) + 1), legX = [];
@@ -2970,12 +3117,15 @@ function t3Item(id, o){
     { const m = 0.22, w = 0.07, X = L/2 + m, Z = Wd/2 + m; marks.push(box(0, 0.002, Z, 2*X + w, 0.002, w)); marks.push(box(0, 0.002, -Z, 2*X + w, 0.002, w)); marks.push(box(X, 0.002, 0, w, 0.002, 2*Z)); marks.push(box(-X, 0.002, 0, w, 0.002, 2*Z)); }
     // موتور وجيربوكس تحت الشاسيه
     // موتور الخط الرئيسي عند آخره ناحية التغليف (مكان خروج المنتج)، زي ما أيمن قال. باقي السيور زي ما هي
+    // النوع: Motorized بموتور متحط في مكانه (أو المكان الافتراضي لو لسه ماتحطش)، Non-motorized من غير موتور، ومن غير نوع زي ما كان
+    if(motPl.length) motPl.forEach(mp => { const g = t3DevMesh("motor", { sg:mp.sg, up:flw ? -flw : 1, belt:true, side:sideZ, top:rim, floor:-hAt(mp.x + L/2), hy:mp.hv >= 0 ? mp.hv/100 - hAt(mp.x + L/2) : null, chH, sid:mp.sid }); g.position.x = mp.x; top.add(g); });
+    else if(o.mo !== "Non-motorized"){
     const mainMot = /^الخط الرئيسي/.test(((p || {}).n || "").trim()) && beltFlow(id) < 0, msg = mainMot ? -1 : 1;
     let mlx = L - (L - Lf)/2 - Math.min(0.6, Lf*0.3); if(mainMot) mlx = L - mlx; const my = Math.max(hAt(mlx) - chH - 0.12, 0.12);
     const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), M.motor); gb.position.set(mlx - L/2, my, -0.05); gb.castShadow = true;
     const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 20), M.motor); mot.rotation.z = Math.PI/2; mot.position.set(mlx - L/2 - msg*0.21, my, -0.05); mot.castShadow = true;
     const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.motor); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - msg*0.36, my, -0.05);
-    base.add(gb, mot, fan);
+    base.add(gb, mot, fan); }
     [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [joints, G.ball, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
       .forEach(([l, g, m, par]) => { const im = mats(l, g, m); if(im){ if(m === M.aisle) im.castShadow = false; par.add(im); } });
     // خط الاختبار: صف علب برايز رمادي على كمرة فوق السير من ناحية (زي الفيديو)
@@ -2988,10 +3138,12 @@ function t3Item(id, o){
     hmax = Math.max(h0, h1) + 0.15;
   } else if(t3LookOf(id) && (hh > 0 || ["sockets", "ramp", "turn"].includes(t3LookOf(id)))){
     hmax = t3LookItem(base, t3LookOf(id), L, Wd, hh || 2.1, id);
+    t3DevsOn(base, id, L, Wd, hh || 2.1);
   } else if(hh > 0){
     const b = new THREE.Mesh(new THREE.BoxGeometry(L, hh, Wd), M.boxm); b.position.y = hh/2; b.castShadow = b.receiveShadow = true; base.add(b);
     const ed = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), M.edge); ed.position.copy(b.position); base.add(ed);
     hmax = hh;
+    t3DevsOn(base, id, L, Wd, hh);
   } else {
     const b = new THREE.Mesh(new THREE.BoxGeometry(L, 0.04, Wd), p && p.slot ? M.slotm : M.boxm); b.position.y = 0.02; base.add(b);
     hmax = 0.3;
@@ -3620,6 +3772,7 @@ function t3Controls(){
   document.getElementById("t3Saw").addEventListener("click", e => { e.preventDefault(); if(t3Games()) T3.actReq = "saw"; e.currentTarget.blur(); });
   document.getElementById("t3Crouch").addEventListener("click", e => { e.preventDefault(); if(t3Games()) t3CrouchSet(!T3.crouchOn); e.currentTarget.blur(); });
   document.getElementById("t3Crew").onclick = e => { t3CrewShow(!T3.crewOn); e.currentTarget.blur(); };
+  document.getElementById("t3Pins").onclick = e => { t3PinsShow(!T3.pinsOn); e.currentTarget.blur(); };
   document.getElementById("t3Q").onclick = e => { const n = { high:"mid", mid:"low", low:"high" }[T3.qLevel || "high"]; localStorage.setItem("iraqline_q3d", n); t3Quality(n); e.target.blur(); };
 }
 function t3Pick(e){
@@ -3627,13 +3780,22 @@ function t3Pick(e){
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left)/r.width*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1), T3.cam);
   const rh = T3.relHits && ray.intersectObjects(T3.relHits, false)[0];
   if(rh){ t3Card(null); openRel(rh.object.userData.rel); return; }
-  const stp = T3.stepHits && T3.stepHits.length && ray.intersectObjects(T3.stepHits.filter(h => h.userData.crew ? (T3.crewOn && USER.ops) : USER.ops), false)[0];
+  const stp = T3.stepHits && T3.stepHits.length && ray.intersectObjects(T3.stepHits.filter(h => h.userData.crew ? (T3.crewOn && USER.ops) : USER.ops && T3.pinsOn), false)[0];
   if(stp){ if(stp.object.userData.crew){ if(USER.ops) t3StationCard(stp.object.userData.crew); } else t3StepCard(stp.object.userData.step); return; }
+  t3DevLight(null);
   const sh = T3.sensHits && T3.sensHits.length && ray.intersectObjects(T3.sensHits, false)[0];
-  if(sh){ t3Card(null); openPart(sh.object.userData.sens); return; }
+  if(sh){ t3Card(null); t3DevLight(sh.object.userData.sens); openPart(sh.object.userData.sens); return; }
   const h = ray.intersectObjects(T3.hits, false)[0];
   if(!h){ t3Card(null); return; }
   t3Card(h.object.userData.id, h.object.parent);
+}
+// الضغط على جهاز بينوّر السيور اللي بيتحكم فيها: أحمر للي بيوقفه وأخضر للي بيشغله، لحد الضغطة الجاية
+function t3DevLight(sid){
+  (T3.devGlow || []).forEach(m => { m.parent && m.parent.remove(m); m.geometry.dispose(); }); T3.devGlow = [];
+  if(!sid) return; const THREE = T3.THREE;
+  ctrlOf(sid).forEach(c => { const h = T3.hits.find(x => x.userData.id === c.t); if(!h) return;
+    const m = new THREE.Mesh(h.geometry.clone(), new THREE.MeshBasicMaterial({ color:c.act === "بيشغل" ? 0x22c55e : 0xef4444, transparent:true, opacity:.35, depthWrite:false }));
+    m.position.copy(h.position); m.scale.set(1.01, 1.04, 0.85); m.renderOrder = 3; h.parent.add(m); T3.devGlow.push(m); });
 }
 function t3Card(id, obj){
   const card = document.getElementById("t3Card");
@@ -4207,6 +4369,8 @@ function t3FlowBuild(){
   if(USER.ops){
   // علامات خطوات التصنيع جنب الخطوط: عمود رفيع وعليه لوحة صغيرة، ودوسة عليها تفتح الخطوة
   T3.stepHits = [];
+  // العلامات في مجموعة لوحدها بزرار "علامات المحطات"، مقفولة في الأول
+  T3F.pins = new T3.THREE.Group(); T3F.pins.visible = !!T3.pinsOn; T3F.group.add(T3F.pins);
   { const THREE = T3.THREE, pm = T3.M.frame, sm = T3.lookM.stepM || (T3.lookM.stepM = new THREE.MeshStandardMaterial({ color:0x2f7de1, roughness:.5 }));
     STEPS.forEach((L, line) => { if(!LAYOUT.has(line)) return; const seen = new Set(); L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""), key = mm ? mm[1] : x.id; if(seen.has(key)) return; seen.add(key);
       const { S, t } = stepAt(x), y = Math.max(S.h0, S.h1) + 0.45, side = S.o.w/200 + 0.45;
@@ -4214,11 +4378,12 @@ function t3FlowBuild(){
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, y, 8), pm); post.position.y = y/2; g.add(post);
       const sg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), sm); sg.position.y = y + 0.06; sg.rotation.y = -(S.o.r || 0)*Math.PI/180; g.add(sg);
       const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), T3.M.hit); hit.position.y = y + 0.06; hit.userData.step = x.id; g.add(hit); T3.stepHits.push(hit);
-      T3F.group.add(g); }); }); }
+      T3F.pins.add(g); }); }); }
   }
   // العمالة بعمودها لوحدها: من غير العمليات بتبقى عامل واقف عند كل محطة من غير أسامي ولا كارت
   if(USER.crew){ try{ t3CrewBuild(); }catch(e){ console.error(e); T3F.crew = null; } }
   { const cb = document.getElementById("t3Crew"); if(cb){ cb.hidden = !USER.crew; if(!USER.crew) t3CrewShow(false); } }
+  { const pb = document.getElementById("t3Pins"); if(pb){ pb.hidden = !USER.ops; if(!USER.ops) t3PinsShow(false); else pb.classList.toggle("on", !!T3.pinsOn); } }
   try{ t3HoistBuild(); }catch(e){ console.error(e); T3F.hT = T3F.hP = null; }
   if(T3F.beams.length){ const THREE = T3.THREE, bm = new THREE.MeshBasicMaterial({ color:0xff2a2a, transparent:true, opacity:.55, depthWrite:false });
     T3F.beamM = T3F.beams.map(B => { const w = B.S.o.w/100 + 0.1, g = new THREE.Group(); g.position.set(B.x, B.y + 0.1, B.z); g.rotation.y = -(B.S.o.r || 0)*Math.PI/180;
@@ -4445,17 +4610,18 @@ function t3CrewKind(names){
   if(/قلب|رفع|استعدال|مناولة/.test(t)) return "lift";
   return "place";
 }
+function t3PinsShow(on){ T3.pinsOn = !!on; if(T3F.pins) T3F.pins.visible = T3.pinsOn; const b = document.getElementById("t3Pins"); if(b) b.classList.toggle("on", T3.pinsOn); }
 function t3CrewBuild(){
   const THREE = T3.THREE; T3F.crew = null;
   const byLine = new Map(); STEPS.forEach((L, line) => L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""); if(mm){ const k = line + "|" + mm[1]; if(!byLine.has(k)) byLine.set(k, { n:+mm[1], line, ids:[], names:[] }); const o = byLine.get(k); o.ids.push(x.id); o.names.push(x.name); } }));
   const st = new Map(); byLine.forEach(o => { const k = o.n + "|" + o.line; st.set(k, o); });
   const spots = [], used = [];
-  const add = (n, set, pt, dir, line, side) => {
+  const add = (n, set, pt, dir, line, side, pref) => {
     if((T3CREW_SKIP[set] || []).includes(n)) return; const info = [...byLine.values()].find(o => o.n === n && o.line === line) || [...byLine.values()].find(o => o.n === n); if(!info) return;
     if(spots.some(q => q.ids === info.ids)) return;   // المحطة عامل واحد بس
     const nx = -dir.z, nz = dir.x, w = ((LAYOUT.get(line) || {}).w || 80)/200;
     const hitAt = (x, z) => (T3.cols || []).some(b => x > b.min.x - 0.12 && x < b.max.x + 0.12 && z > b.min.z - 0.12 && z < b.max.z + 0.12 && b.max.y > 0.3);
-    let best = null; for(const off of side ? [side*(w + 0.32), side*(w + 0.6)] : [-(w + 0.3), w + 0.62, -(w + 0.6), w + 0.3]){ const x = pt.x + nx*off, z = pt.z + nz*off;
+    let best = null; for(const off of side ? [side*(w + 0.32), side*(w + 0.6)] : [-(w + 0.3), w + 0.62, -(w + 0.6), w + 0.3].map(v => v*(pref || 1))){ const x = pt.x + nx*off, z = pt.z + nz*off;
       if(hitAt(x, z)) continue; if(used.some(u => Math.hypot(u.x - x, u.z - z) < 0.55)) continue; best = { x, z, off }; break; }
     if(!best) return; used.push(best); const fx = -nx*Math.sign(best.off), fz = -nz*Math.sign(best.off);
     const ops = info.names.map(nm => t3CrewKind([nm])); spots.push({ x:best.x, z:best.z, tx:pt.x, tz:pt.z, yaw:Math.atan2(fx, fz), kind:ops[0], ops, ph:Math.random()*6.28, id:info.ids[0], ids:info.ids, names:info.names, line:info.line, n }); };
@@ -4466,7 +4632,7 @@ function t3CrewBuild(){
   // الشاقة الدوارة: محطاتها كلها في نفس المكان، فعمالها حوالين الشاقة على الجنبين
   { const TT = T3F.turn, tid = [...LAYOUT.keys()].find(k => t3LookOf(k) === "turn"); if(TT && tid){ const ns = [...new Set((STEPS.get(tid) || []).map(x => +((/محطة\s*(\d+)/.exec(x.name || "") || [])[1])).filter(Boolean))].sort((a, b) => a - b);
     ns.forEach((n, i) => { const k = Math.floor(i/2) - (Math.ceil(ns.length/2) - 1)/2, a = t3At(T3F.mainP, TT.c + k*0.62), b = t3At(T3F.mainP, TT.c + k*0.62 + 0.05); add(n, "cab", a, dirAt(a, b), tid, i % 2 ? 1 : -1); }); } }
-  if(T3F.tc && T3F.stCv) T3F.stCv.forEach((u, n) => { const a = t3CoverAt(u), b = t3CoverAt(Math.min(T3F.tc.len, u + 0.05)), bl = T3F.tc.bel.filter(x => T3F.tc.cum[x.i0] <= u + 1e-6).pop(); add(n, "cv", a, dirAt(a, b.distanceTo(a) > 1e-4 ? b : t3CoverAt(u - 0.05).multiplyScalar(-1).add(a.clone().multiplyScalar(2))), bl ? bl.k : null); });
+  if(T3F.tc && T3F.stCv) T3F.stCv.forEach((u, n) => { const a = t3CoverAt(u), b = t3CoverAt(Math.min(T3F.tc.len, u + 0.05)), bl = T3F.tc.bel.filter(x => T3F.tc.cum[x.i0] <= u + 1e-6).pop(); add(n, "cv", a, dirAt(a, b.distanceTo(a) > 1e-4 ? b : t3CoverAt(u - 0.05).multiplyScalar(-1).add(a.clone().multiplyScalar(2))), bl ? bl.k : null, 0, -1); });   // عمال التوب كفر واقفين الناحية التانية من الخط (أيمن 12-29)
   const N = spots.length; if(!N) return;
   const S = (c, r) => new THREE.MeshStandardMaterial({ color:c, roughness:r ?? .6 });
   const M = { jk:S(0x1f4fc0, .55), pt:S(0x2b3550, .7), sk:S(0xe7c3a2, .6), hr:S(0x141414, .8), bt:S(0x2a2420, .7), tl:S(0x8f979e, .35) };
