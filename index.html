@@ -3502,13 +3502,15 @@ function t3WalkStep(dt, f, s, run){
   if(!W.cam) W.cam = cp.clone(); W.cam.lerp(cp, Math.min(1, dt*8)); cam.position.copy(W.cam);
   cam.rotation.set(P.pitch - 0.18, P.yaw, 0, "YXZ");
 }
+// من غير شنب ولا دقن (أيمن 12-29): الشنب في جزء "Skin details" والدقن في "Beard"، الاتنين بيتشالوا من الموديل، للراجل وللعمال القريبين والبعاد
+function t3NoBeard(m){ const out = []; m.traverse(o => { if(o.isMesh && [].concat(o.material).some(x => x && /beard|skin details/i.test(x.name || ""))) out.push(o); }); out.forEach(o => o.parent && o.parent.remove(o)); return m; }
 // الراجل الحقيقي (ملف worker.glb): بيتحمل في الخلفية، ولحد ما يوصل بيفضل الراجل القديم
 async function t3WorkerGL(W){
   try{
     const THREE = T3.THREE, [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
     const g = await L.loadAsync("models/worker.glb?v=4"), m = g.scene; T3.gltfL = L;
-    m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
+    t3NoBeard(m); m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
     m.updateMatrixWorld(true);
     // اللوجو: ELARABY صغير على الصدر شمال وكبير على الضهر، لازق في عضمة الصدر
     const logo = (w, h, px) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.font = `800 ${px}px Segoe UI, Arial, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("ELARABY", w/2, h/2 + 2);
@@ -3683,7 +3685,7 @@ function t3WorkerGLPose(W, dt){
   else if((W.crouchK || 0) > 0.5){ n = "Crouch idle"; ts = v > 0.15 ? 1.8 : 1; }
   else if(v > 2.4){ n = "Run"; ts = Math.min(1.6, Math.max(0.8, v/3.6)); }
   else if(v > 0.15){ n = "Walk"; ts = Math.min(1.6, Math.max(0.55, v/1.4)); }
-  t3GLPlay(G, G.A[n] ? n : "Idle", W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false, ts); G.mx.update(dt); t3IdleArms(G);
+  t3GLPlay(G, G.A[n] ? n : "Idle", W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false, ts); G.mx.update(dt); t3IdleArms(G); t3MoveArms(G, dt);
 }
 // وهو واقف: الدراعين مدلدلين جنبه زي صورته (فوق حركة الوقفة، وبتختفي بالتدريج لما يمشي)
 function t3IdleArms(G){
@@ -3693,6 +3695,22 @@ function t3IdleArms(G){
     const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), tq = pq.multiply(q.multiply(wq)); b.quaternion.slerp(tq, w); b.updateMatrixWorld(true); };
   [["Left", 1], ["Right", -1]].forEach(([sd, sg]) => { const A = m.getObjectByName(sd + "Arm"), F = m.getObjectByName(sd + "ForeArm"), H = m.getObjectByName(sd + "Hand");
     aim(A, F, new THREE.Vector3(sg*0.13, -1, 0.02)); aim(F, H, new THREE.Vector3(sg*0.08, -1, 0.14)); });
+}
+// وهو ماشي أو بيجري: حركة الدراعين اللي في الملف صغيرة جدًا (بتبان متجمدة)، فبنهزهم عكس الرجلين: الدراع الشمال قدام مع الرجل اليمين، وفي الجري الكوع متني أكتر
+function t3MoveArms(G, dt){
+  const wW = G.A.Walk ? G.A.Walk.getEffectiveWeight() : 0, wR = G.A.Run ? G.A.Run.getEffectiveWeight() : 0, w = Math.min(1, wW + wR); if(w < 0.02) return;
+  const THREE = T3.THREE, m = G.m; m.updateMatrixWorld(true); const rq = m.getWorldQuaternion(new THREE.Quaternion()), iq = rq.clone().invert();
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), loc = o => wp(o).applyQuaternion(iq);
+  const fL = m.getObjectByName("LeftFoot"), fR = m.getObjectByName("RightFoot"); if(!fL || !fR) return;
+  const d = (loc(fR).z - loc(fL).z)/2; G.dAmp = Math.max((G.dAmp || 0.2)*Math.pow(0.6, dt || 0.016), Math.abs(d), 0.05);
+  const ph = Math.max(-1, Math.min(1, d/G.dAmp)), rn = wR/Math.max(w, 1e-3);
+  const A = 0.35 + 0.25*rn, el = 0.3 + 0.95*rn;   // زاوية الهز والكوع: مشي ← جري
+  const aim = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().applyQuaternion(rq).normalize());
+    const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), tq = pq.multiply(q.multiply(wq)); b.quaternion.slerp(tq, w); b.updateMatrixWorld(true); };
+  const X = new THREE.Vector3(1, 0, 0);
+  [["Left", 1, 1], ["Right", -1, -1]].forEach(([sd, sg, k]) => { const Am = m.getObjectByName(sd + "Arm"), F = m.getObjectByName(sd + "ForeArm"), H = m.getObjectByName(sd + "Hand");
+    const sw = k*ph*A, up = new THREE.Vector3(sg*0.12, -1, 0).normalize().applyAxisAngle(X, -sw), fo = up.clone().applyAxisAngle(X, -(el + Math.max(0, k*ph)*0.2*(1 + rn)));
+    aim(Am, F, up); aim(F, H, fo); });
 }
 function t3WorkerPose(W, dt){
   W.t += dt; W.root.position.set(W.x, W.y, W.z); W.root.rotation.y = W.yaw;
@@ -4727,7 +4745,7 @@ async function t3CrewBake(){
   const K = T3F.crew; if(!K || K.bk) return; const THREE = T3.THREE;
   try{
     const g = T3.wkLOD || (T3.wkLOD = await (async () => { const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
-      const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); return ld.loadAsync("models/worker-lod.glb"); })());
+      const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const gl = await ld.loadAsync("models/worker-lod.glb"); t3NoBeard(gl.scene); return gl; })());
     if(T3F.crew !== K) return; const m = g.scene; m.updateMatrixWorld(true);
     const sk = []; m.traverse(o => { if(o.isSkinnedMesh || o.isMesh) sk.push(o); });
     const B = {}; ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"].forEach(k => B[k] = m.getObjectByName(k));
