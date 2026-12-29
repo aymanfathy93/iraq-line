@@ -3820,21 +3820,21 @@ function t3Models(){
         tp.board.push(a(G.knobT, R.shine, -0.12, y + 0.12, -W/2 + 0.05));
         tp.decor.push(a(G.line, R.shine, 0, y + 0.082, -W/2 - 0.001));
         // الباب على مفصلات ورا: بيتفتح لفوق
-        { const pv = new THREE.Group(), zh = 0.035 + (W - 0.17)/2; pv.position.set(0, y + 0.106, zh); m.add(pv); tp.door.forEach(o => { m.remove(o); o.position.y -= y + 0.106; o.position.z -= zh; pv.add(o); });
+        { const pv = new THREE.Group(), zh = 0.035 + (W - 0.17)/2; pv.position.set(0, y + 0.106, zh); pv.userData.dyn = true; m.add(pv); tp.door.forEach(o => { m.remove(o); o.position.y -= y + 0.106; o.position.z -= zh; pv.add(o); });
           m.userData.lid = a => { pv.rotation.x = a; }; }
         tp.door.forEach(o => o.userData.y0 = o.position.y);
       });
       add(G.front, R.st, 0, yb, -W/2 + 0.006, 1); [-1, 1].forEach(sg => add(G.side, R.st, sg*(W/2 - 0.006), yb, 0, 1));
       // قاعدة الغسالة بالرجول: بتتركب على الكابينة وهي مقلوبة على شاقة الدوران
-      const tray = new THREE.Group(); m.add(tray);
+      const tray = new THREE.Group(); tray.userData.dyn = true; m.add(tray);
       { const o = new THREE.Mesh(G.bot, R.blk); o.position.y = 0.05; tray.add(o); }
       [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => { const o = new THREE.Mesh(G.foot, R.blk); o.position.set(i*(W/2 - 0.06), 0.02, j*(W/2 - 0.06)); o.castShadow = true; tray.add(o); });
       m.userData.base = (on, drop) => { tray.visible = on; tray.position.y = -(drop || 0); };
       m.userData.feet = v => tray.children.forEach((o, i) => { if(i) o.visible = v; });
       if(opt.top !== false) T3F.topOn(m, Hh);
       // الحلة جوه (باينة من الضهر المفتوح) وصاج الضهر
-      const tub = opt.tub === false ? null : make.tub(); if(tub){ t3StAttach(tub, "tub", true); tub.position.set(0, 0.2 + T3_TUB.clear*0.95 - 0.08, 0); tub.scale.setScalar(0.95); tub.userData.units(2); m.add(tub); }
-      const bk = tub ? make.basket() : null; if(bk){ bk.position.set(0, tub.position.y + 0.06, 0); m.add(bk); }
+      const tub = opt.tub === false ? null : make.tub(); if(tub){ t3StAttach(tub, "tub", true); tub.position.set(0, 0.2 + T3_TUB.clear*0.95 - 0.08, 0); tub.scale.setScalar(0.95); tub.userData.units(2); tub.userData.dyn = true; m.add(tub); }
+      const bk = tub ? make.basket() : null; if(bk){ bk.position.set(0, tub.position.y + 0.06, 0); bk.userData.dyn = true; m.add(bk); }
       m.userData.basket = v => { if(bk) bk.visible = v; };
       const back = add(G.back, R.backM, 0, yb, W/2 - 0.005, 1);
       m.userData.back = closed => { back.visible = closed; if(tub) tub.visible = !closed; };
@@ -3896,6 +3896,32 @@ function t3StMerge(list){
   list.forEach(([g, color, mtx]) => { const q = (g.index ? g.toNonIndexed() : g.clone()); q.applyMatrix4(mtx); if(!q.attributes.normal) q.computeVertexNormals(); c.set(color);
     const p = q.attributes.position, n = q.attributes.normal; for(let i = 0; i < p.count; i++){ pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); } });
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
+}
+// تخفيف الرسم: القطع الثابتة جوه المنتج اللي ليها نفس الخامة بتتجمع في قطعة واحدة بنفس شكلها بالظبط.
+// اللي بيتحرك أو بيظهر ويختفي (قطع المحطات اللي بتتركب، الباب، القاعدة، الحلة، السلة، الشرايط) بيفضل لوحده
+function t3MergeStatic(root){
+  if(!root) return; const THREE = T3.THREE, ud = root.userData, skip = new Set(), mk = o => { if(o && o.isObject3D) skip.add(o); };
+  root.traverse(o => { if(o !== root && o.userData.units) t3MergeStatic(o); });
+  (ud.st || []).forEach(p => { if(!p.all) mk(p.o); }); if(ud.tp) Object.values(ud.tp).forEach(a => (a || []).forEach(mk)); (ud.straps || []).forEach(mk); mk(ud.body);
+  root.traverse(o => { if(o !== root && (o.userData.dyn || o.userData.merged)) skip.add(o); });
+  root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), groups = new Map();
+  root.traverse(o => { if(!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o === root || Array.isArray(o.material) || o.morphTargetInfluences) return;
+    for(let a = o; a && a !== root; a = a.parent) if(skip.has(a) || !a.visible) return;
+    const mx = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); if(mx.determinant() <= 0) return;
+    const key = o.material.uuid + "|" + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + "|" + o.renderOrder;
+    if(!groups.has(key)) groups.set(key, []); groups.get(key).push([o, mx]); });
+  const C = T3.mergeCache || (T3.mergeCache = new Map());
+  groups.forEach(list => {
+    const vc = list[0][0].material.vertexColors; list = list.filter(([o]) => { const at = o.geometry.attributes; return at.position && at.normal && at.position.count > 0 && (!vc || at.color); }); if(list.length < 2) return;
+    const names = ["position", "normal", "uv", "color"].filter(n => list.every(([o]) => o.geometry.attributes[n]));
+    const sig = names.join() + ";" + list.map(([o, mx]) => o.geometry.uuid + ":" + mx.elements.map(v => Math.round(v*1e4)).join(",")).join(";");
+    let g = C.get(sig);
+    if(!g){ const arr = {}; names.forEach(n => arr[n] = []);
+      list.forEach(([o, mx]) => { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(mx);
+        names.forEach(n => { const a = q.attributes[n], t = arr[n]; for(let i = 0; i < a.count; i++) for(let c = 0; c < a.itemSize; c++) t.push(a.array[i*a.itemSize + c]); }); q.dispose(); });
+      g = new THREE.BufferGeometry(); names.forEach(n => g.setAttribute(n, new THREE.Float32BufferAttribute(arr[n], n === "uv" ? 2 : 3))); g.computeBoundingSphere(); C.set(sig, g); }
+    const f = list[0][0], mm = new THREE.Mesh(g, f.material); mm.castShadow = f.castShadow; mm.receiveShadow = f.receiveShadow; mm.renderOrder = f.renderOrder; mm.userData.merged = true;
+    list.forEach(([o]) => o.parent.remove(o)); root.add(mm); });
 }
 function t3StParts(set){
   if(set === "tub") return t3StPartsTub();
@@ -4069,6 +4095,30 @@ function t3StMap(P, a, b){
     L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""); if(!mm) return; const n = +mm[1], a = stepAt(x), s = d0 + a.frac*a.S.L; if(!map.has(n) || s < map.get(n)) map.set(n, s); }); });
   return map;
 }
+// قطع المحطات بعد ما بتتركب: بتترسم من قطعة واحدة مجمعة لكل منتج، كل نقطة فيها عارفة مسافة محطتها، والكارت بيخفي اللي لسه ما اتركبش.
+// القطعة وهي بتنزل مكانها بس هي اللي بتترسم لوحدها، فالشكل والحركة زي ما هم
+function t3StMergeAll(){
+  const THREE = T3.THREE, maps = { wm:T3F.stMain, tub:T3F.stTub, cab:T3F.stCab, cv:T3F.stCv, pb:T3F.stMain, bx:T3F.stMain };
+  const G = new Map();
+  // كل قطعة مجمعة ليها خامة لوحدها (نسخة من نفس الخامة) عشان رقمها يوصل للكارت مع كل رسمة
+  const matOf = base => {
+    const u = { value:-1e9 }, patch = sh => { sh.uniforms.uS = u; sh.vertexShader = "attribute float aS;\nuniform float uS;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  if(aS > uS) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);"); };
+    const mt = base.clone(); mt.onBeforeCompile = patch; mt.customProgramCacheKey = () => "stmerge";
+    const dm = new THREE.MeshDepthMaterial({ depthPacking:THREE.RGBADepthPacking }); dm.onBeforeCompile = patch; dm.customProgramCacheKey = () => "stmergeD";
+    return { mt, dm, u }; };
+  const geoOf = (set, base, list) => { const key = set + "|" + base.uuid + "|" + list.map(p => p.o.geometry.uuid + ":" + p.n).join(","); if(G.has(key)) return G.get(key);
+    const pos = [], nor = [], col = [], aS = [], mp = maps[set];
+    list.forEach(p => { const s0 = mp && mp.get(p.n), q = p.o.geometry.index ? p.o.geometry.toNonIndexed() : p.o.geometry, a = q.attributes, c = a.color;
+      for(let i = 0; i < a.position.count; i++){ pos.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); nor.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); if(c) col.push(c.getX(i), c.getY(i), c.getZ(i)); else col.push(1, 1, 1); aS.push(s0 == null ? 1e9 : s0); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setAttribute("aS", new THREE.Float32BufferAttribute(aS, 1)); g.computeBoundingSphere(); G.set(key, g); return g; };
+  T3F.items.forEach(it => [it.cab, it.ct, it.wm, it.box, it.cv, it.tub && it.tub.userData.body].forEach(root => { if(!root) return;
+    root.traverse(m => { const L = m.userData.st; if(!L || m.userData.stM) return; m.userData.stM = [];
+      const by = new Map(); L.forEach(p => { if(p.all || p.kind || !p.o.geometry.attributes.normal || p.o.position.lengthSq() > 1e-9) return; const k = p.set + "|" + p.o.material.uuid; if(!by.has(k)) by.set(k, []); by.get(k).push(p); });
+      by.forEach(list => { if(list.length < 2) return; const base = list[0].o.material, R = matOf(base), mesh = new THREE.Mesh(geoOf(list[0].set, base, list), R.mt), st = { set:list[0].set, u:R.u };
+        mesh.castShadow = list[0].o.castShadow; mesh.customDepthMaterial = R.dm; mesh.userData.merged = true; mesh.frustumCulled = false;
+        list.forEach(p => { p.mg = true; p.o.visible = false; }); m.add(mesh); m.userData.stM.push(st); }); }); }));
+}
 function t3StPose(m, s, far, map){
   const L = m && m.userData.st; if(!L) return; const maps = { wm:T3F.stMain, tub:T3F.stTub, cab:T3F.stCab, cv:T3F.stCv, pb:T3F.stMain, bx:T3F.stMain }, only = typeof map === "string" ? map : map ? Object.keys(maps).find(k => maps[k] === map) : null; const v = Math.max(0.05, (T3F.speed || 0.2)*0.4);
   for(const p of L){ if(p.all || (only && p.set !== only) || (!only && p.set !== "wm" && p.set !== "cab")) continue; const mp = maps[p.set], s0 = mp && mp.get(p.n);
@@ -4079,7 +4129,8 @@ function t3StPose(m, s, far, map){
     if(p.kind === "board" || p.kind === "decor"){ ((m.userData.tp || {})[p.kind] || []).forEach(o => o.visible = s >= s0); }
     if(p.kind === "wet"){ const s1 = mp.get(46); p.o.visible = s1 != null && s >= s1 && s < s0; p.o.position.set(0, 0, 0); continue; }
     if(s < s0){ p.o.visible = false; continue; }
-    const u = Math.min(1, (s - s0)/v), k = 1 - u*u*(3 - 2*u); p.o.visible = true; p.o.position.set(p.off[0]*k, p.off[1]*k, p.off[2]*k); }
+    const u = Math.min(1, (s - s0)/v), k = 1 - u*u*(3 - 2*u); p.o.visible = !(p.mg && u >= 1); p.o.position.set(p.off[0]*k, p.off[1]*k, p.off[2]*k); }
+  (m.userData.stM || []).forEach(st => { if(only ? st.set === only : st.set === "wm" || st.set === "cab") st.u.value = far ? -1e9 : s - v; });
 }
 function t3FlowBuild(){
   const THREE = T3.THREE;
@@ -4103,6 +4154,7 @@ function t3FlowBuild(){
     const it = { k, cab:mk[mergeId ? "cab" : "wm"](), ct:mk.cabtub(), wm:mk.wm(), box:mk.box(), tub:tub && mergeId ? mk.tubR() : null, cv:mk.cover() };
     [it.cab, it.ct, it.wm, it.box, it.tub, it.cv].forEach(m => { if(m){ m.visible = false; T3F.group.add(m); } });
     t3StAttach(it.cab, "cab"); t3StAttach(it.ct, "cab", true); t3StAttach(it.wm, "cab", true); t3StAttach(it.wm, "cv", true, 0.86); if(it.cv) t3StAttach(it.cv, "cv"); t3StAttach(it.box, "bx"); t3StAttach(it.ct); t3StAttach(it.wm); if(it.tub) t3StAttach(it.tub.userData.body, "tub"); [it.cab, it.ct, it.wm, it.box, it.tub, it.cv].forEach(t3Sz);
+    [it.cab, it.ct, it.wm, it.box, it.cv, it.tub && it.tub.userData.body].forEach(t3MergeStatic);
     it.d = (k*T3F.gap) - Dmax; T3F.items.push(it);
   }
   const mi = main.ids.find(i => /الخط الرئيسي/.test((lyPart(i) || {}).n || "")), dMain = mi ? main.pos(mi) : dC;
@@ -4149,6 +4201,7 @@ function t3FlowBuild(){
     // صاج الضهر بيتجمع قبل ما الغسالة تدخل الغرفة بحوالي متر، فبتدخلها وضهرها مقفول
     if(rm){ const o = LAYOUT.get(rm), sw = (o.r || 0) % 180 ? 1 : 0, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, hx = (sw ? o.w : o.l)/200, hz = (sw ? o.l : o.w)/200;
       T3F.sOut = null; for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s), inR = Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz; if(inR && T3F.sBack == null) T3F.sBack = Math.max(dMain, s - 1); if(inR) T3F.sOut = s + 0.3; } } }
+  try{ t3StMergeAll(); }catch(e){ console.error(e); }
   T3F.beams = []; T3F.beamM = null;
   T3.stepHits = []; T3F.crew = null;
   if(USER.ops){
