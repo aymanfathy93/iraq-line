@@ -3496,11 +3496,19 @@ function t3WalkStep(dt, f, s, run){
   // الكاميرا: ورا الكتف وأعلى شوية، وبتقرب لو في حاجة بينها وبينه
   const eye = !!T3.eye; W.root.visible = !eye && !(W.pack && W.pack.box);
   if(eye){ cam.position.set(W.x, W.y + 1.65, W.z); cam.rotation.set(P.pitch, P.yaw, 0, "YXZ"); return; }
-  const tgt = new THREE.Vector3(W.x, W.y + 1.5, W.z), back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch) + 0.25, Math.cos(P.yaw)*Math.cos(P.pitch)).normalize();
-  let dist = 2.8; for(let d = 0.4; d <= 2.8; d += 0.1){ const q = tgt.clone().addScaledVector(back, d); if(q.y < 0.15 || T3.cols.some(b => b.containsPoint(q))){ dist = Math.max(0.35, d - 0.15); break; } }
-  const cp = tgt.clone().addScaledVector(back, dist).add(new THREE.Vector3(Math.cos(P.yaw)*0.35, 0, -Math.sin(P.yaw)*0.35));
+  // لو فيه حاجة ورا الكاميرا: بدل ما تقرب وتلزق في وشه، بتطلع لفوق شوية أو تلف حواليه لجنب لحد ما تلاقي مسافة كفاية، وبالراحة (أيمن 12-29)
+  const tgt = new THREE.Vector3(W.x, W.y + 1.5, W.z), hit = q => q.y < 0.15 || T3.cols.some(b => b.containsPoint(q));
+  const backAt = (pp, yw) => new THREE.Vector3(Math.sin(yw)*Math.cos(pp), -Math.sin(pp) + 0.25, Math.cos(yw)*Math.cos(pp)).normalize();
+  const clear = bk => { for(let d = 0.4; d <= 2.8; d += 0.1){ if(hit(tgt.clone().addScaledVector(bk, d))) return Math.max(0.35, d - 0.15); } return 2.8; };
+  let ex = 0, yo = 0, dist = clear(backAt(P.pitch, P.yaw));
+  if(dist < 1.7){ let bd = dist; T3.camTry = T3.camTry || [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8].flatMap(y => [0, 0.3, 0.6].map(e => [e, y])).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]) || a[0] - b[0]);
+    for(const [e, y] of T3.camTry){ const dd = clear(backAt(Math.max(-1.2, P.pitch - e), P.yaw + y)); if(dd > bd + 0.1){ bd = dd; ex = e; yo = y; } if(dd >= 1.7) break; } }
+  const k = Math.min(1, dt*4); W.camEx = (W.camEx || 0) + (ex - (W.camEx || 0))*k; W.camYo = (W.camYo || 0) + (yo - (W.camYo || 0))*k;
+  const pp = Math.max(-1.2, P.pitch - W.camEx), yw = P.yaw + W.camYo, back = backAt(pp, yw);
+  dist = clear(back);
+  const side = new THREE.Vector3(Math.cos(yw)*0.35, 0, -Math.sin(yw)*0.35); let cp = tgt.clone().addScaledVector(back, dist).add(side); if(hit(cp)) cp = tgt.clone().addScaledVector(back, dist);
   if(!W.cam) W.cam = cp.clone(); W.cam.lerp(cp, Math.min(1, dt*8)); cam.position.copy(W.cam);
-  cam.rotation.set(P.pitch - 0.18, P.yaw, 0, "YXZ");
+  cam.rotation.set(pp - 0.18, yw, 0, "YXZ");
 }
 // من غير شنب ولا دقن (أيمن 12-29): الشنب في جزء "Skin details" والدقن في "Beard"، الاتنين بيتشالوا من الموديل، للراجل وللعمال القريبين والبعاد
 function t3NoBeard(m){ const out = []; m.traverse(o => { if(o.isMesh && [].concat(o.material).some(x => x && /beard|skin details/i.test(x.name || ""))) out.push(o); }); out.forEach(o => o.parent && o.parent.remove(o)); return m; }
@@ -3685,32 +3693,45 @@ function t3WorkerGLPose(W, dt){
   else if((W.crouchK || 0) > 0.5){ n = "Crouch idle"; ts = v > 0.15 ? 1.8 : 1; }
   else if(v > 2.4){ n = "Run"; ts = Math.min(1.6, Math.max(0.8, v/3.6)); }
   else if(v > 0.15){ n = "Walk"; ts = Math.min(1.6, Math.max(0.55, v/1.4)); }
-  t3GLPlay(G, G.A[n] ? n : "Idle", W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false, ts); G.mx.update(dt); t3IdleArms(G); t3MoveArms(G, dt);
+  t3GLPlay(G, G.A[n] ? n : "Idle", W.air || G.cur === "Jump (in air)" ? 0.12 : 0.25, false, ts); G.mx.update(dt); t3IdleArms(G); t3MoveArms(G, dt); t3AirArms(G);
 }
 // وهو واقف: الدراعين مدلدلين جنبه زي صورته (فوق حركة الوقفة، وبتختفي بالتدريج لما يمشي)
 function t3IdleArms(G){
-  const a = G.A.Idle, w = a ? a.getEffectiveWeight() : 0; if(w < 0.02) return; const THREE = T3.THREE, m = G.m; m.updateMatrixWorld(true);
+  const w = t3ActW(G.A.Idle); if(w < 0.02) return; const THREE = T3.THREE, m = G.m; m.updateMatrixWorld(true);
   const rq = m.getWorldQuaternion(new THREE.Quaternion()), wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
   const aim = (b, c, d) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), dir = d.clone().applyQuaternion(rq).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir);
     const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), tq = pq.multiply(q.multiply(wq)); b.quaternion.slerp(tq, w); b.updateMatrixWorld(true); };
   [["Left", 1], ["Right", -1]].forEach(([sd, sg]) => { const A = m.getObjectByName(sd + "Arm"), F = m.getObjectByName(sd + "ForeArm"), H = m.getObjectByName(sd + "Hand");
     aim(A, F, new THREE.Vector3(sg*0.13, -1, 0.02)); aim(F, H, new THREE.Vector3(sg*0.08, -1, 0.14)); });
 }
+// وزن الحركة: الحركة اللي عمرها ما اشتغلت أو وقفت بترجع وزنها القديم (1)، فلازم تكون شغالة فعلًا
+const t3ActW = a => a && a.isRunning() ? a.getEffectiveWeight() : 0;
 // وهو ماشي أو بيجري: حركة الدراعين اللي في الملف صغيرة جدًا (بتبان متجمدة)، فبنهزهم عكس الرجلين: الدراع الشمال قدام مع الرجل اليمين، وفي الجري الكوع متني أكتر
 function t3MoveArms(G, dt){
-  const wW = G.A.Walk ? G.A.Walk.getEffectiveWeight() : 0, wR = G.A.Run ? G.A.Run.getEffectiveWeight() : 0, w = Math.min(1, wW + wR); if(w < 0.02) return;
+  const wW = t3ActW(G.A.Walk), wR = t3ActW(G.A.Run), w = Math.min(1, wW + wR); if(w < 0.02) return;
   const THREE = T3.THREE, m = G.m; m.updateMatrixWorld(true); const rq = m.getWorldQuaternion(new THREE.Quaternion()), iq = rq.clone().invert();
   const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), loc = o => wp(o).applyQuaternion(iq);
   const fL = m.getObjectByName("LeftFoot"), fR = m.getObjectByName("RightFoot"); if(!fL || !fR) return;
   const d = (loc(fR).z - loc(fL).z)/2; G.dAmp = Math.max((G.dAmp || 0.2)*Math.pow(0.6, dt || 0.016), Math.abs(d), 0.05);
   const ph = Math.max(-1, Math.min(1, d/G.dAmp)), rn = wR/Math.max(w, 1e-3);
-  const A = 0.35 + 0.25*rn, el = 0.3 + 0.95*rn;   // زاوية الهز والكوع: مشي ← جري
-  const aim = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().applyQuaternion(rq).normalize());
-    const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), tq = pq.multiply(q.multiply(wq)); b.quaternion.slerp(tq, w); b.updateMatrixWorld(true); };
+  // الهز حوالين وضع الكتف: في الجري الكوع بيروح ورا الضهر والإيد عند الورك، وقدام الإيد عند الصدر؛ والكوع حوالي 90 درجة قريب من الجسم
+  const A = 0.3 + 0.3*rn, C = -0.1 - 0.35*rn, el = 0.22 + 1.13*rn;
+  const tq = rq;
+  const aim = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().applyQuaternion(tq).normalize());
+    const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), t = pq.multiply(q.multiply(wq)); b.quaternion.slerp(t, w); b.updateMatrixWorld(true); };
   const X = new THREE.Vector3(1, 0, 0);
   [["Left", 1, 1], ["Right", -1, -1]].forEach(([sd, sg, k]) => { const Am = m.getObjectByName(sd + "Arm"), F = m.getObjectByName(sd + "ForeArm"), H = m.getObjectByName(sd + "Hand");
-    const sw = k*ph*A, up = new THREE.Vector3(sg*0.12, -1, 0).normalize().applyAxisAngle(X, -sw), fo = up.clone().applyAxisAngle(X, -(el + Math.max(0, k*ph)*0.2*(1 + rn)));
+    const sw = C + k*ph*(k*ph > 0 ? A*(1 - 0.3*rn) : A), up = new THREE.Vector3(sg*(0.1 - 0.04*rn), -1, 0).normalize().applyAxisAngle(X, -sw), fo = up.clone().applyAxisAngle(X, -(el + Math.max(0, k*ph)*0.15*rn));
     aim(Am, F, up); aim(F, H, fo); });
+}
+// في النطة: حركة الملف بتفرد الدراعين الاتنين لقدام، فبنخليهم نازلين ومفتوحين شوية لجنب للتوازن، والكوع متني خفيف
+function t3AirArms(G){
+  const w = t3ActW(G.A["Jump (in air)"]); if(w < 0.02) return; const THREE = T3.THREE, m = G.m; m.updateMatrixWorld(true); const rq = m.getWorldQuaternion(new THREE.Quaternion());
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+  const aim = (b, c, dir) => { if(!b || !c) return; b.updateMatrixWorld(true); const cur = wp(c).sub(wp(b)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().applyQuaternion(rq).normalize());
+    const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), t = pq.multiply(q.multiply(wq)); b.quaternion.slerp(t, w); b.updateMatrixWorld(true); };
+  [["Left", 1], ["Right", -1]].forEach(([sd, sg]) => { const Am = m.getObjectByName(sd + "Arm"), F = m.getObjectByName(sd + "ForeArm"), H = m.getObjectByName(sd + "Hand");
+    aim(Am, F, new THREE.Vector3(sg*0.55, -1, 0.05)); aim(F, H, new THREE.Vector3(sg*0.35, -0.75, 0.55)); });
 }
 function t3WorkerPose(W, dt){
   W.t += dt; W.root.position.set(W.x, W.y, W.z); W.root.rotation.y = W.yaw;
