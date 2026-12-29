@@ -397,7 +397,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 @media (max-width:860px){.t3-rel{width:150px;bottom:114px;right:10px;font-size:11px}}
 /* الموبايل: الجويستيك تحت شمال، النط تحت يمين، والخريطة والبوصلة فوق بعيد عن الصباع */
 #pg-3d:not(.t3-games) .t3-game{display:none!important}
-#t3Crew.on,#t3Pins.on{background:#2563eb;border-color:#2563eb;color:#fff}.st-ops{margin:6px 0 10px;padding-inline-start:20px;display:grid;gap:4px;font-size:14px}.st-ops .linkish{background:none;border:0;color:inherit;text-align:start;padding:2px 0;cursor:pointer;font:inherit}
+.st-h{margin:8px 0 2px;font-size:13px}#t3Crew.on,#t3Pins.on{background:#2563eb;border-color:#2563eb;color:#fff}.st-ops{margin:6px 0 10px;padding-inline-start:20px;display:grid;gap:4px;font-size:14px}.st-ops .linkish{background:none;border:0;color:inherit;text-align:start;padding:2px 0;cursor:pointer;font:inherit}
 #t3Acts{position:absolute;right:264px;bottom:12px;display:flex;gap:8px;z-index:3}
 .t3-top #t3Acts{display:none}
 #t3Acts .t3-walkbtn{display:none}.t3-walking #t3Acts .t3-walkbtn{display:inline-flex}#t3Crouch.on{background:#f59e0b;border-color:#f59e0b;color:#111}
@@ -4362,7 +4362,9 @@ function t3FlowBuild(){
       (STEPS.get(b.k) || []).forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""); if(!mm) return; const a = stepAt(x), u = u0 + Math.min(L, a.frac*a.S.L); if(!T3F.stCv.has(+mm[1]) || u < T3F.stCv.get(+mm[1])) T3F.stCv.set(+mm[1], u); }); });
     // صاج الضهر بيتجمع قبل ما الغسالة تدخل الغرفة بحوالي متر، فبتدخلها وضهرها مقفول
     if(rm){ const o = LAYOUT.get(rm), sw = (o.r || 0) % 180 ? 1 : 0, cx = (o.x + o.l/2)/100, cz = (o.y + o.w/2)/100, hx = (sw ? o.w : o.l)/200, hz = (sw ? o.l : o.w)/200;
-      T3F.sOut = null; for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s), inR = Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz; if(inR && T3F.sBack == null) T3F.sBack = Math.max(dMain, s - 1); if(inR) T3F.sOut = s + 0.3; } } }
+      // (كان sBack متحط على آخر الخط الرئيسي قبلها، فالشرط ده عمره ما اتحقق والضهر كان بيتقفل بعد الغرفة)
+      T3F.sOut = null; let sIn = null; for(let s = dMain; s <= mEnd; s += 0.05){ const a = t3At(main, s), inR = Math.abs(a.x - cx) <= hx && Math.abs(a.z - cz) <= hz; if(inR && sIn == null) sIn = s; if(inR) T3F.sOut = s + 0.3; }
+      if(sIn != null) T3F.sBack = Math.max(dMain, sIn - 1); } }
   try{ t3StMergeAll(); }catch(e){ console.error(e); }
   T3F.beams = []; T3F.beamM = null;
   T3.stepHits = []; T3F.crew = null;
@@ -4372,7 +4374,7 @@ function t3FlowBuild(){
   // العلامات في مجموعة لوحدها بزرار "علامات المحطات"، مقفولة في الأول
   T3F.pins = new T3.THREE.Group(); T3F.pins.visible = !!T3.pinsOn; T3F.group.add(T3F.pins);
   { const THREE = T3.THREE, pm = T3.M.frame, sm = T3.lookM.stepM || (T3.lookM.stepM = new THREE.MeshStandardMaterial({ color:0x2f7de1, roughness:.5 }));
-    STEPS.forEach((L, line) => { if(!LAYOUT.has(line)) return; const seen = new Set(); L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""), key = mm ? mm[1] : x.id; if(seen.has(key)) return; seen.add(key);
+    STEPS.forEach((L, line) => { if(!LAYOUT.has(line)) return; const seen = new Set(); L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""), key = mm ? mm[1] : x.id; if(seen.has(key) || (mm && t3IsPrep(line, mm[1]))) return; seen.add(key);
       const { S, t } = stepAt(x), y = Math.max(S.h0, S.h1) + 0.45, side = S.o.w/200 + 0.45;
       const g = new THREE.Group(); g.position.set(S.cx + S.ux*t - S.uz*side, 0, S.cz + S.uz*t + S.ux*side);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, y, 8), pm); post.position.y = y/2; g.add(post);
@@ -4599,6 +4601,9 @@ function t3Queue(dt){
 /* ---- عمال المحطات: عامل واحد عند كل محطة، واقف جنب السير وبصّته للمنتج، وحركته من أسماء عمليات محطته.
    أجسام بسيطة مكررة (رسمة واحدة لكل جزء من الجسم لكل العمال)، وعلى الجودة الخفيفة واقفين من غير حركة ---- */
 const T3CREW_SKIP = { cab:[3, 4, 5] };   // ماكينات الفريمات والدعامات مش رايحة العراق
+// محطات مناطق التجهيز اللي مش مترسومة (يوتاكا، الطرمبة، لوحة التحكم والباب، تدبيس القاعدة): من غير عامل ولا علامة (أيمن 12-29: العمالة على عدد المحطات اللي على الخطوط المترسومة بس)
+const T3_PREP = { "75592784":[1, 2, 3, 4, 5], "561aac29":[14, 15, 16, 17], "51473787":[22, 23, 24, 25, 26, 27, 28], "b296e25c":[47, 48, 49, 50] };
+const t3IsPrep = (line, n) => (T3_PREP[line] || []).includes(+n);
 function t3CrewKind(names){
   const t = names.join(" ");
   if(/ربط|تثبيت|تربيط|تدبيس|مسمار|صامولة/.test(t)) return "screw";
@@ -4617,11 +4622,11 @@ function t3CrewBuild(){
   const st = new Map(); byLine.forEach(o => { const k = o.n + "|" + o.line; st.set(k, o); });
   const spots = [], used = [];
   const add = (n, set, pt, dir, line, side, pref) => {
-    if((T3CREW_SKIP[set] || []).includes(n)) return; const info = [...byLine.values()].find(o => o.n === n && o.line === line) || [...byLine.values()].find(o => o.n === n); if(!info) return;
+    if((T3CREW_SKIP[set] || []).includes(n) || t3IsPrep(line, n)) return; const info = [...byLine.values()].find(o => o.n === n && o.line === line) || [...byLine.values()].find(o => o.n === n); if(!info || t3IsPrep(info.line, n)) return;
     if(spots.some(q => q.ids === info.ids)) return;   // المحطة عامل واحد بس
     const nx = -dir.z, nz = dir.x, w = ((LAYOUT.get(line) || {}).w || 80)/200;
     const hitAt = (x, z) => (T3.cols || []).some(b => x > b.min.x - 0.12 && x < b.max.x + 0.12 && z > b.min.z - 0.12 && z < b.max.z + 0.12 && b.max.y > 0.3);
-    let best = null; for(const off of side ? [side*(w + 0.32), side*(w + 0.6)] : [-(w + 0.3), w + 0.62, -(w + 0.6), w + 0.3].map(v => v*(pref || 1))){ const x = pt.x + nx*off, z = pt.z + nz*off;
+    let best = null; for(const off of side ? [side*(w + 0.32), side*(w + 0.6)] : [-(w + 0.3), w + 0.62, -(w + 0.6), w + 0.3, -(w + 0.9), w + 0.9].map(v => v*(pref || 1))){ const x = pt.x + nx*off, z = pt.z + nz*off;
       if(hitAt(x, z)) continue; if(used.some(u => Math.hypot(u.x - x, u.z - z) < 0.55)) continue; best = { x, z, off }; break; }
     if(!best) return; used.push(best); const fx = -nx*Math.sign(best.off), fz = -nz*Math.sign(best.off);
     const ops = info.names.map(nm => t3CrewKind([nm])); spots.push({ x:best.x, z:best.z, tx:pt.x, tz:pt.z, yaw:Math.atan2(fx, fz), kind:ops[0], ops, ph:Math.random()*6.28, id:info.ids[0], ids:info.ids, names:info.names, line:info.line, n }); };
@@ -4654,9 +4659,10 @@ function t3CrewShow(on){
 }
 // دوسة على العامل: المحطة وكل عملياتها بالترتيب
 function t3StationCard(p){
-  const card = document.getElementById("t3Card"), pt = lyPart(p.line) || {};
-  card.innerHTML = `<div class="lp-hd"><div class="t"><b>محطة ${p.n}</b><span class="code">${esc(pt.n || "")} · ${p.names.length} عمليات · عامل واحد</span></div><button class="icon-btn" id="t3x" aria-label="إغلاق">${X_ICON}</button></div>
-    <ol class="st-ops">${p.names.map((nm, i) => `<li><button class="linkish" data-sid="${esc(p.ids[i])}">${esc(nm.replace(/^محطة\s*\d+\s*:\s*/, ""))}</button></li>`).join("")}</ol>
+  const card = document.getElementById("t3Card"), pt = lyPart(p.line) || {}, all = [p, ...(p.more || [])].sort((a, b) => a.n - b.n), nOps = all.reduce((s, q) => s + q.names.length, 0);
+  const list = q => `<ol class="st-ops">${q.names.map((nm, i) => `<li><button class="linkish" data-sid="${esc(q.ids[i])}">${esc(nm.replace(/^محطة\s*\d+\s*:\s*/, ""))}</button></li>`).join("")}</ol>`;
+  card.innerHTML = `<div class="lp-hd"><div class="t"><b>${all.length > 1 ? "المحطات " + all.map(q => q.n).join("، ") : "محطة " + p.n}</b><span class="code">${esc(pt.n || "")} · ${nOps} عمليات</span></div><button class="icon-btn" id="t3x" aria-label="إغلاق">${X_ICON}</button></div>
+    ${all.length > 1 ? all.map(q => `<h5 class="st-h">محطة ${q.n}</h5>${list(q)}`).join("") : list(p)}
     <div class="row3"><button class="chipbtn" id="t3st">كل خطوات الخط</button></div>`;
   card.hidden = false; T3.sel.visible = false;
   document.getElementById("t3x").onclick = () => t3Card(null);
