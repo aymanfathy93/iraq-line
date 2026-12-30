@@ -749,6 +749,12 @@ function t3StationPos(){ const M = new Map(); Object.entries(T3_STPOS).forEach((
 const isSlot = id => /^B-\d{1,3}$/.test(String(id || ""));
 const lyPart = id => parts.get(id) || (isSlot(id) && LAYOUT.has(id) ? {id, n:LAYOUT.get(id).n || "قسم", t:"", p:"", slot:true} : null);
 const DIRS = {"":"مفيش", ab:"من أ إلى ب", ba:"من ب إلى أ", both:"في الاتجاهين"};
+// نوع العلاقة: بيتحفظ كبارامتر "نوع العلاقة"، وممكن يبقى بين نفس الجزأين أكتر من علاقة بأنواع مختلفة
+const REL_T = "نوع العلاقة", REL_TYPES = { "نقل المنتج":"#2563eb", "ربط ميكانيكي":"#8b5cf6", "كهربا":"#f59e0b", "إيقاف وتشغيل":"#dc2626", "مية":"#06b6d4" };
+const relType = r => { const p = ((r && r.params) || []).find(x => (x.name || "").trim() === REL_T); return p ? String(p.value || "").trim() : ""; };
+const relPair = r => [r.a, r.b].sort().join("|");
+// ترتيب العلاقة بين علاقات نفس الجزأين، عشان النقط ماتركبش على بعض
+function relSlot(r){ const same = [...RELS.values()].filter(x => relPair(x) === relPair(r)).sort((x, y) => x.id < y.id ? -1 : 1); return same.length < 2 ? 0 : same.findIndex(x => x.id === r.id) - (same.length - 1)/2; }
 const DIR_FROM_TXT = Object.fromEntries(Object.entries(DIRS).map(([k,v]) => [v,k]));
 function ingestLayout(d){
   LAYOUT = new Map(); RELS = new Map();
@@ -1590,7 +1596,9 @@ function renderRels(){
     g.select("line").attr("x1",ca.x).attr("y1",ca.y).attr("x2",cb.x).attr("y2",cb.y).classed("gap", !pt.touch);
     const ang = Math.atan2(cb.y-ca.y, cb.x-ca.x) * 180 / Math.PI + (r.dir === "ba" ? 180 : 0);
     const m = g.select(".rmk").datum(r).classed("has", r.params.length > 0 || !!r.notes);
-    m.node().__p = {x:pt.x, y:pt.y, a:ang};
+    const tc = REL_TYPES[relType(r)], dl = Math.hypot(cb.x - ca.x, cb.y - ca.y) || 1;
+    m.select("circle").style("stroke", tc || null).style("stroke-width", tc ? 3 : null);
+    m.node().__p = {x:pt.x, y:pt.y, a:ang, o:relSlot(r)*22, nx:-(cb.y - ca.y)/dl, ny:(cb.x - ca.x)/dl};
     m.select(".ra").attr("d", ARROW[r.dir] || "");
     m.on("click", (e) => { e.stopPropagation(); openRel(r.id); });
   });
@@ -1604,7 +1612,7 @@ function onLyZoom(){
   d3.select("#lyGrid .g-min").attr("stroke-width", 1/k);
   d3.select("#lyGrid .g-maj").attr("stroke-width", 1.6/k);
   LY.gb.selectAll("g.blk").each(function(id){ if(LAYOUT.has(id)) placeHandle(this, id); });
-  LY.gr.selectAll(".rmk").attr("transform", function(){ const p = this.__p || {x:0,y:0,a:0}; return `translate(${p.x},${p.y}) scale(${1/k}) rotate(${p.a})`; });
+  LY.gr.selectAll(".rmk").attr("transform", function(){ const p = this.__p || {x:0,y:0,a:0}, o = (p.o || 0)/k; return `translate(${p.x + (p.nx || 0)*o},${p.y + (p.ny || 0)*o}) scale(${1/k}) rotate(${p.a})`; });
 }
 
 function lySnap(id, x, y, skip){
@@ -1920,11 +1928,11 @@ function showSelPanel(id){
     </div>
     <h4>العلاقات (${rels.length})</h4>
     <ul class="lp-rels">${rels.map(r => { const other = parts.get(r.a === id ? r.b : r.a);
-      return `<li><button data-rel="${r.id}"><span class="nm">${esc(other ? other.n : "")}</span><small>${isCtrlRel(r) ? esc(sensVal(r, DEV_CTRL)) + " السير ده" : esc(DIRS[r.dir]) + (r.params.length ? " · " + r.params.map(x => esc(x.name)).join("، ") : "")}</small></button></li>`; }).join("") || `<li class="empty">مفيش علاقات</li>`}</ul>
+      return `<li><button data-rel="${r.id}"><span class="nm">${esc(other ? other.n : "")}</span><small>${isCtrlRel(r) ? esc(sensVal(r, DEV_CTRL)) + " السير ده" : (relType(r) ? esc(relType(r)) + " · " : "") + esc(DIRS[r.dir]) + (r.params.some(x => x.name !== REL_T) ? " · " + r.params.filter(x => x.name !== REL_T).map(x => esc(x.name)).join("، ") : "")}</small></button></li>`; }).join("") || `<li class="empty">مفيش علاقات</li>`}</ul>
     <h4>الأجهزة (${sens.length})</h4>
     <ul class="lp-rels">${sens.map(x => { const [nS, nE] = flowEnds(fl), sd = x.side*(fl < 0 ? -1 : 1), hv = parseFloat(sensVal(x.r, DEV_H)), ct = ctrlOf(x.sid);
       return `<li><button data-sens="${x.r.id}"><span class="nm">${esc((parts.get(x.sid) || {}).n || x.sid)}</span><small>${DEV_KINDS[devKindOf(x.sid, x.r)]} · ${Math.round(x.d*10)/10} سم من ${nS} · ${Math.round((o.l - x.d)*10)/10} سم من ${nE} · ${sd > 0 ? "يمين" : "شمال"}${fl ? " مع اتجاه المنتج" : ""}${hv >= 0 ? ` · ارتفاعه ${hv} سم` : ""}${ct.length ? " · " + ct.map(c => c.act + " " + esc((lyPart(c.t) || {}).n || c.t)).join("، ") : ""}</small></button></li>`; }).join("") || `<li class="empty">مفيش أجهزة متحطة</li>`}</ul>
-    ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpSensAdd">+ جهاز</button></div>` : ""}<div id="lpSensForm"></div>`;
+    ${ed ? `<div class="lp-act"><button class="chipbtn" id="lpRelAdd">+ علاقة</button><button class="chipbtn" id="lpSensAdd">+ جهاز</button></div>` : ""}<div id="lpRelForm"></div><div id="lpSensForm"></div>`;
   $("#lyPanel").hidden = false;
   $("#lyPanel").querySelectorAll("[data-dist]").forEach(b => b.addEventListener("click", () => distStart(id)));
   const gdS = $("#lpGd"); if(gdS && ed) gdS.addEventListener("change", () => { o.gd = gdS.value; lyQueue(id); });
@@ -1933,6 +1941,14 @@ function showSelPanel(id){
   $("#lyPanel").querySelectorAll("[data-sens]").forEach(b => b.addEventListener("click", () => ed ? sensForm(id, RELS.get(b.dataset.sens)) : openPart(sensOf(id).find(x => x.r.id === b.dataset.sens).sid)));
   if(!ed) return;
   const sa = $("#lpSensAdd"); if(sa) sa.addEventListener("click", () => sensForm(id, null));
+  const ra = $("#lpRelAdd"); if(ra) ra.addEventListener("click", () => {
+    const opts = [...LAYOUT.keys()].filter(j => j !== id && !isSlot(j) && parts.get(j)).map(j => [j, parts.get(j).n]).sort((x, y) => x[1].localeCompare(y[1], "ar"));
+    $("#lpRelForm").innerHTML = `<div class="ed"><label class="ef"><span>العلاقة مع</span><select id="lrB">${opts.map(([j, n]) => `<option value="${j}">${esc(n)}</option>`).join("")}</select></label>
+      <label class="ef"><span>نوع العلاقة</span><select id="lrT"><option value="">من غير نوع</option>${Object.keys(REL_TYPES).map(t => `<option>${t}</option>`).join("")}</select></label>
+      <div class="err" id="lrErr"></div><div class="card-actions"><button class="btn" id="lrGo">اعمل العلاقة</button></div></div>`;
+    $("#lrGo").addEventListener("click", async () => { const t = $("#lrT").value; $("#lrGo").disabled = true;
+      try{ await relNew(id, $("#lrB").value, t); }catch(err){ $("#lrErr").textContent = "ما اتحفظتش [" + err.message + "]"; $("#lrGo").disabled = false; } });
+  });
   const upd = () => { const l = toCm($("#lpL").value), w = toCm($("#lpW").value); if(!(l > 0 && w > 0)) return; o.l = l; o.w = w; renderLayout(); lyQueue(id); };
   $("#lpL").addEventListener("change", upd); $("#lpW").addEventListener("change", upd);
   const updHZ = () => { const h = toCm($("#lpH").value), z = toCm($("#lpZ").value), v2 = $("#lpZ2").value.trim(), z2 = v2 === "" ? null : toCm(v2); if(h < 0 || z < 0 || z2 < 0) return; o.h = h; o.z = z; o.z2 = z2; lyQueue(id); };
@@ -2030,7 +2046,7 @@ function sensForm(beltId, rel, pre){
     // بيوقف أو بيشغل إيه: علاقة لكل سير، واللي اتشال من الفورم بيتشال
     const have = ctrlOf(sid);
     for(const w of want){ const ex = have.find(h => h.t === w.t); if(ex && ex.act === w.act) continue;
-      const cr = { id:ex ? ex.r.id : "", a:sid, b:w.t, dir:"", notes:ex ? ex.r.notes : "", params:[{ name:DEV_CTRL, value:w.act, desc:"الجهاز " + w.act + " السير ده" }] };
+      const cr = { id:ex ? ex.r.id : "", a:sid, b:w.t, dir:"", notes:ex ? ex.r.notes : "", params:[{ name:DEV_CTRL, value:w.act, desc:"الجهاز " + w.act + " السير ده" }, { name:REL_T, value:"إيقاف وتشغيل", desc:"" }] };
       try{ const res = await post({action:"relSave", rel:cr}); cr.id = res.id || cr.id; RELS.set(cr.id, cr); }catch(err){ bad++; } }
     for(const h of have.filter(h => !want.some(w => w.t === h.t))){ try{ await post({action:"relDelete", id:h.r.id}); RELS.delete(h.r.id); }catch(err){ bad++; } }
     renderLayout(); showSelPanel(beltId); lyDevCount();
@@ -2158,7 +2174,8 @@ $("#lyPanel").addEventListener("click", e => {
 let RE = null;
 function openRel(rid, note){
   const r = RELS.get(rid); if(!r) return;
-  RE = {id:r.id, a:r.a, b:r.b, dir:r.dir, notes:r.notes, params:r.params.map(x => ({...x}))};
+  RE = {id:r.id, a:r.a, b:r.b, dir:r.dir, notes:r.notes, type:relType(r), params:r.params.filter(x => (x.name || "").trim() !== REL_T).map(x => ({...x}))};
+  const nSame = [...RELS.values()].filter(x => relPair(x) === relPair(r)).length;
   const A = parts.get(r.a), B = parts.get(r.b), ed = USER.edit;
   const names = [...new Set([...PARAM_PRESETS, ...[...RELS.values()].flatMap(x => x.params.map(p => p.name))])].filter(Boolean);
   $("#card").innerHTML = `
@@ -2172,12 +2189,14 @@ function openRel(rid, note){
     </div>
   </div>
   <div class="card-bd ed">
+    <label class="ef"><span>نوع العلاقة</span><select id="reType" ${ed?"":"disabled"}><option value="">من غير نوع</option>${[...Object.keys(REL_TYPES), ...(RE.type && !REL_TYPES[RE.type] ? [RE.type] : [])].map(t => `<option ${t===RE.type?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+    ${nSame > 1 ? `<div class="demo">بين الجزأين دول ${nSame} علاقات</div>` : ""}
     <label class="ef"><span>اتجاه الحركة</span><select id="reDir" ${ed?"":"disabled"}>${Object.entries(DIRS).map(([k,v]) => `<option value="${k}" ${k===r.dir?"selected":""}>${v}</option>`).join("")}</select></label>
     <div class="ef"><span>البارامترات</span><div id="reParams"></div>${ed ? `<button class="btn ghost" id="reAddP" type="button">+ بارامتر</button>` : ""}</div>
     <datalist id="reNames">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
     <label class="ef"><span>ملاحظات</span><textarea id="reNotes" rows="3" ${ed?"":"disabled"}>${esc(r.notes)}</textarea></label>
     <div class="err" id="reErr"></div>
-    ${ed ? `<div class="card-actions"><button class="btn" id="reSave">حفظ</button><button class="btn ghost danger" id="reDel">حذف العلاقة</button></div>` : ""}
+    ${ed ? `<div class="card-actions"><button class="btn" id="reSave">حفظ</button><button class="btn ghost" id="reMore" type="button">+ علاقة تانية بينهم</button><button class="btn ghost danger" id="reDel">حذف العلاقة</button></div>` : ""}
   </div>`;
   renderParams();
   $("#modal").hidden = false; $("#card").scrollTop = 0;
@@ -2185,6 +2204,13 @@ function openRel(rid, note){
   $("#reAddP").addEventListener("click", () => { syncParams(); RE.params.push({name:"", value:"", desc:""}); renderParams(); const ins = document.querySelectorAll("#reParams .pn"); ins[ins.length-1].focus(); });
   $("#reSave").addEventListener("click", saveRel);
   $("#reDel").addEventListener("click", delRel);
+  $("#reMore").addEventListener("click", async () => { $("#reMore").disabled = true; try{ await relNew(RE.a, RE.b, ""); }catch(err){ $("#reErr").textContent = "ما اتحفظتش [" + err.message + "]"; $("#reMore").disabled = false; } });
+}
+async function relNew(a, b, type){
+  const rel = {id:"", a, b, dir:"", notes:"", params:type ? [{name:REL_T, value:type, desc:""}] : []};
+  const res = await post({action:"relSave", rel}); rel.id = res.id; RELS.set(rel.id, rel);
+  renderRels(); if(typeof t3RelRefresh === "function") t3RelRefresh(); if(LY.mode === "sel" && LY.sel) showSelPanel(LY.sel);
+  openRel(rel.id, "علاقة جديدة");
 }
 function renderParams(){
   const ed = USER.edit, dis = ed ? "" : "disabled";
@@ -2202,7 +2228,7 @@ function syncParams(){
 }
 async function saveRel(){
   syncParams();
-  const rel = {id:RE.id, a:RE.a, b:RE.b, dir:$("#reDir").value, notes:$("#reNotes").value.trim(), params:RE.params.filter(p => p.name)};
+  const ty = $("#reType").value, rel = {id:RE.id, a:RE.a, b:RE.b, dir:$("#reDir").value, notes:$("#reNotes").value.trim(), params:[...RE.params.filter(p => p.name && p.name !== REL_T), ...(ty ? [{name:REL_T, value:ty, desc:""}] : [])]};
   $("#reSave").disabled = true; $("#reErr").textContent = "";
   try{
     await post({action:"relSave", rel});
@@ -4972,11 +4998,11 @@ function t3FlowStep(dt){
 /* لون كل علاقة حسب "نوع الوصلة" */
 const T3_PAL = ["#2563eb","#16a34a","#f59e0b","#dc2626","#7c3aed","#0891b2","#db2777","#65a30d","#ea580c","#4f46e5"];
 const T3_NONE = "#94a3b8";
-function t3JointOf(r){ const p = (r.params || []).find(x => (x.name || "").trim() === "نوع الوصلة"); return p && String(p.value || "").trim() || ""; }
+function t3JointOf(r){ return relType(r); }
 function t3RelEmpty(r){ return !r.dir && !(r.params || []).some(x => x.name) && !(r.notes || "").trim(); }
 function t3RelShown(r){ return LAYOUT.has(r.a) && LAYOUT.has(r.b) && (T3.showEmpty || !t3RelEmpty(r)); }
 function t3RelColor(r){
-  const j = t3JointOf(r); if(!j) return T3_NONE;
+  const j = t3JointOf(r); if(!j) return T3_NONE; if(REL_TYPES[j]) return REL_TYPES[j];
   const keys = [...new Set([...RELS.values()].map(t3JointOf).filter(Boolean))].sort();
   return T3_PAL[keys.indexOf(j) % T3_PAL.length];
 }
@@ -4985,7 +5011,7 @@ function t3Legend(){
   const cnt = new Map(); let none = 0;
   RELS.forEach(r => { if(!t3RelShown(r)) return; const j = t3JointOf(r); if(j) cnt.set(j, (cnt.get(j) || 0) + 1); else none++; });
   const keys = [...new Set([...RELS.values()].map(t3JointOf).filter(Boolean))].sort();
-  el.innerHTML = keys.filter(k => cnt.has(k)).map(k => `<span><i style="background:${T3_PAL[keys.indexOf(k) % T3_PAL.length]}"></i>${esc(k)} (${cnt.get(k)})</span>`).join("")
+  el.innerHTML = keys.filter(k => cnt.has(k)).map(k => `<span><i style="background:${REL_TYPES[k] || T3_PAL[keys.indexOf(k) % T3_PAL.length]}"></i>${esc(k)} (${cnt.get(k)})</span>`).join("")
     + (none ? `<span><i style="background:${T3_NONE}"></i>من غير نوع (${none})</span>` : "");
 }
 function t3RelGlow(W){
@@ -4998,6 +5024,7 @@ function t3RelGlow(W){
     const p = relPoint(r); let x = p.x/100, z = p.y/100;
     const onIt = id => { const S = t3Seg(id), t = (x - S.cx)*S.ux + (z - S.cz)*S.uz, n = -(x - S.cx)*S.uz + (z - S.cz)*S.ux; return Math.abs(t) <= S.L/2 + 0.02 && Math.abs(n) <= S.o.w/200 + 0.02; };
     if(!onIt(r.a) && !onIt(r.b)){ const f = r.dir === "ba" ? r.b : r.a, S = t3Seg(f), T = t3Seg(f === r.a ? r.b : r.a), q = t3Pt(S, t3Proj(S, T.cx, T.cz)); x = q.x; z = q.z; }
+    { const sl = relSlot(r); if(sl){ const A = centerOf(r.a), B = centerOf(r.b), dl = Math.hypot(B.x - A.x, B.y - A.y) || 1; x += -(B.y - A.y)/dl*sl*0.28; z += (B.x - A.x)/dl*sl*0.28; } }
     const hOf = id => { const S = t3Seg(id); if(!(S.h0 || S.h1)) return (LAYOUT.get(id).h || 0)/100; return t3Pt(S, t3Proj(S, x, z)).y; };
     const y = Math.max(hOf(r.a), hOf(r.b)) + 0.1, col = new THREE.Color(t3RelColor(r));
     const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(T3.relSize);
