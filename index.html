@@ -455,7 +455,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .home-acts button.pri{background:#1f6fd1;border-color:#1f6fd1;color:#fff}
 .home-map{background:#fff;border:1px solid #e1e6f2;border-radius:18px;padding:12px;box-shadow:0 6px 24px rgba(20,40,90,.06)}
 .home-map svg{width:100%;height:auto;display:block}
-.home-nums{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.home-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .home-nums div{background:#fff;border:1px solid #e1e6f2;border-radius:16px;padding:16px 14px}
 .home-nums b{display:block;font-size:28px;color:#0d1b4c;font-variant-numeric:tabular-nums}
 .home-nums span{color:#5a6687;font-size:14px}
@@ -1122,8 +1122,7 @@ function buildHome(){
   const el = $("#homeIn"); if(!el) return;
   const conv = [...LAYOUT.entries()].filter(([id, o]) => (o.z || 0) > 0 || (o.z2 || 0) > 0);
   const len = conv.reduce((a, [, o]) => a + o.l, 0)/100;
-  const st = Object.entries(T3_STPOS).filter(([id]) => LAYOUT.has(id)).reduce((a, [, v]) => a + v.length, 0);
-  const nums = [[parts.size, "جزء متسجل"], [boxes.length, "صندوق"], [conv.length, "سير وخط"], [Math.round(len), "متر خطوط"], [st, "محطة شغل"]];
+  const nums = [[parts.size, "جزء متسجل"], [boxes.length, "صندوق"], [conv.length, "سير وخط"], [Math.round(len), "متر خطوط"]];
 
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; LAYOUT.forEach(o => { x0 = Math.min(x0, o.x); y0 = Math.min(y0, o.y); x1 = Math.max(x1, o.x + o.l); y1 = Math.max(y1, o.y + o.w); });
   const pad = 60, vb = `${x0 - pad} ${y0 - pad} ${x1 - x0 + pad*2} ${y1 - y0 + pad*2}`;
@@ -1133,7 +1132,7 @@ function buildHome(){
     .map(([id, o]) => `<button data-hm="${id}"><b>${esc((lyPart(id) || {}).n || id)}</b><span>${fmtLen(o.l)}</span></button>`).join("");
   el.innerHTML = `
     <div class="home-hero">
-      <div><h1>خط تجميع الغسالات</h1><p>الخط متفكك ومتشحن للعراق. كل جزء ليه كود وصندوق، ومكانه في الرسمة والـ 3D.</p>
+      <div><h1>خط تجميع الغسالات</h1><p>أجزاء الخط بأكوادها وصناديقها، والرسمة والـ 3D.</p>
         <div class="home-acts"><button class="pri" id="hmTour">ابدأ جولة 3D</button><button id="hm3d">افتح الـ 3D</button><button id="hmShip">الصناديق</button><button id="hmScan">امسح كود</button></div></div>
     </div>
     <div class="home-map"><svg viewBox="${vb}" role="img" aria-label="رسمة الخط من فوق">${rects}</svg></div>
