@@ -444,6 +444,37 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
 .ly-save[data-s="pending"],.ly-save[data-s="saving"]{color:#FFE08A}
 .ly-save[data-s="err"]{color:#FF8A8A;cursor:pointer;text-decoration:underline}
 .ly-empty{position:absolute;inset:45% 0 auto;text-align:center;color:var(--dim);pointer-events:none}
+/* صفحة البداية: فاتحة */
+.home{position:absolute;inset:0;overflow:auto;background:#f4f6fb;color:#16213d;color-scheme:light}
+.home-in{max-width:1080px;margin:0 auto;padding:28px 20px 40px;display:grid;gap:22px}
+.home-hero{display:block}
+.home-hero h1{margin:0 0 8px;font-size:30px;line-height:1.25;color:#0d1b4c}
+.home-hero p{margin:0;color:#4a5677;font-size:16px;line-height:1.7}
+.home-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.home-acts button{border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer;border:1px solid #cfd7ea;background:#fff;color:#16213d}
+.home-acts button.pri{background:#1f6fd1;border-color:#1f6fd1;color:#fff}
+.home-map{background:#fff;border:1px solid #e1e6f2;border-radius:18px;padding:12px;box-shadow:0 6px 24px rgba(20,40,90,.06)}
+.home-map svg{width:100%;height:auto;display:block}
+.home-nums{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.home-nums div{background:#fff;border:1px solid #e1e6f2;border-radius:16px;padding:16px 14px}
+.home-nums b{display:block;font-size:28px;color:#0d1b4c;font-variant-numeric:tabular-nums}
+.home-nums span{color:#5a6687;font-size:14px}
+.home-lines{background:#fff;border:1px solid #e1e6f2;border-radius:16px;padding:6px 0}
+.home-lines button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:none;padding:11px 18px;font-size:15px;color:#16213d;cursor:pointer;text-align:right}
+.home-lines button+button{border-top:1px solid #eef1f8}
+.home-lines button span{color:#5a6687;font-variant-numeric:tabular-nums}
+.home-lines button:hover{background:#f4f7ff}
+.home h2{margin:0 0 10px;font-size:18px;color:#0d1b4c}
+@media (max-width:760px){.home-nums{grid-template-columns:repeat(2,1fr)}.home-hero h1{font-size:24px}}
+.t3-tour{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:10px;align-items:center;padding:8px 10px 8px 16px;border-radius:14px;background:rgba(255,255,255,.94);color:#16213d;border:1px solid #d8deec;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.t3-tour{max-width:min(92vw,640px)}
+@media (max-width:760px){.t3-tour{top:120px;font-size:14px;width:max-content}}
+.t3-tour button{border:1px solid #cfd7ea;background:#fff;border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:700;color:#16213d}
+.ly-ask{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;padding:12px 14px;border-radius:14px;background:rgba(10,15,46,.97);border:1px solid var(--glass-line);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(560px,92vw)}
+.part-line{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.conn{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.conn button{width:100%;text-align:right;display:flex;justify-content:space-between;gap:10px;border:1px solid var(--glass-line);background:var(--glass);border-radius:10px;padding:9px 12px;color:var(--ink);cursor:pointer}
+.conn small{color:var(--muted)}
 .ly-toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:4;padding:10px 16px;border-radius:12px;background:rgba(10,15,46,.96);border:1px solid var(--glass-line);font-size:14px}
 .ly-panel{position:absolute;top:66px;left:16px;bottom:16px;width:min(340px,calc(100% - 32px));z-index:4;overflow:auto;padding:14px;border-radius:16px;background:rgba(10,15,46,.96);border:1px solid var(--glass-line);box-shadow:0 20px 50px -20px #000}
 .lp-hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:4px}
@@ -550,7 +581,8 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
   <header class="top">
     <div class="brand"><span class="wordmark">ELARABY</span><span class="sep"></span><span class="ttl">شحنة خط العراق</span></div>
     <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="ship" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>الصناديق</button>
+      <button role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>البداية</button>
+      <button role="tab" data-tab="ship" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>الصناديق</button>
       <a href="./boxes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M7 6v12M11 6v12M15 6v12M18.5 6v12"/></svg>الكونتينرات</a>
       <button role="tab" data-tab="tree" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="19" cy="12" r="2"/><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M17 12H8M14 12c-2 0-2-7-6-7M14 12c-2 0-2 7-6 7"/></svg>الشجرة</button>
       <button role="tab" data-tab="layout" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7"/><rect x="11" y="4" width="10" height="4"/><rect x="3" y="11" width="13" height="9"/><path d="M16 14h5v6h-5"/></svg>Layout</button>
@@ -559,13 +591,15 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
       <button role="tab" data-tab="search" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>البحث</button>
     </nav>
     <span class="offline" id="offline" hidden>بدون إنترنت</span>
+    <button class="chipbtn" id="guestBtn" hidden>لينك الضيف</button>
     <span class="who" id="who"></span>
     <button class="icon-btn" id="logout" aria-label="تسجيل الخروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg></button>
     <button class="icon-btn" id="topScan" aria-label="مسح QR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></button>
   </header>
 
   <div class="pages">
-    <section class="page" id="pg-ship">
+    <section class="page home" id="pg-home" hidden><div class="home-in" id="homeIn"></div></section>
+    <section class="page" id="pg-ship" hidden>
       <div class="ship-wrap">
         <div class="finder2">
           <input id="bq" type="search" placeholder="ابحث باسم الجزء أو الكود" aria-label="ابحث عن جزء">
@@ -614,6 +648,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
       <svg id="lySvg" aria-label="مخطط الخط"></svg>
       <div class="ly-empty" id="lyEmpty" hidden>المخطط فاضي</div>
       <div class="ly-toast" id="lyToast" hidden></div>
+      <div class="ly-ask" id="lyAsk" hidden></div>
       <aside class="ly-panel" id="lyPanel" hidden></aside>
     </section>
 
@@ -639,6 +674,7 @@ button.chip{cursor:pointer;background:rgba(255,181,71,.18);color:#FFE08A}
       </div>
       <canvas id="t3Map" aria-label="خريطة الخط"></canvas>
       <div class="t3-msg" id="t3Msg" hidden></div>
+      <div class="t3-tour" id="t3Tour" hidden><span id="t3TourT"></span><button id="t3TourX">وقف الجولة</button></div>
       <aside class="t3-card" id="t3Card" hidden></aside>
     </section>
 
@@ -717,7 +753,7 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ================= data ================= */
 const TYPE = {"M":["ميكانيكا","M"],"E":["كهرباء","E"],"M&E":["ميكانيكا وكهرباء","ME"],"Parent":["قسم","P"],"Main part":["الخط","P"],"":["بدون تصنيف",""]};
 const TYPE_COLOR = {M:"#6EA8FF",E:"#FFD166",ME:"#5EE6C8",P:"#C59BFF","":"#8E95B8"};
-let parts = new Map(), kids = new Map(), ROOT = null, boxes = [], boxById = new Map(), USER = {name:"", media:false, edit:false};
+let BOXINFO = new Map(), parts = new Map(), kids = new Map(), ROOT = null, boxes = [], boxById = new Map(), USER = {name:"", media:false, edit:false};
 const pathOf = id => { const out=[]; let c=parts.get(id), g=0; while(c && g++<25){ out.unshift(c); c=parts.get(c.p); } return out; };
 const descendants = id => { const out=[]; (kids.get(id)||[]).forEach(k=>{ out.push(k); out.push(...descendants(k)); }); return out; };
 const tyOf = o => TYPE[o.t] || TYPE[""];
@@ -782,9 +818,11 @@ function ingest(d){
   parts.forEach(o => { if(o.p){ (kids.get(o.p) || kids.set(o.p,[]).get(o.p)).push(o.id); } });
   const map = new Map();
   parts.forEach(o => { if(o.box){ if(!map.has(o.box)) map.set(o.box,[]); map.get(o.box).push(o.id); } });
+  BOXINFO = new Map((d.boxes || []).filter(b => +b.n > 0).map(b => [normBox(String(b.n)), b]));
+  BOXINFO.forEach((b, id) => { if(!map.has(id)) map.set(id, []); });
   boxes = [...map.entries()].map(([id,ids]) => ({
-    id, no: id.startsWith("BOX-") ? id.slice(4) : id, parts: ids,
-    sections: [...new Set(ids.map(pid => (pathOf(pid)[1] || parts.get(pid)).n))]
+    id, no: id.startsWith("BOX-") ? id.slice(4) : id, parts: ids, info: BOXINFO.get(id) || null,
+    sections: ids.length ? [...new Set(ids.map(pid => (pathOf(pid)[1] || parts.get(pid)).n))] : (BOXINFO.get(id) ? [BOXINFO.get(id).belt].filter(Boolean) : [])
   })).sort((a,b) => ((parseInt(a.no,10)||1e9) - (parseInt(b.no,10)||1e9)) || a.no.localeCompare(b.no));
   boxById = new Map(boxes.map(b=>[b.id,b]));
   searchIndex = [...parts.values()].map(o => [o, norm(o.n)+" "+o.id+" "+norm(o.box)]);
@@ -833,7 +871,7 @@ function buildShip(){
   if(SHIP.built) return; SHIP.built = true;
   if(!boxes.length){ $("#boxes").innerHTML = `<div class="empty" style="grid-column:1/-1">لسه مفيش أرقام صناديق في الشيت</div>`; return; }
   $("#boxes").innerHTML = boxes.map((b,i) => `
-    <button class="bx" data-box="${b.id}" style="--i:${i}" aria-label="صندوق ${b.no}، ${b.parts.length} جزء">
+    <button class="bx" data-box="${b.id}" style="--i:${i}" aria-label="صندوق ${b.no}، ${b.parts.length ? b.parts.length + " جزء" : esc((b.info && b.info.c) || "")}">
       <span class="hits"></span>
       <span class="cube" aria-hidden="true">
         <span class="f inside"></span>
@@ -844,7 +882,7 @@ function buildShip(){
         <span class="lid a"></span><span class="lid b"></span>
       </span>
       <span class="shadow" aria-hidden="true"></span>
-      <span class="cap">${b.parts.length} جزء</span>
+      <span class="cap">${b.parts.length ? b.parts.length + " جزء" : esc((b.info && b.info.c) || (b.info && b.info.belt) || "")}</span>
     </button>`).join("");
   $("#boxes").querySelectorAll(".bx").forEach(el => el.addEventListener("click", () => {
     const q = $("#bq").value.trim();
@@ -857,21 +895,24 @@ function runBoxSearch(){
   const exact = parts.get(extractId(q));
   const hits = exact ? [exact] : findParts(q, 5000);
   const per = new Map(); hits.forEach(o => { if(o.box) per.set(o.box, (per.get(o.box)||0)+1); });
+  { const nq = norm(q), bn = /^\d+$/.test(q) ? normBox(q) : ""; boxes.forEach(b => { if(per.has(b.id)) return; const bi = b.info; if(b.id === bn || (bi && nq.length > 1 && (norm(bi.c || "").includes(nq) || norm(bi.belt || "").includes(nq)))) per.set(b.id, 0); }); }
   const noBox = hits.filter(o => !o.box).length;
   wrap.classList.add("searching");
   wrap.querySelectorAll(".bx").forEach(el => {
-    const n = per.get(el.dataset.box) || 0;
-    el.classList.toggle("match", n>0);
-    el.querySelector(".hits").textContent = n;
+    const n = per.get(el.dataset.box);
+    el.classList.toggle("match", n != null);
+    el.querySelector(".hits").textContent = n || "✓";
   });
-  const inB = hits.length - noBox, rest = noBox ? (inB ? `، و${noBox} لسه من غير صندوق` : `، لسه مش في صناديق`) : "";
-  $("#bqMsg").textContent = !hits.length ? "مفيش جزء بالاسم أو الكود ده" : !inB ? `${hits.length} نتيجة${rest}` : (per.size===1 ? `${inB} نتيجة في صندوق واحد` : `${inB} نتيجة في ${per.size} صناديق`) + rest;
+  const boxOnly = [...per.values()].filter(v => v === 0).length;
+  const inB = hits.length - noBox, rest = noBox && USER.edit ? (inB ? `، و${noBox} لسه من غير صندوق` : `، لسه مش في صناديق`) : "";
+  $("#bqMsg").textContent = !hits.length && boxOnly ? (boxOnly === 1 ? "صندوق واحد مطابق" : `${boxOnly} صناديق مطابقة`) : !hits.length ? "مفيش جزء بالاسم أو الكود ده" : !inB ? `${hits.length} نتيجة${rest}` : (per.size===1 ? `${inB} نتيجة في صندوق واحد` : `${inB} نتيجة في ${per.size} صناديق`) + rest;
   return {hits, exact};
 }
 $("#bq").addEventListener("input", runBoxSearch);
 $("#bq").addEventListener("keydown", e => {
   if(e.key !== "Enter") return;
-  const r = runBoxSearch(); if(!r || !r.hits.length) return;
+  const r = runBoxSearch(); if(!r) return;
+  if(!r.hits.length){ const m = $("#boxes .bx.match"); if(m) openBox(m.dataset.box); return; }
   const first = r.hits.find(o => o.box);
   if(!first){ openPart(r.hits[0].id); return; }
   openBox(first.box, first.id, r.exact ? "" : $("#bq").value.trim());
@@ -886,7 +927,8 @@ function openBox(id, hitId, q=""){
   document.querySelectorAll(".bx").forEach(el => el.classList.toggle("sel", el.dataset.box===id));
   $("#drNo").textContent = b.no;
   $("#drTitle").textContent = `صندوق ${b.no}`;
-  $("#drSub").textContent = `${b.parts.length} جزء من ${b.sections.join("، ")}`;
+  const bi = b.info, sz = bi && bi.l ? ` · ${bi.l} × ${bi.w} × ${bi.h} م` : "";
+  $("#drSub").textContent = (b.parts.length ? `${b.parts.length} جزء من ${b.sections.join("، ")}` : `${bi ? [bi.belt, bi.c].filter(Boolean).join(" · ") : ""}`) + sz;
   $("#drq").value = q || "";
   renderBoxList(hitId);
   $("#drawer").classList.add("open");
@@ -896,7 +938,7 @@ function renderBoxList(hitId){
   const b = currentBox; if(!b) return;
   const v = norm($("#drq").value);
   const list = b.parts.map(pid=>parts.get(pid)).filter(o => !v || norm(o.n).includes(v) || o.id.includes(v));
-  $("#drList").innerHTML = list.length ? list.map(o=>rowHtml(o,null,o.id===hitId)).join("") : `<li class="empty">مفيش جزء بالاسم أو الكود ده في الصندوق</li>`;
+  $("#drList").innerHTML = list.length ? list.map(o=>rowHtml(o,null,o.id===hitId)).join("") : `<li class="empty">${b.parts.length ? "مفيش جزء بالاسم أو الكود ده في الصندوق" : "أجزاء الصندوق ده لسه متسجلتش في القايمة"}</li>`;
 }
 function closeBox(){ $("#drawer").classList.remove("open"); currentBox=null; document.querySelectorAll(".bx.sel").forEach(el=>el.classList.remove("sel")); }
 $("#drClose").addEventListener("click", closeBox);
@@ -1020,6 +1062,100 @@ $("#radarBtn").addEventListener("click", () => openScanner());
 /* ================= part modal ================= */
 function qrSvg(id){ try{ const q=qrcode(0,"M"); q.addData(location.href.split("#")[0].split("?")[0]+"?id="+id); q.make(); return q.createSvgTag({cellSize:4,margin:0,scalable:true}); }catch(e){ return ""; } }
 const field = (label,val) => `<div><dt>${label}</dt><dd class="${val?"":"none"}">${val?esc(val):"لم تُدخل بعد"}</dd></div>`;
+/* مكان القطعة: في Layout نفسها، أو جهاز متركب على سير، أو جوه جزء مترسوم */
+function partPlace(id){
+  if(LAYOUT.has(id)) return { kind:"ly", id };
+  const r = [...RELS.values()].find(x => isSensRel(x) && (x.a === id || x.b === id) && LAYOUT.has(x.a === id ? x.b : x.a));
+  if(r) return { kind:"dev", id, belt:r.a === id ? r.b : r.a };
+  let c = parts.get(id), seen = new Set();
+  while(c && c.p && !seen.has(c.p)){ seen.add(c.p); if(LAYOUT.has(c.p) && c.p !== ROOT) return { kind:"in", id:c.p, of:id }; c = parts.get(c.p); }
+  return null;
+}
+function lineOf(id){ const p = partPlace(id); if(!p || p.kind === "ly") return ""; const at = p.kind === "dev" ? p.belt : p.id; return (p.kind === "dev" ? "على " : "جوه ") + ((lyPart(at) || {}).n || at); }
+function connHtml(id){
+  const rs = [...RELS.values()].filter(r => (r.a === id || r.b === id) && LAYOUT.has(r.a) && LAYOUT.has(r.b));
+  if(!rs.length) return "";
+  const li = rs.map(r => { const ot = r.a === id ? r.b : r.a, nm = (lyPart(ot) || {}).n || ot;
+    const sub = isSensRel(r) ? `بعد ${sensVal(r, SENS_D)} سم من بداية السير` : isCtrlRel(r) ? `${sensVal(r, DEV_CTRL)} السير ده` : [relType(r), r.dir ? DIRS[r.dir] : ""].filter(Boolean).join(" · ");
+    return `<li><button data-open="${ot}"><span>${esc(nm)}</span><small>${esc(sub)}</small></button></li>`; }).join("");
+  return `<h3>متوصل بإيه</h3><ul class="conn">${li}</ul>`;
+}
+const t3Up = () => !!(T3.P && T3.setMode && T3.hits && T3.hits.length && T3.T);
+async function t3Ready(){ for(let i = 0; i < 600 && !t3Up(); i++) await new Promise(r => setTimeout(r, 50)); return t3Up(); }
+function t3Banner(txt, btn){ const b = $("#t3Tour"); if(!txt){ b.hidden = true; return; } $("#t3TourT").textContent = txt; $("#t3TourX").textContent = btn || "اقفل"; b.hidden = false; }
+// تحريك الكاميرا بنعومة لهدف
+function t3Glide(to, ms){ const from = Object.assign({}, T3.T), t0 = performance.now(); ms = ms || 1600;
+  let da = ((to.az - from.az) % (2*Math.PI) + 3*Math.PI) % (2*Math.PI) - Math.PI;
+  return new Promise(res => { const step = now => { if(T3.glideStop){ res(false); return; } const k = Math.min(1, (now - t0)/ms), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+    ["cx", "cz", "ty", "dist", "el"].forEach(q => T3.T[q] = from[q] + (to[q] - from[q])*e); T3.T.az = from.az + da*e;
+    if(k < 1) requestAnimationFrame(step); else res(true); }; requestAnimationFrame(step); }); }
+async function showIn3d(id){
+  const pl = partPlace(id); if(!pl) return;
+  $("#modal").hidden = true; setTab("3d"); if(!(await t3Ready())) return;
+  T3.setMode("top"); T3.glideStop = false;
+  const THREE = T3.THREE, bx = new THREE.Box3();
+  let obj = null;
+  if(pl.kind === "dev"){ obj = (T3.sensHits || []).find(h => h.userData.sens === id); }
+  if(!obj){ obj = T3.hits.find(h => h.userData.id === (pl.kind === "dev" ? pl.belt : pl.id)); }
+  if(!obj) return;
+  obj.updateMatrixWorld(true); bx.setFromObject(obj); const c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3());
+  const S = t3Seg(pl.kind === "dev" ? pl.belt : pl.id), az = Math.atan2(-S.uz, S.ux) + Math.PI/2;
+  const dist = pl.kind === "dev" ? 3.2 : Math.min(16, Math.max(3.5, Math.max(sz.x, sz.z)*0.7));
+  await t3Glide({ cx:c.x, cz:c.z, ty:Math.max(0.3, pl.kind === "dev" ? c.y : Math.min(c.y, 1.2)), dist, el:pl.kind === "dev" ? 0.9 : 0.55, az });
+  if(pl.kind === "dev"){ t3Card(null); t3DevLight(id); t3Banner(`${(parts.get(id) || {}).n || id} ${lineOf(id)}`); }
+  else { t3Card(pl.id, T3.hits.find(h => h.userData.id === pl.id).parent); t3Banner(pl.kind === "in" ? `${(parts.get(id) || {}).n || id} ${lineOf(id)}` : ""); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-show3d]"); if(b) showIn3d(b.dataset.show3d); });
+
+/* جولة 3D جاهزة: على الخطوط بالترتيب، وأي ضغطة على الشاشة توقفها */
+const T3_TOUR = [["62702ddd"], ["f98f6d78"], ["75592784"], ["u2d82183"], ["561aac29"], ["edf847f7"], ["c66fce3a"], ["84ade159"], ["32d7ccbb", 0.12], ["55d5fe04"], ["32d7ccbb", 0.5], ["e952cf68"], ["32d7ccbb", 0.9], ["B-901"], ["b296e25c"], ["edb50a6f"], ["c7f37e3e"]];
+let T3TOUR = null;
+function t3TourStop(){ if(!T3TOUR) return; T3TOUR.on = false; T3TOUR = null; T3.glideStop = true; t3Banner(""); }
+async function t3Tour(){
+  t3TourStop(); setTab("3d"); if(!(await t3Ready())) return;
+  T3.setMode("top"); t3Card(null); const me = T3TOUR = { on:true }; T3.glideStop = false;
+  const B = T3.bounds, stops = T3_TOUR.filter(([id]) => LAYOUT.has(id));
+  if(B){ t3Banner("الخط كله", "وقف الجولة"); await t3Glide({ cx:(B.x0 + B.x1)/2, cz:(B.z0 + B.z1)/2, ty:0.6, dist:Math.min(110, (B.x1 - B.x0)*0.62), el:0.75, az:T3.T.az }, 2200); await new Promise(r => setTimeout(r, 1800)); }
+  for(const [id, f] of stops){
+    if(!me.on) return;
+    const S = t3Seg(id), fl = beltFlow(id) || 1, u = f == null ? 0 : (fl < 0 ? 0.5 - f : f - 0.5)*S.L, p = { x:S.cx + S.ux*u, z:S.cz + S.uz*u };
+    const h = Math.max(S.h0, S.h1, ((LAYOUT.get(id) || {}).h || 0)/100*0.5, 0.5), az = Math.atan2(-S.uz, S.ux) + Math.PI/2 + 0.35;
+    t3Banner((lyPart(id) || {}).n || id, "وقف الجولة");
+    const ok = await t3Glide({ cx:p.x, cz:p.z, ty:Math.min(h, 1.1), dist:f == null ? Math.min(13, Math.max(5, S.L*0.75)) : 6.5, el:0.42, az }, 2600);
+    if(!ok || !me.on) return;
+    await new Promise(r => setTimeout(r, 2600));
+  }
+  if(me.on){ t3TourStop(); }
+}
+document.getElementById("t3TourX").addEventListener("click", () => { if(T3TOUR) t3TourStop(); else { t3Banner(""); t3DevLight(null); } });
+document.getElementById("c3d") && document.getElementById("c3d").addEventListener("pointerdown", () => { if(T3TOUR) t3TourStop(); });
+
+/* صفحة البداية */
+function buildHome(){
+  const el = $("#homeIn"); if(!el) return;
+  const conv = [...LAYOUT.entries()].filter(([id, o]) => (o.z || 0) > 0 || (o.z2 || 0) > 0);
+  const len = conv.reduce((a, [, o]) => a + o.l, 0)/100;
+  const st = Object.entries(T3_STPOS).filter(([id]) => LAYOUT.has(id)).reduce((a, [, v]) => a + v.length, 0);
+  const nums = [[parts.size, "جزء متسجل"], [boxes.length, "صندوق"], [conv.length, "سير وخط"], [Math.round(len), "متر خطوط"], [st, "محطة شغل"]];
+  // رسمة الخط من فوق، من أماكن Layout نفسها
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; LAYOUT.forEach(o => { x0 = Math.min(x0, o.x); y0 = Math.min(y0, o.y); x1 = Math.max(x1, o.x + o.l); y1 = Math.max(y1, o.y + o.w); });
+  const pad = 60, vb = `${x0 - pad} ${y0 - pad} ${x1 - x0 + pad*2} ${y1 - y0 + pad*2}`;
+  const rects = [...LAYOUT.entries()].map(([id, o]) => { const c = centerOf(id), cv = (o.z || 0) > 0 || (o.z2 || 0) > 0;
+    return `<rect data-hm="${id}" x="${-o.l/2}" y="${-o.w/2}" width="${o.l}" height="${o.w}" rx="6" transform="translate(${c.x},${c.y}) rotate(${o.r || 0})" fill="${cv ? "#cfe0fb" : "#e6e9f1"}" stroke="${cv ? "#1f6fd1" : "#9aa5bd"}" stroke-width="6" style="cursor:pointer"><title>${esc((lyPart(id) || {}).n || id)}</title></rect>`; }).join("");
+  const lines = conv.sort((a, b) => ((lyPart(a[0]) || {}).n || "").localeCompare((lyPart(b[0]) || {}).n || "", "ar"))
+    .map(([id, o]) => `<button data-hm="${id}"><b>${esc((lyPart(id) || {}).n || id)}</b><span>${fmtLen(o.l)}</span></button>`).join("");
+  el.innerHTML = `
+    <div class="home-hero">
+      <div><h1>خط تجميع الغسالات</h1><p>الخط متفكك ومتشحن للعراق. كل جزء ليه كود وصندوق، ومكانه في الرسمة والـ 3D.</p>
+        <div class="home-acts"><button class="pri" id="hmTour">ابدأ جولة 3D</button><button id="hm3d">افتح الـ 3D</button><button id="hmShip">الصناديق</button><button id="hmScan">امسح كود</button></div></div>
+    </div>
+    <div class="home-map"><svg viewBox="${vb}" role="img" aria-label="رسمة الخط من فوق">${rects}</svg></div>
+    <div class="home-nums">${nums.map(([n, t]) => `<div><b>${n.toLocaleString("en-US")}</b><span>${t}</span></div>`).join("")}</div>
+    <div><h2>الخطوط</h2><div class="home-lines">${lines}</div></div>`;
+  $("#hmTour").onclick = () => t3Tour(); $("#hm3d").onclick = () => setTab("3d"); $("#hmShip").onclick = () => setTab("ship"); $("#hmScan").onclick = () => openScanner();
+  el.querySelectorAll("[data-hm]").forEach(b => b.addEventListener("click", () => showIn3d(b.dataset.hm)));
+}
+
 function openPart(id){
   const o = parts.get(id); if(!o) return;
   const ty = tyOf(o), path = pathOf(id), ch = (kids.get(id)||[]).map(k=>parts.get(k));
@@ -1030,7 +1166,7 @@ function openPart(id){
   <div class="card-hd">
     <button class="icon-btn" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="card-code">${o.id}</div>
-    <h1>${esc(o.n)}</h1>
+    <h1>${esc(o.n)}${lineOf(id) ? `<span class="part-line">${esc(lineOf(id))}</span>` : ""}</h1>
     <div class="chips">
       <span class="chip"><span class="dot ${ty[1]}"></span>${ty[0]}</span>
       ${b?`<button class="chip" data-gobox="${b.id}">صندوق ${b.no}</button>`:""}
@@ -1049,8 +1185,11 @@ function openPart(id){
     </dl>
     <div class="card-actions">
       ${USER.edit?`<button class="btn" data-edit="${o.id}">إضافة بيانات وصور</button>`:""}
+      ${partPlace(id) ? `<button class="btn" data-show3d="${o.id}">وريني مكانه</button>` : ""}
       <button class="btn ghost" data-gotree="${o.id}">مكانه في الشجرة</button>
     </div>
+    ${partPlace(id) ? "" : `<p class="none" style="margin:8px 0 0">لسه ماتحددلوش مكان في الرسمة</p>`}
+    ${connHtml(id)}
     ${ch.length?`<h3>الأجزاء الفرعية</h3><ul class="rows">${ch.map(c=>rowHtml(c, `<span class="code">${c.box||""}</span>`)).join("")}</ul>`:""}
     <h3>كود الستيكر</h3>
     <div class="qrrow"><div class="qr">${qrSvg(o.id)}</div><span class="code" style="color:var(--muted)">${o.id}</span></div>
@@ -1320,7 +1459,8 @@ function buildItemsFilters(){
   const secs = [...(kids.get(ROOT)||[])].map(id => parts.get(id));
   const sv = $("#iSec").value, bv = $("#iBox").value;
   $("#iSec").innerHTML = `<option value="">كل الأقسام</option>` + secs.map(s => `<option value="${s.id}">${esc(s.n)}</option>`).join("");
-  $("#iBox").innerHTML = `<option value="">كل الصناديق</option><option value="__none">من غير صندوق</option>` + boxes.map(b => `<option value="${b.id}">صندوق ${esc(b.no)}</option>`).join("");
+  $("#iExport").hidden = !USER.edit;
+  $("#iBox").innerHTML = `<option value="">كل الصناديق</option>${USER.edit ? `<option value="__none">من غير صندوق</option>` : ""}` + boxes.map(b => `<option value="${b.id}">صندوق ${esc(b.no)}</option>`).join("");
   $("#iSec").value = sv; $("#iBox").value = bv;
 }
 function filterItems(){
@@ -1849,10 +1989,16 @@ function stepAt(x){
 }
 function lyToast(msg){ const t = $("#lyToast"); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 3500); }
 
+function lyAsk(msg, yes){
+  return new Promise(res => { const el = $("#lyAsk"); el.innerHTML = `<span>${esc(msg)}</span><button class="btn" data-y>${esc(yes)}</button><button class="btn ghost" data-n>لأ</button>`; el.hidden = false;
+    const done = v => { el.hidden = true; el.innerHTML = ""; res(v); }; el.querySelector("[data-y]").onclick = () => done(true); el.querySelector("[data-n]").onclick = () => done(false); });
+}
 async function lyAutoRelate(id){
   if(isSlot(id)) return;
   const touched = [...LAYOUT.keys()].filter(j => j !== id && !isSlot(j) && contact(id, j) && !relBetween(id, j));
   if(!touched.length) return;
+  const ok = await lyAsk(`القطعة دي لزقت في ${touched.map(j => (lyPart(j) || {}).n || j).join("، ")}. أسجّل علاقة بينهم؟`, "سجّل العلاقة");
+  if(!ok) return;
   const made = [];
   for(const j of touched){
     const rel = {id:"", a:id, b:j, dir:"", notes:"", params:[]};
@@ -2059,7 +2205,7 @@ function sensForm(beltId, rel, pre){
   });
 }
 /* الأجهزة اللي لسه ملهاش مكان: زرار في الـ Layout بعددها، وقايمة متقسمة على القطعة اللي هي تحتها */
-function lyDevCount(){ const b = $("#lyDevs"); if(!b) return; const n = devsUnplaced().length; b.textContent = `أجهزة من غير مكان (${n})`; b.hidden = !n; }
+function lyDevCount(){ const b = $("#lyDevs"); if(!b) return; const n = devsUnplaced().length; b.textContent = `أجهزة من غير مكان (${n})`; b.hidden = !n || !USER.edit; }
 function showDevList(){
   distEnd(); LY.sel = null; LY.mode = "devs"; lyMarkSel();
   const list = devsUnplaced(), by = new Map(); list.forEach(p => { const h = devHost(p.id) || ""; if(!by.has(h)) by.set(h, []); by.get(h).push(p); });
@@ -2249,7 +2395,9 @@ async function delRel(){
 /* ================= tabs ================= */
 function setTab(name){
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab===name));
-  ["ship","tree","layout","3d","items","search"].forEach(n => $("#pg-"+n).hidden = n!==name);
+  ["home","ship","tree","layout","3d","items","search"].forEach(n => $("#pg-"+n).hidden = n!==name);
+  if(name!=="3d" && typeof t3TourStop === "function") t3TourStop();
+  if(name==="home") buildHome();
   if(typeof t3Show === "function") t3Show(name==="3d");
   if(name!=="ship") closeBox();
   if(name==="ship") buildShip();
@@ -2302,6 +2450,13 @@ function showLock(msg){ $("#app").hidden = true; $("#lock").hidden = false; $("#
 function showLoading(msg){ $("#lock").hidden = false; $("#lockForm").hidden = true; $("#loading").hidden = false; $("#loadMsg").textContent = msg; }
 async function boot(){
   if(!API_URL || API_URL.startsWith("PASTE")){ showLock("لسه رابط السيرفر ما اتحطش في الملف"); return; }
+  // لينك الضيف: المفتاح بعد # (مش بيتبعت للاستضافة)، وبيتشال من العنوان أول ما يتقرا
+  const gm = location.hash.match(/^#g=([A-Za-z0-9]{32,64})$/);
+  if(gm){ history.replaceState(null, "", location.pathname + location.search); showLoading("جاري الدخول…");
+    try{ const r = await apiPost({action:"guestLogin", key:gm[1]});
+      if(!r.ok){ showLock("اللينك ده اتقفل"); return; }
+      dropStore("iraqline_cache"); SESSION = {token:r.token, name:r.name, media:r.media, guest:true}; store("iraqline_session", SESSION);
+    }catch(err){ showLock("مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني."); return; } }
   if(!SESSION || !SESSION.token){ showLock(); return; }
   showLoading("جاري تحميل البيانات…");
   try{
@@ -2317,15 +2472,32 @@ async function boot(){
     else showLock("مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.");
   }
 }
+/* لينك الضيف: المدير بس يعمله وينسخه ويقفله. اللينك الجديد بيقفل القديم */
+async function guestCard(op){
+  const card = $("#card"); card.style.removeProperty("--glow");
+  card.innerHTML = `<div class="card-hd"><button class="icon-btn" data-close aria-label="إغلاق">${X_ICON}</button><h1>لينك الضيف</h1></div><div class="card-bd"><p class="none" id="gStat">جاري التحميل…</p></div>`;
+  $("#modal").hidden = false;
+  let r; try{ r = await post({action:"guestLink", op:op || "get"}); }catch(err){ $("#gStat").textContent = "مقدرتش أوصل للسيرفر [" + err.message + "]"; return; }
+  const link = r.on ? location.origin + location.pathname + "#g=" + r.key : "";
+  card.querySelector(".card-bd").innerHTML = r.on
+    ? `<p>اللي معاه اللينك ده يدخل يتفرج بس، من غير باسورد ومن غير تعديل.</p><input id="gLink" readonly value="${esc(link)}" style="width:100%;direction:ltr;margin:8px 0;padding:10px;border-radius:10px">
+       <div class="card-actions"><button class="btn" id="gCopy">انسخ اللينك</button><button class="btn ghost" id="gNew">اعمل لينك جديد</button><button class="btn ghost danger" id="gOff">اقفل اللينك</button></div>`
+    : `<p>مفيش لينك ضيف شغال دلوقتي.</p><div class="card-actions"><button class="btn" id="gNew">اعمل لينك</button></div>`;
+  const cp = $("#gCopy"); if(cp) cp.onclick = async () => { try{ await navigator.clipboard.writeText(link); cp.textContent = "اتنسخ"; }catch(e){ $("#gLink").select(); document.execCommand("copy"); cp.textContent = "اتنسخ"; } };
+  const nw = $("#gNew"); nw.onclick = () => { if(r.on && nw.dataset.c !== "1"){ nw.dataset.c = "1"; nw.textContent = "متأكد؟ اللينك القديم هيقف"; return; } guestCard("new"); };
+  const of = $("#gOff"); if(of) of.onclick = () => guestCard("off");
+}
+$("#guestBtn").addEventListener("click", () => guestCard());
 let entered = false;
 function enterApp(offline){
   $("#lock").hidden = true; $("#app").hidden = false;
   $("#who").textContent = USER.name || (SESSION && SESSION.name) || "";
   $("#offline").hidden = !offline;
+  $("#guestBtn").hidden = !(USER.admin && !USER.guest) || offline;
   if(entered) return; entered = true;
   const h = location.hash.replace("#","");
   requestAnimationFrame(() => {
-    setTab(["tree","layout","3d","items","search"].includes(h) ? h : "ship");
+    setTab(["ship","tree","layout","3d","items","search"].includes(h) ? h : "home");
     const q = new URLSearchParams(location.search).get("id");
     if(q && parts.has(q.trim().toLowerCase())) openPart(q.trim().toLowerCase());
   });
