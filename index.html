@@ -2414,6 +2414,14 @@ function t3Init(){
   T3.checkTex = tex(128, 128, (g, w, h) => { g.fillStyle = "#8d9296"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(220,225,228,.55)"; g.lineWidth = 3; for(let i = -h; i < w; i += 22){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } });
   T3.hazTex = tex(128, 32, (g, w, h) => { g.fillStyle = "#f0c419"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1a1a"; for(let x = -32; x < w + 32; x += 32){ g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 32, 0); g.lineTo(x + 16, 0); g.fill(); } });
   T3.slatTex = tex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#b7bec4"); gr.addColorStop(0.5, "#d3d8dc"); gr.addColorStop(1, "#b2b9bf"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#3b4046"; g.fillRect(0, 0, 6, h); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(7, 0, 2, h); g.fillStyle = "#5d646b"; [10, h - 10].forEach(y => [70, 186].forEach(x => { g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fill(); })); });
+  // الخط الرئيسي (صور 29-30 ديسمبر): ألواح صاج مستعملة رمادي ببقع غامقة وصدا، كل لوح 15 سم ومسمارين غاطسين في كل طرف. 8 ألواح مختلفة في الصورة عشان البقع متتكررش
+  T3.slatTexW = tex(1024, 256, (g, w, h) => { const pw = w/8; for(let i = 0; i < 8; i++){ const x0 = i*pw, b = 150 + Math.random()*35|0; const gr = g.createLinearGradient(x0, 0, x0 + pw, 0); gr.addColorStop(0, `rgb(${b - 12},${b - 8},${b - 6})`); gr.addColorStop(0.5, `rgb(${b + 8},${b + 11},${b + 13})`); gr.addColorStop(1, `rgb(${b - 14},${b - 10},${b - 8})`); g.fillStyle = gr; g.fillRect(x0, 0, pw, h);
+      for(let k = 0; k < 5; k++){ const cx = x0 + Math.random()*pw, cy = Math.random()*h, r = 6 + Math.random()*26; const rg = g.createRadialGradient(cx, cy, 1, cx, cy, r); const rust = Math.random() < 0.35; rg.addColorStop(0, rust ? "rgba(96,60,34,.55)" : "rgba(40,42,44,.5)"); rg.addColorStop(1, "rgba(40,42,44,0)"); g.fillStyle = rg; g.fillRect(cx - r, cy - r, r*2, r*2); }
+      for(let k = 0; k < 40; k++){ g.fillStyle = `rgba(255,255,255,${Math.random()*.08})`; g.fillRect(x0 + Math.random()*pw, Math.random()*h, 1 + Math.random()*12, 1); }
+      g.fillStyle = "#2c3034"; g.fillRect(x0, 0, 4, h); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(x0 + 5, 0, 1, h);
+      [14, h - 14].forEach(y => [x0 + pw*0.3, x0 + pw*0.72].forEach(x => { g.fillStyle = "#74797d"; g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fill(); g.fillStyle = "#3a3e42"; g.beginPath(); g.arc(x, y, 2, 0, 6.29); g.fill(); })); } });
+  // دهان أزرق فاتح مخضر مقشّر على جوانب الخط ورجوله
+  T3.paintTex = tex(256, 128, (g, w, h) => { g.fillStyle = "#a3c6c6"; g.fillRect(0, 0, w, h); for(let k = 0; k < 26; k++){ const x = Math.random()*w, y = Math.random()*h, r = 1 + Math.random()*3; g.fillStyle = Math.random() < 0.6 ? "rgba(225,230,224,.45)" : "rgba(80,84,80,.22)"; g.beginPath(); g.ellipse(x, y, r*1.6, r, Math.random()*3, 0, 6.29); g.fill(); } for(let k = 0; k < 6; k++){ const x = Math.random()*w, y = Math.random()*h, r = 10 + Math.random()*24, rg = g.createRadialGradient(x, y, 1, x, y, r); rg.addColorStop(0, "rgba(60,62,58,.16)"); rg.addColorStop(1, "rgba(60,62,58,0)"); g.fillStyle = rg; g.fillRect(x - r, y - r, r*2, r*2); } });
   // سير التوب كفر: PVC جلد أخضر ناعم
   T3.beltTex2 = tex(256, 64, (g, w, h) => { g.fillStyle = "#15692f"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.05)"; for(let i = 0; i < w; i += 32) g.fillRect(i, 0, 2, h); g.fillStyle = "rgba(0,0,0,.06)"; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); });
   T3.beltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#2e5a4c"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
@@ -2429,6 +2437,7 @@ function t3Init(){
     aisle:new THREE.MeshBasicMaterial({color:0xf2c230}), edge:new THREE.LineBasicMaterial({color:0x5b6b7a, transparent:true, opacity:.55}) };
   { const M = T3.M; M.frame.envMapIntensity = M.roller.envMapIntensity = M.gear.envMapIntensity = 1.2; M.roller.metalness = .55; M.roller.roughness = .28; M.boxm.color.set(0xdde4ea); }
   T3.M.beltGreen = new THREE.MeshStandardMaterial({ color:0x1b7a3e, roughness:.55, side:THREE.DoubleSide });
+  { const pt = T3.paintTex; pt.wrapS = pt.wrapT = THREE.RepeatWrapping; Object.assign(T3.M, { mainFr:S({ map:pt, roughness:.78, metalness:.15 }), rust:S({ color:0x4b3426, roughness:.85, metalness:.25 }), bear:S({ color:0x41474c, roughness:.5, metalness:.55 }), coverB:S({ color:0x56a9cf, roughness:.75, metalness:.15 }), cyclo:S({ color:0x3f78b8, roughness:.42, metalness:.3 }) }); }
   T3.geo = { beam:new THREE.BoxGeometry(1,1,1), roller:new THREE.CylinderGeometry(1,1,1,14), ball:new THREE.SphereGeometry(1, 12, 8) };
   T3.sel = new THREE.Box3Helper(new THREE.Box3(), 0x1f6fd1); T3.sel.visible = false; sc.add(T3.sel);
   // نقطة السنتر اللي بنلف حواليها (زي أوتوكاد)
@@ -2747,13 +2756,15 @@ function t3LookItem(base, look, L, Wd, hh, id){
     return top + 0.02;
   }
   if(look === "ramp"){
-    // قطعة واحدة: جنبين صاج على شكل إسفين قاعدتهم على سطح اللي تحتها، وبكر 1 سم كل 2.5 سم بين الجنبين، وتحتهم عوارض. كله على نفس ميل ارتفاع البداية ← النهاية
+    // قطعة واحدة: جنبين صاج على شكل إسفين قاعدتهم على سطح اللي تحتها، وتحتهم عوارض. كله على نفس ميل ارتفاع البداية ← النهاية
+    // من صورته (30 ديسمبر): لوح ستانلس في النص، وعلى كل ناحية صف بكر قصير (حوالي 10)
     const o = LAYOUT.get(id) || {}, z0 = (o.z || 0)/100, z1 = (o.z2 == null ? o.z || 0 : o.z2)/100, zb = Math.min(z0, z1), sf = u => z0 + (z1 - z0)*(u + L/2)/L;
     const sm = T3.lookM.rampS || (T3.lookM.rampS = new THREE.MeshStandardMaterial({ color:0xd6dbdf, roughness:.25, metalness:.75 }));
-    const n = Math.max(2, Math.floor(L/0.025)), rl = new THREE.InstancedMesh(T3.geo.roller, sm, n), m4 = new THREE.Matrix4(), vv = new THREE.Vector3(), ss = new THREE.Vector3(0.005, Wd, 0.005);
+    const pw = Wd*0.48, rw = (Wd - pw)/2 - 0.02, n = Math.max(2, Math.round(L/0.065)), rl = new THREE.InstancedMesh(T3.geo.roller, sm, n*2), m4 = new THREE.Matrix4(), vv = new THREE.Vector3(), ss = new THREE.Vector3(0.022, rw, 0.022);
     const qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0));
-    for(let i = 0; i < n; i++){ const u = -L/2 + (i + 0.5)*L/n; rl.setMatrixAt(i, m4.compose(vv.set(u, sf(u) - 0.005, 0), qq, ss)); }
+    for(let i = 0; i < n; i++){ const u = -L/2 + (i + 0.5)*L/n; [-1, 1].forEach((sg, k) => rl.setMatrixAt(i*2 + k, m4.compose(vv.set(u, sf(u) - 0.022, sg*(pw/2 + 0.01 + rw/2)), qq, ss))); }
     rl.castShadow = true; base.add(rl);
+    { const pl = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(L, z1 - z0), 0.012, pw), sm); pl.position.set(0, (z0 + z1)/2 - 0.006, 0); pl.rotation.z = Math.atan2(z1 - z0, L); pl.castShadow = pl.receiveShadow = true; base.add(pl); }
     const sh = new THREE.Shape(); sh.moveTo(-L/2, zb); sh.lineTo(L/2, zb); sh.lineTo(L/2, z1 - 0.002); sh.lineTo(-L/2, z0 - 0.002); sh.closePath();
     const pg = new THREE.ExtrudeGeometry(sh, { depth:0.005, bevelEnabled:false });
     [-1, 1].forEach(sg => { const p = new THREE.Mesh(pg, M.frame); p.position.z = sg > 0 ? Wd/2 : -Wd/2 - 0.005; p.castShadow = p.receiveShadow = true; base.add(p); });
@@ -3004,15 +3015,19 @@ function t3Item(id, o){
     const hAt = lx => h0 + (h1 - h0) * (lx / L);
     const tub3 = style === "tub3", belt = style === "belt";
     const gapE = belt ? 0.04 : 0.008, Lf = Math.max(L - gapE*2, 0.2);   // فراغ بين السيور
-    const chH = tub3 ? 0.2 : 0.13, sideZ = Wd/2 - 0.008, rim = tub3 ? 0.004 : belt ? 0.012 : 0.022;
+    // الخط الرئيسي: كمرات جنب عميقة (حوالي 30 سم) زرقا فاتحة مقشّرة، وزاوية بني غامق على الحرف اللي فوق (زي الصور). الأبعاد التانية زي ما هي
+    const isMain = style === "slat" && /^الخط الرئيسي/.test(((p || {}).n || "").trim()), mfl = [], brn = [], bear = [], mlegs = [];
+    const chH = tub3 ? 0.2 : isMain ? 0.3 : 0.13, sideZ = Wd/2 - 0.008, rim = tub3 ? 0.004 : belt ? 0.012 : 0.022;
     const fl = [], feet = [], pipes = [], joints = [], rollers = [], slats = [], chains = [], legs = [], yel = [], grey = [], tray = [], ends = [], dark = [], marks = [], snW = [], snB = [], snR = [];
     const rotX = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2, 0, 0)), rotZ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI/2));
     const cyl = (x, y, z, r, len, qq) => new THREE.Matrix4().compose(v.set(x, y, z), qq || rotX, sv.set(r, len, r));
     // جوانب الشاسيه (قناة C زرقا بخروم مسامير)
-    const sideMat = tub3 ? M.tubSide : M.frame;
+    const sideMat = tub3 ? M.tubSide : isMain ? M.mainFr.clone() : M.frame;
+    if(isMain){ sideMat.map = T3.paintTex.clone(); sideMat.map.needsUpdate = true; sideMat.map.repeat.set(Lf/1.2, 1); }
     [-1, 1].forEach(sg => {
       const web = new THREE.Mesh(new THREE.BoxGeometry(Lf, chH, 0.012), sideMat); web.position.set(0, rim - chH/2, sg*sideZ); web.castShadow = web.receiveShadow = true; top.add(web);
-      if(!tub3){ fl.push(box(0, rim - 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); fl.push(box(0, rim - chH + 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); }
+      if(isMain){ brn.push(box(0, rim - 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); brn.push(box(0, rim - 0.022, sg*(sideZ + 0.009), Lf, 0.044, 0.006)); mfl.push(box(0, rim - chH + 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); }
+      else if(!tub3){ fl.push(box(0, rim - 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); fl.push(box(0, rim - chH + 0.004, sg*(sideZ - 0.022), Lf, 0.008, 0.045)); }
     });
     if(style === "roller" || style === "transfer" || style === "box"){
       if(style === "transfer"){
@@ -3042,8 +3057,8 @@ function t3Item(id, o){
     } else if(style === "slat"){
       const IW = Wd - 0.1;
       // ألواح صاج لازقة في بعض (لوح كل 20 سم وبينهم فتلة صغيرة)، بتتحرك مع المنتج
-      const stx = T3.slatTex.clone(); stx.needsUpdate = true; stx.repeat.set(Lf/0.2, 1); T3.belts.push({ t:stx, id, rep:0.2 });
-      const sm = new THREE.Mesh(new THREE.BoxGeometry(Lf, 0.016, IW), [M.slat, M.slat, new THREE.MeshStandardMaterial({ map:stx, roughness:.4, metalness:.55 }), M.slat, M.slat, M.slat]);
+      const stx = (isMain ? T3.slatTexW : T3.slatTex).clone(), sRep = isMain ? 1.2 : 0.2; stx.needsUpdate = true; stx.repeat.set(Lf/sRep, 1); T3.belts.push({ t:stx, id, rep:sRep });
+      const sm = new THREE.Mesh(new THREE.BoxGeometry(Lf, 0.016, IW), [M.slat, M.slat, new THREE.MeshStandardMaterial({ map:stx, roughness:isMain ? .55 : .4, metalness:isMain ? .45 : .55 }), M.slat, M.slat, M.slat]);
       sm.position.y = -0.008; sm.receiveShadow = true; top.add(sm);
       [-IW/2 + 0.04, IW/2 - 0.04].forEach(z => chains.push(box(0, -0.03, z, Lf, 0.03, 0.04)));
     } else if(tub3){
@@ -3068,6 +3083,30 @@ function t3Item(id, o){
         cap.rotation.x = Math.PI/2; cap.position.set(sg*Lb/2, -r, 0); cap.castShadow = true; top.add(cap);
       });
       for(let lx = 0.5; lx < Lb - 0.3; lx += 0.8) rollers.push(cyl(lx - Lb/2, -2*r - 0.03, 0, 0.022, IW));
+    }
+    if(isMain){
+      const fl0 = beltFlow(id) || -1, xIn = fl0 < 0 ? Lf/2 : -Lf/2, xOut = -xIn, dIn = -Math.sign(xIn);   // dIn: من الدخول لجوه الخط
+      const nCh = Math.max(2, Math.round(Lf/2.85));
+      // ألواح وصلة بمسامير بين الشاسيهات على الجنبين من بره
+      for(let i = 1; i < nCh; i++){ const x = -Lf/2 + Lf*i/nCh; [-1, 1].forEach(sg => { mfl.push(box(x, rim - chH/2 - 0.01, sg*(sideZ + 0.011), 0.2, chH - 0.05, 0.008)); [-0.06, 0.06].forEach(dx => [-0.07, 0.05].forEach(dy => bear.push(box(x + dx, rim - chH/2 + dy, sg*(sideZ + 0.017), 0.018, 0.018, 0.008)))); }); }
+      // رقبة الدخول (شاسيه 1): الجنب أعمق، فيه شباك الشداد بعمود مقلوظ، وكراسي بلي مربعة بـ 4 مسامير على طرفين العمود (الدخول والخروج)
+      [-1, 1].forEach(sg => {
+        mfl.push(box(xIn + dIn*0.6, rim - chH - 0.09, sg*sideZ, 1.2, 0.18, 0.012));
+        bear.push(box(xIn + dIn*0.45, rim - chH + 0.02, sg*(sideZ + 0.012), 0.36, 0.13, 0.006));
+        pipes.push(cyl(xIn + dIn*0.4, rim - chH + 0.02, sg*(sideZ + 0.02), 0.009, 0.12, new THREE.Quaternion()));
+        grey.push(box(xIn + dIn*0.62, rim - chH + 0.02, sg*(sideZ + 0.04), 0.12, 0.09, 0.05));
+        [xIn + dIn*0.12, xOut - dIn*0.12].forEach(xb => { bear.push(box(xb, -0.11, sg*(sideZ + 0.024), 0.13, 0.13, 0.024)); bear.push(cyl(xb, -0.11, sg*(sideZ + 0.05), 0.045, 0.035)); pipes.push(cyl(xb, -0.11, sg*(sideZ + 0.075), 0.025, 0.03)); });
+      });
+      // الغطا الأزرق الفاتح بعرض الخط عند آخره ناحية التغليف
+      { const cv = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, Wd + 0.02), M.coverB); cv.position.set(xOut - dIn*0.15, -0.035, 0); cv.castShadow = cv.receiveShadow = true; top.add(cv); }
+      // دلايل مواسير ستانلس في أول الخط بس (عند الرامب)، متنية لبره في آخرها
+      if(!t3Guides(id)) [-1, 1].forEach(sg => { const zg = sg*(sideZ - 0.02), yg = 0.07, gl = Math.min(1.4, Lf*0.3), bend = 0.22, ang = 0.4, Y = new THREE.Vector3(0, 1, 0);
+        pipes.push(cyl(xIn + dIn*gl/2, yg, zg, 0.013, gl, rotZ));
+        const dz = Math.tan(ang)*bend, dir = new THREE.Vector3(dIn*bend, 0, sg*dz).normalize();
+        pipes.push(cyl(xIn + dIn*(gl + bend/2), yg, zg + sg*dz/2, 0.013, bend/Math.cos(ang), new THREE.Quaternion().setFromUnitVectors(Y, dir)));
+        joints.push(new THREE.Matrix4().compose(v.set(xIn + dIn*gl, yg, zg), q, sv.set(0.0135, 0.0135, 0.0135)));
+        [0.25, gl - 0.15].forEach(u => { pipes.push(cyl(xIn + dIn*u, 0.015, sg*(sideZ + 0.03), 0.009, 0.11, new THREE.Quaternion())); pipes.push(cyl(xIn + dIn*u, yg, (zg + sg*(sideZ + 0.03))/2, 0.008, Math.abs(sideZ + 0.03 - Math.abs(zg)), rotX)); });
+      });
     }
     if(!tub3){
       // دلايل مواسير ستانلس تخينة على الجنبين، متنية لبره عند الأطراف، على كوابيل بمسامير (زي صور الخط)
@@ -3100,12 +3139,13 @@ function t3Item(id, o){
       g.position.x = x; top.add(g);
     });
     // الرجول بقواعد، وكمرات ربط
-    const nLeg = Math.max(2, Math.round(Lf/1.5) + 1), legX = [];
+    const nLeg = isMain ? Math.max(2, Math.round(Lf/2.85)) + 1 : Math.max(2, Math.round(Lf/1.5) + 1), legX = [];
     for(let i = 0; i < nLeg; i++){
       const lx = (L - Lf)/2 + Math.min(Math.max(0.08, (Lf - 0.16)*i/(nLeg - 1) + 0.08), Lf - 0.08), lh = Math.max(hAt(lx) - chH + rim - (tub3 ? 0 : 0.002), 0.03);
       legX.push([lx, lh]);
       [-1, 1].forEach(sg => { const z = sg*(sideZ - (tub3 ? 0.06 : 0.03));
         if(tub3){ legs.push(box(lx - L/2, lh/2, z, 0.04, lh, 0.04)); feet.push(cyl(lx - L/2, 0.012, z, 0.06, 0.024, new THREE.Quaternion())); }
+        else if(isMain){ mlegs.push(box(lx - L/2, (lh + 0.07)/2, z, 0.07, lh - 0.07, 0.07)); mlegs.push(box(lx - L/2, lh - 0.006, z, 0.15, 0.012, 0.13)); feet.push(cyl(lx - L/2, 0.012, z, 0.045, 0.024, new THREE.Quaternion())); legs.push(box(lx - L/2, 0.05, z, 0.022, 0.05, 0.022)); }
         else { legs.push(box(lx - L/2, lh/2, z, 0.06, lh, 0.06)); legs.push(box(lx - L/2, 0.006, z, 0.16, 0.012, 0.16)); }
         // 5S: مربع أصفر رفيع حوالين كل رجل
         const q = 0.13, t = 0.012; [[0, q, q*2 + t, t], [0, -q, q*2 + t, t], [q, 0, t, q*2], [-q, 0, t, q*2]].forEach(([dx, dz, a, c]) => marks.push(box(lx - L/2 + dx, 0.003, z + dz, a, 0.003, c)));
@@ -3122,11 +3162,22 @@ function t3Item(id, o){
     else if(o.mo !== "Non-motorized"){
     const mainMot = /^الخط الرئيسي/.test(((p || {}).n || "").trim()) && beltFlow(id) < 0, msg = mainMot ? -1 : 1;
     let mlx = L - (L - Lf)/2 - Math.min(0.6, Lf*0.3); if(mainMot) mlx = L - mlx; const my = Math.max(hAt(mlx) - chH - 0.12, 0.12);
+    if(isMain){
+      const g = new THREE.Group(), X = mlx - L/2, yc = Math.max(hAt(mlx) - chH - 0.24, 0.17), Z = 0.12;
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.5), M.gear); plate.position.set(X, yc - 0.17, Z - 0.05);
+      const cyc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 24), M.cyclo); cyc.rotation.x = Math.PI/2; cyc.position.set(X, yc, Z);
+      const fln = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 24), M.cyclo); fln.rotation.x = Math.PI/2; fln.position.set(X, yc, Z - 0.1);
+      const mt = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.3, 20), M.cyclo); mt.rotation.x = Math.PI/2; mt.position.set(X, yc, Z - 0.3);
+      const tb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.1), M.cyclo); tb.position.set(X, yc - 0.1, Z - 0.28);
+      const spr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 18), M.chain); spr.rotation.x = Math.PI/2; spr.position.set(X, yc, Z + 0.14);
+      const yt = hAt(mlx) - 0.11, ch = new THREE.Mesh(new THREE.BoxGeometry(0.14, Math.max(yt - yc, 0.05), 0.04), M.chain); ch.position.set(X, (yt + yc)/2, Z + 0.14);
+      [plate, cyc, fln, mt, tb, spr, ch].forEach(m => { m.castShadow = true; g.add(m); }); base.add(g);
+    } else {
     const gb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), M.motor); gb.position.set(mlx - L/2, my, -0.05); gb.castShadow = true;
     const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 20), M.motor); mot.rotation.z = Math.PI/2; mot.position.set(mlx - L/2 - msg*0.21, my, -0.05); mot.castShadow = true;
     const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 20), M.motor); fan.rotation.z = Math.PI/2; fan.position.set(mlx - L/2 - msg*0.36, my, -0.05);
-    base.add(gb, mot, fan); }
-    [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [joints, G.ball, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base]]
+    base.add(gb, mot, fan); } }
+    [[fl, G.beam, M.frame, top], [rollers, G.roller, M.roller, top], [slats, G.beam, M.slat, top], [chains, G.beam, M.chain, top], [yel, G.beam, M.guide, top], [grey, G.beam, M.gear, top], [tray, G.beam, M.tray, top], [ends, G.beam, M.endYel, top], [dark, G.beam, M.chain, top], [snW, G.beam, M.snW, top], [pipes, G.roller, M.steel, top], [joints, G.ball, M.steel, top], [snB, G.beam, M.snB, top], [snR, G.beam, M.snR, top], [legs, G.beam, M.leg, base], [feet, G.roller, M.chain, base], [marks, G.beam, M.aisle, base], [mfl, G.beam, M.mainFr, top], [brn, G.beam, M.rust, top], [bear, G.beam, M.bear, top], [mlegs, G.beam, M.mainFr, base]]
       .forEach(([l, g, m, par]) => { const im = mats(l, g, m); if(im){ if(m === M.aisle) im.castShadow = false; par.add(im); } });
     // خط الاختبار: صف علب برايز رمادي على كمرة فوق السير من ناحية (زي الفيديو)
     if(/اختبار/.test((p || {}).n || "")){
