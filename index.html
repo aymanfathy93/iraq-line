@@ -905,6 +905,7 @@ $("#bq").addEventListener("input", runBoxSearch);
 $("#bq").addEventListener("keydown", e => {
   if(e.key !== "Enter") return;
   const r = runBoxSearch(); if(!r) return;
+  { const q = $("#bq").value.trim(), bn = /^\d+$/.test(q) ? normBox(q) : ""; if(bn && boxById.has(bn)){ openBox(bn); return; } }
   if(!r.hits.length){ const m = $("#boxes .bx.match"); if(m) openBox(m.dataset.box); return; }
   const first = r.hits.find(o => o.box);
   if(!first){ openPart(r.hits[0].id); return; }
@@ -1050,7 +1051,7 @@ $("#sq").addEventListener("input", renderSearch);
 $("#radarBtn").addEventListener("click", () => openScanner());
 
 function qrSvg(id){ try{ const q=qrcode(0,"M"); q.addData(location.href.split("#")[0].split("?")[0]+"?id="+id); q.make(); return q.createSvgTag({cellSize:4,margin:0,scalable:true}); }catch(e){ return ""; } }
-const field = (label,val) => `<div><dt>${label}</dt><dd class="${val?"":"none"}">${val?esc(val):"لم تُدخل بعد"}</dd></div>`;
+const field = (label,val) => !val && !USER.edit ? "" : `<div><dt>${label}</dt><dd class="${val?"":"none"}">${val?esc(val):"لم تُدخل بعد"}</dd></div>`;
 
 function partPlace(id){
   if(LAYOUT.has(id)) return { kind:"ly", id };
@@ -1061,11 +1062,13 @@ function partPlace(id){
   return null;
 }
 function lineOf(id){ const p = partPlace(id); if(!p || p.kind === "ly") return ""; const at = p.kind === "dev" ? p.belt : p.id; return (p.kind === "dev" ? "على " : "جوه ") + ((lyPart(at) || {}).n || at); }
+function relFlow(r, id, nm){ if(!r.dir) return ""; if(r.dir === "both") return "المنتج رايح جاي مع " + nm;
+  const from = r.dir === "ab" ? r.a : r.b; return from === id ? "المنتج رايح على " + nm : "المنتج جاي من " + nm; }
 function connHtml(id){
   const rs = [...RELS.values()].filter(r => (r.a === id || r.b === id) && LAYOUT.has(r.a) && LAYOUT.has(r.b));
   if(!rs.length) return "";
   const li = rs.map(r => { const ot = r.a === id ? r.b : r.a, nm = (lyPart(ot) || {}).n || ot;
-    const sub = isSensRel(r) ? `بعد ${sensVal(r, SENS_D)} سم من بداية السير` : isCtrlRel(r) ? `${sensVal(r, DEV_CTRL)} السير ده` : [relType(r), r.dir ? DIRS[r.dir] : ""].filter(Boolean).join(" · ");
+    const sub = isSensRel(r) ? `بعد ${sensVal(r, SENS_D)} سم من بداية السير` : isCtrlRel(r) ? `${sensVal(r, DEV_CTRL)} السير ده` : [relType(r), relFlow(r, id, nm)].filter(Boolean).join(" · ");
     return `<li><button data-open="${ot}"><span>${esc(nm)}</span><small>${esc(sub)}</small></button></li>`; }).join("");
   return `<h3>متوصل بإيه</h3><ul class="conn">${li}</ul>`;
 }
@@ -2382,9 +2385,14 @@ function setTab(name){
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
+let PKEY = null, PKEYN = -1;
+function partKey(x){ x = String(x || "").trim(); if(parts.has(x)) return x;
+  if(PKEYN !== parts.size){ PKEY = new Map(); parts.forEach((v, k) => PKEY.set(String(k).toLowerCase(), k)); PKEYN = parts.size; }
+  return PKEY.get(x.toLowerCase()) || x.toLowerCase(); }
 function extractId(text){
   const t = String(text||"").trim();
-  try{ const u=new URL(t); const q=u.searchParams.get("id"); if(q) return q.trim().toLowerCase(); }catch(e){}
+  try{ const u=new URL(t); const q=u.searchParams.get("id"); if(q) return partKey(q); }catch(e){}
+  if(parts.has(partKey(t))) return partKey(t);
   const m = t.match(/[0-9a-f]{8}/i);
   if(m && parts.has(m[0].toLowerCase())) return m[0].toLowerCase();
   return t.toLowerCase();
@@ -2470,7 +2478,7 @@ function enterApp(offline){
   requestAnimationFrame(() => {
     setTab(["ship","tree","layout","3d","items","search"].includes(h) ? h : "home");
     const q = new URLSearchParams(location.search).get("id");
-    if(q && parts.has(q.trim().toLowerCase())) openPart(q.trim().toLowerCase());
+    if(q && parts.has(partKey(q))) openPart(partKey(q));
   });
 }
 $("#lockForm").addEventListener("submit", async e => {
