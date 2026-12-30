@@ -2592,13 +2592,11 @@ function t3Init(){
   T3.hazTex = tex(128, 32, (g, w, h) => { g.fillStyle = "#f0c419"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1a1a"; for(let x = -32; x < w + 32; x += 32){ g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 32, 0); g.lineTo(x + 16, 0); g.fill(); } });
   T3.slatTex = tex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#b7bec4"); gr.addColorStop(0.5, "#d3d8dc"); gr.addColorStop(1, "#b2b9bf"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#3b4046"; g.fillRect(0, 0, 6, h); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(7, 0, 2, h); g.fillStyle = "#5d646b"; [10, h - 10].forEach(y => [70, 186].forEach(x => { g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fill(); })); });
 
-  T3.slatTexW = tex(1024, 256, (g, w, h) => { const pw = w/8; for(let i = 0; i < 8; i++){ const x0 = i*pw, b = 150 + Math.random()*35|0; const gr = g.createLinearGradient(x0, 0, x0 + pw, 0); gr.addColorStop(0, `rgb(${b - 12},${b - 8},${b - 6})`); gr.addColorStop(0.5, `rgb(${b + 8},${b + 11},${b + 13})`); gr.addColorStop(1, `rgb(${b - 14},${b - 10},${b - 8})`); g.fillStyle = gr; g.fillRect(x0, 0, pw, h);
-      for(let k = 0; k < 5; k++){ const cx = x0 + Math.random()*pw, cy = Math.random()*h, r = 6 + Math.random()*26; const rg = g.createRadialGradient(cx, cy, 1, cx, cy, r); const rust = Math.random() < 0.35; rg.addColorStop(0, rust ? "rgba(96,60,34,.55)" : "rgba(40,42,44,.5)"); rg.addColorStop(1, "rgba(40,42,44,0)"); g.fillStyle = rg; g.fillRect(cx - r, cy - r, r*2, r*2); }
-      for(let k = 0; k < 40; k++){ g.fillStyle = `rgba(255,255,255,${Math.random()*.08})`; g.fillRect(x0 + Math.random()*pw, Math.random()*h, 1 + Math.random()*12, 1); }
+  T3.slatTexW = tex(1024, 256, (g, w, h) => { const pw = w/8; for(let i = 0; i < 8; i++){ const x0 = i*pw, b = 178 + Math.random()*6|0; const gr = g.createLinearGradient(x0, 0, x0 + pw, 0); gr.addColorStop(0, `rgb(${b - 12},${b - 8},${b - 6})`); gr.addColorStop(0.5, `rgb(${b + 8},${b + 11},${b + 13})`); gr.addColorStop(1, `rgb(${b - 14},${b - 10},${b - 8})`); g.fillStyle = gr; g.fillRect(x0, 0, pw, h);
       g.fillStyle = "#2c3034"; g.fillRect(x0, 0, 4, h); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(x0 + 5, 0, 1, h);
       [14, h - 14].forEach(y => [x0 + pw*0.3, x0 + pw*0.72].forEach(x => { g.fillStyle = "#74797d"; g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fill(); g.fillStyle = "#3a3e42"; g.beginPath(); g.arc(x, y, 2, 0, 6.29); g.fill(); })); } });
 
-  T3.paintTex = tex(256, 128, (g, w, h) => { g.fillStyle = "#a3c6c6"; g.fillRect(0, 0, w, h); for(let k = 0; k < 26; k++){ const x = Math.random()*w, y = Math.random()*h, r = 1 + Math.random()*3; g.fillStyle = Math.random() < 0.6 ? "rgba(225,230,224,.45)" : "rgba(80,84,80,.22)"; g.beginPath(); g.ellipse(x, y, r*1.6, r, Math.random()*3, 0, 6.29); g.fill(); } for(let k = 0; k < 6; k++){ const x = Math.random()*w, y = Math.random()*h, r = 10 + Math.random()*24, rg = g.createRadialGradient(x, y, 1, x, y, r); rg.addColorStop(0, "rgba(60,62,58,.16)"); rg.addColorStop(1, "rgba(60,62,58,0)"); g.fillStyle = rg; g.fillRect(x - r, y - r, r*2, r*2); } });
+  T3.paintTex = tex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#a9cbcb"); gr.addColorStop(1, "#9fc3c3"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 
   T3.beltTex2 = tex(256, 64, (g, w, h) => { g.fillStyle = "#15692f"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.05)"; for(let i = 0; i < w; i += 32) g.fillRect(i, 0, 2, h); g.fillStyle = "rgba(0,0,0,.06)"; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); });
   T3.beltTex = tex(256, 64, (g, w, h) => { g.fillStyle = "#2e5a4c"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 3; for(let i = 0; i < w; i += 16){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i+8, h); g.stroke(); } });
@@ -2614,7 +2612,7 @@ function t3Init(){
     aisle:new THREE.MeshBasicMaterial({color:0xf2c230}), edge:new THREE.LineBasicMaterial({color:0x5b6b7a, transparent:true, opacity:.55}) };
   { const M = T3.M; M.frame.envMapIntensity = M.roller.envMapIntensity = M.gear.envMapIntensity = 1.2; M.roller.metalness = .55; M.roller.roughness = .28; M.boxm.color.set(0xdde4ea); }
   T3.M.beltGreen = new THREE.MeshStandardMaterial({ color:0x1b7a3e, roughness:.55, side:THREE.DoubleSide });
-  { const pt = T3.paintTex; pt.wrapS = pt.wrapT = THREE.RepeatWrapping; Object.assign(T3.M, { mainFr:S({ map:pt, roughness:.78, metalness:.15 }), rust:S({ color:0x4b3426, roughness:.85, metalness:.25 }), bear:S({ color:0x41474c, roughness:.5, metalness:.55 }), coverB:S({ color:0x56a9cf, roughness:.75, metalness:.15 }), cyclo:S({ color:0x3f78b8, roughness:.42, metalness:.3 }) }); }
+  { const pt = T3.paintTex; pt.wrapS = pt.wrapT = THREE.RepeatWrapping; Object.assign(T3.M, { mainFr:S({ map:pt, roughness:.78, metalness:.15 }), rust:S({ color:0x4c545a, roughness:.5, metalness:.5 }), bear:S({ color:0x41474c, roughness:.5, metalness:.55 }), coverB:S({ color:0x56a9cf, roughness:.75, metalness:.15 }), cyclo:S({ color:0x3f78b8, roughness:.42, metalness:.3 }) }); }
   T3.geo = { beam:new THREE.BoxGeometry(1,1,1), roller:new THREE.CylinderGeometry(1,1,1,14), ball:new THREE.SphereGeometry(1, 12, 8) };
   T3.sel = new THREE.Box3Helper(new THREE.Box3(), 0x1f6fd1); T3.sel.visible = false; sc.add(T3.sel);
 
@@ -4431,7 +4429,7 @@ function t3StPartsCab(){
   P[974] = [[].concat(...[corner(-1, Hh - 0.06, -1), corner(1, Hh - 0.06, -1), corner(-1, Hh - 0.06, 1), corner(1, Hh - 0.06, 1)]), [0, 0, 0]];
   P[673] = [[box(W - 0.06, 0.05, 0.006, 0, Hh - 0.05, W/2 - 0.006, galv), box(0.006, 0.5, 0.04, -h + 0.004, 0.45, 0.2, galv), box(0.006, 0.5, 0.04, h - 0.004, 0.45, 0.2, galv)], [0, 0, 0]];
   P[958] = [[...[[-1, 0.3], [1, 0.3], [-1, -0.15]].map(([sx, z]) => [new THREE.SphereGeometry(0.02, 10, 6), C.black, new THREE.Matrix4().compose(new THREE.Vector3(sx*(h - 0.012), 0.5, z), new THREE.Quaternion(), new THREE.Vector3(0.5, 1.4, 1))])], [0, 0, 0]];
-  [7, 8, 9, 10].forEach((n, i) => { const sx = i % 2 ? 1 : -1, sz = i < 2 ? -1 : 1; P[n] = [[scr(sx*(W/2 - 0.08), 0.035, sz*(W/2 - 0.08)), scr(sx*(W/2 - 0.12), 0.035, sz*(W/2 - 0.08))], [0, -0.1, 0]]; });
+  [811, 356, 797, 269].forEach((n, i) => { const sx = i % 2 ? 1 : -1, sz = i < 2 ? -1 : 1; P[n] = [[scr(sx*(W/2 - 0.08), 0.035, sz*(W/2 - 0.08)), scr(sx*(W/2 - 0.12), 0.035, sz*(W/2 - 0.08))], [0, -0.1, 0]]; });
   P[828] = [[], [0, 0, 0], 0, "feet"];
   P[569] = [[...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([i, j]) => [new THREE.CylinderGeometry(0.032, 0.032, 0.01, 6), C.silver, M4(i*(W/2 - 0.06), 0.04, j*(W/2 - 0.06))])], [0, -0.08, 0]];
   P[663] = [[cyl(0.045, 0.08, 0.15, 0.12, 0.17, C.white, Math.PI/2), tube([[0.15, 0.17, 0.17], [0.2, 0.3, 0.22], [0.24, 0.5, 0.23]], 0.005, C.blue)], [0, 0.15, 0]];
@@ -4874,6 +4872,7 @@ function t3CrewBuild(){
   const byLine = new Map(); STEPS.forEach((L, line) => L.forEach(x => { const mm = /محطة\s*(\d+)/.exec(x.name || ""); if(mm){ const k = line + "|" + mm[1]; if(!byLine.has(k)) byLine.set(k, { n:+mm[1], line, ids:[], names:[] }); const o = byLine.get(k); o.ids.push(x.id); o.names.push(x.name); } }));
   const st = new Map(); byLine.forEach(o => { const k = o.n + "|" + o.line; st.set(k, o); });
   const spots = [], used = [];
+  const stNo = T3_STLBL ? new Map(Object.entries(T3_STLBL).map(([a, b]) => [+b, +a])) : new Map();
   const add = (n, set, pt, dir, line, side, pref) => {
     if((T3CREW_SKIP[set] || []).includes(n) || t3IsPrep(line, n)) return; const info = [...byLine.values()].find(o => o.n === n && o.line === line) || [...byLine.values()].find(o => o.n === n); if(!info || t3IsPrep(info.line, n)) return;
     if(spots.some(q => q.ids === info.ids)) return;
@@ -4885,12 +4884,12 @@ function t3CrewBuild(){
     const ops = info.names.map(nm => t3CrewKind([nm])); spots.push({ x:best.x, z:best.z, tx:pt.x, tz:pt.z, yaw:Math.atan2(fx, fz), kind:ops[0], ops, ph:Math.random()*6.28, id:info.ids[0], ids:info.ids, names:info.names, line:info.line, n }); };
   const dirAt = (A, B) => new THREE.Vector3(B.x - A.x, 0, B.z - A.z).normalize();
   const lineOf = (P, sv) => { let g = P.segs[P.segs.length - 1]; for(const x of P.segs) if(sv <= x.d0 + x.len){ g = x; break; } return g.id; };
-  const onPath = (P, map, set, skip) => { if(!P || !map) return; map.forEach((sv, n) => { const ln = lineOf(P, sv); if(skip && skip.includes(ln)) return; const a = t3At(P, sv), b = t3At(P, sv + 0.05); add(n, set, a, dirAt(a, b), ln); }); };
+  const onPath = (P, map, set, skip) => { if(!P || !map) return; map.forEach((sv, n) => { const ln = lineOf(P, sv); if(skip && skip.includes(ln)) return; const a = t3At(P, sv), b = t3At(P, sv + 0.05); add(stNo.get(n) ?? n, set, a, dirAt(a, b), ln); }); };
   onPath(T3F.mainP, T3F.stMain, "wm"); onPath(T3F.mainP, T3F.stCabG, "cab"); onPath(T3F.tubP, T3F.stTub, "tub", T3F.mainP.ids);
 
   { const TT = T3F.turn, tid = [...LAYOUT.keys()].find(k => t3LookOf(k) === "turn"); if(TT && tid){ const ns = [...new Set((STEPS.get(tid) || []).map(x => +((/محطة\s*(\d+)/.exec(x.name || "") || [])[1])).filter(Boolean))].sort((a, b) => a - b);
     ns.forEach((n, i) => { const k = Math.floor(i/2) - (Math.ceil(ns.length/2) - 1)/2, a = t3At(T3F.mainP, TT.c + k*0.62), b = t3At(T3F.mainP, TT.c + k*0.62 + 0.05); add(n, "cab", a, dirAt(a, b), tid, i % 2 ? 1 : -1); }); } }
-  if(T3F.tc && T3F.stCv) T3F.stCv.forEach((u, n) => { const a = t3CoverAt(u), b = t3CoverAt(Math.min(T3F.tc.len, u + 0.05)), bl = T3F.tc.bel.filter(x => T3F.tc.cum[x.i0] <= u + 1e-6).pop(); add(n, "cv", a, dirAt(a, b.distanceTo(a) > 1e-4 ? b : t3CoverAt(u - 0.05).multiplyScalar(-1).add(a.clone().multiplyScalar(2))), bl ? bl.k : null, 0, -1); });
+  if(T3F.tc && T3F.stCv) T3F.stCv.forEach((u, n) => { const a = t3CoverAt(u), b = t3CoverAt(Math.min(T3F.tc.len, u + 0.05)), bl = T3F.tc.bel.filter(x => T3F.tc.cum[x.i0] <= u + 1e-6).pop(); add(stNo.get(n) ?? n, "cv", a, dirAt(a, b.distanceTo(a) > 1e-4 ? b : t3CoverAt(u - 0.05).multiplyScalar(-1).add(a.clone().multiplyScalar(2))), bl ? bl.k : null, 0, -1); });
   const N = spots.length; if(!N) return;
   const S = (c, r) => new THREE.MeshStandardMaterial({ color:c, roughness:r ?? .6 });
   const M = { jk:S(0x1f4fc0, .55), pt:S(0x2b3550, .7), sk:S(0xe7c3a2, .6), hr:S(0x141414, .8), bt:S(0x2a2420, .7), tl:S(0x8f979e, .35) };
